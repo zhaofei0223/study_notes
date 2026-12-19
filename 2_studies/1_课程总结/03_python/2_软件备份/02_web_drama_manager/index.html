@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>追剧记录管理器</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<header id="toolbar">
+  <!-- 工具栏：与 drama_web.py 文档中的功能 1~14 一一对应，title 为悬停提示 -->
+  <button id="btnAdd" class="btn" type="button" title="新增一条追剧记录（功能 1）">新增</button>
+  <button id="btnEdit" class="btn" type="button" disabled
+          title="修改当前选中的记录，也可直接双击该行（功能 2）">修改</button>
+  <button id="btnDelete" class="btn" type="button" disabled
+          title="删除当前选中的记录，删除前会再次确认（功能 3）">删除</button>
+  <button id="btnRefresh" class="btn" type="button"
+          title="重新加载数据并恢复按最后观看时间升序（保留查询关键词）">刷新</button>
+  <label class="lbl" for="searchBox">查询:</label>
+  <input id="searchBox" class="search" type="text" autocomplete="off"
+         placeholder="名称 / 平台关键词，回车即查">
+  <button id="btnSearch" class="btn" type="button"
+          title="按名称或观看平台模糊匹配，空关键词显示全部（功能 5）">查询</button>
+  <button id="btnReset" class="btn" type="button"
+          title="清空查询关键词，恢复默认最后观看时间升序">重置</button>
+  <span class="grow"></span>
+  <button id="btnExport" class="btn" type="button"
+          title="按当前查询与排序导出 CSV（UTF-8 BOM，Excel 可直接打开）">导出</button>
+  <button id="btnOplog" class="btn" type="button"
+          title="查看新增/修改/删除的操作记录（仅保留最新若干条）">操作记录</button>
+  <span id="statText" class="stat"></span>
+  <!-- 字号：12~24 可选，选择后写入数据库 config 表；若库里存了列表外的值，
+       app.js 的 setFontSelect 会动态补一个选项，后端接受 10~40 -->
+  <label class="fontbox" for="fontSize">当前字体大小:
+    <select id="fontSize" title="调整界面字号并记住该设置">
+      <option value="12">12</option>
+      <option value="13">13</option>
+      <option value="14">14</option>
+      <option value="16" selected>16</option>
+      <option value="18">18</option>
+      <option value="20">20</option>
+      <option value="22">22</option>
+      <option value="24">24</option>
+    </select>
+  </label>
+</header>
+
+<main>
+  <!-- 追剧记录页 -->
+  <section id="pageDrama" class="page">
+    <div class="table-wrap" id="dramaWrap">
+      <table id="dramaTable" class="grid">
+        <colgroup id="dramaCols"></colgroup>
+        <thead><tr id="dramaHead"></tr></thead>
+        <tbody id="dramaBody"></tbody>
+      </table>
+      <div id="dramaEmpty" class="empty hidden">暂无追剧记录，点击工具栏「新增」开始记录。</div>
+    </div>
+  </section>
+
+  <!-- 操作记录页 -->
+  <section id="pageOplog" class="page hidden">
+    <div class="table-wrap" id="oplogWrap">
+      <table id="oplogTable" class="grid">
+        <colgroup id="oplogCols"></colgroup>
+        <thead><tr id="oplogHead"></tr></thead>
+        <tbody id="oplogBody"></tbody>
+      </table>
+      <div id="oplogEmpty" class="empty hidden">暂无操作记录。</div>
+    </div>
+  </section>
+</main>
+
+<!-- 新增 / 修改 弹窗 -->
+<dialog id="editDialog" class="modal">
+  <form id="editForm" autocomplete="off">
+    <h3 id="dlgTitle">新增短剧</h3>
+
+    <div class="row">
+      <label for="fName">短剧名称</label>
+      <input id="fName" type="text" maxlength="100" placeholder="必填，不可与已有记录重名">
+    </div>
+
+    <div class="row">
+      <label for="fSeason">第几季</label>
+      <input id="fSeason" type="number" min="1" step="1" value="1">
+    </div>
+
+    <div class="row">
+      <label for="fPlatform">观看平台</label>
+      <input id="fPlatform" type="text" maxlength="60" value="红果短剧">
+    </div>
+
+    <div class="row">
+      <label for="fStart">开始观看时间</label>
+      <span class="dtbox">
+        <input id="fStart" type="datetime-local" step="1">
+        <button id="btnNowStart" class="btn tiny" type="button">当前时间</button>
+      </span>
+    </div>
+    <p class="hintline" id="startHint"></p>
+
+    <div class="row">
+      <label for="fLast">最后观看时间</label>
+      <span class="dtbox">
+        <input id="fLast" type="datetime-local" step="1">
+        <button id="btnNowLast" class="btn tiny" type="button">当前时间</button>
+      </span>
+    </div>
+
+    <div class="row">
+      <label for="fStatus">观看状态</label>
+      <select id="fStatus">
+        <option value="更新中" selected>更新中</option>
+        <option value="已完结">已完结</option>
+      </select>
+    </div>
+
+    <p id="dlgError" class="dlg-error hidden"></p>
+
+    <footer class="dlg-footer">
+      <button id="btnQuickUpdated" class="btn quick" type="button"
+              title="第几季自动加 1，最后观看时间改为当前时间（点保存后才写入）">已更新</button>
+      <button id="btnQuickNotUpdated" class="btn quick" type="button"
+              title="仅把最后观看时间改为当前时间（点保存后才写入）">未更新</button>
+      <span class="grow"></span>
+      <button id="btnCancel" class="btn" type="button">取消</button>
+      <button id="btnSave" class="btn primary" type="submit">保存</button>
+    </footer>
+  </form>
+</dialog>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

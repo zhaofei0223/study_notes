@@ -1,0 +1,1 @@
+/usr/bin/cc    CMakeFiles/tmp.dir/src/clock_gettime_example.c.o  -o ../bin/tmp 

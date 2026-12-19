@@ -1,0 +1,4 @@
+/root/zhaof_works/study_notes/study_notes/3_projects/1_c/echo_server_client_example/build/CMakeFiles/rebuild_cache.dir
+/root/zhaof_works/study_notes/study_notes/3_projects/1_c/echo_server_client_example/build/CMakeFiles/edit_cache.dir
+/root/zhaof_works/study_notes/study_notes/3_projects/1_c/echo_server_client_example/build/CMakeFiles/echo_client.dir
+/root/zhaof_works/study_notes/study_notes/3_projects/1_c/echo_server_client_example/build/CMakeFiles/echo_server.dir
