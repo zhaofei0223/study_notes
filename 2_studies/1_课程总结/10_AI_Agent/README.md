@@ -253,4 +253,16 @@ print(result)
 如果你已经有具体的业务场景（如“内部报表生成”“客服自动化”），可以把需求告诉我，我可以帮你 **设计完整的 Agent 架构、给出详细实现步骤并生成对应代码**。祝你在 AI Agent 的道路上一路顺风 🚀✨!
 
 
+## 参考资料
+
 https://github.com/datawhalechina/hello-agents
+
+https://github.com/jiujuan/ai-agent-notebook
+
+https://github.com/kngwyc3/Agent-Learning-Hub
+
+
+
+
+
+

@@ -28,13 +28,30 @@ body {
 /* ---------------- 工具栏 ---------------- */
 #toolbar {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;   /* 两行：上=用户区，下=主工具栏 */
+  align-items: stretch;
+  gap: 6px;
   padding: 8px 12px;
   background: #ffffff;
   border-bottom: 1px solid #d7dbe2;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* 主工具栏行（新增/修改/删除/查询/导出等） */
+.toolrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 用户区行：左上角单独一行（功能 17） */
+#userbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .grow {
@@ -120,7 +137,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 14px;
+  margin-left: auto;    /* 吸收剩余空间：把「字体大小 + 当前用户」推到行最右 */
   color: #22262c;
   white-space: nowrap;
 }
@@ -398,4 +415,132 @@ dialog.modal input[readonly]::-webkit-calendar-picker-indicator {
 
 .toast.error {
   background: rgba(164, 38, 44, 0.94);
+}
+
+/* ---------------- 登录页（功能 17） ---------------- */
+.login-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 20, 28, 0.45);
+}
+
+.login-card {
+  width: 23em;
+  max-width: 92vw;
+  padding: 18px 20px 16px;
+  background: #ffffff;
+  border: 1px solid #b8bdc6;
+  border-radius: 5px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24);
+  font-size: 1em;
+}
+
+.login-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.2em;
+  text-align: center;
+  color: #1f2a37;
+}
+
+.login-sub {
+  margin: 0 0 12px;
+  font-size: 0.9em;
+  text-align: center;
+  color: #8a9099;
+}
+
+.login-card .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.login-card .row > label {
+  flex: 0 0 4.5em;
+  text-align: right;
+  color: #4a5160;
+}
+
+.login-card .row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 8px;
+}
+
+.login-btn {
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* 工具栏当前用户徽标：在用户区行内紧跟在「当前字体大小」之后（行最右） */
+.userbadge {
+  color: #4a5160;
+  white-space: nowrap;
+  margin-left: 14px;
+}
+
+/* ---------------- 用户管理弹窗（功能 17） ---------------- */
+dialog.modal .userlist-wrap {
+  padding: 0 16px 14px;
+}
+
+dialog.modal .userlist-wrap h4 {
+  margin: 4px 0 8px;
+  font-size: 1em;
+  color: #1f2a37;
+}
+
+dialog.modal table.usergrid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+dialog.modal table.usergrid th,
+dialog.modal table.usergrid td {
+  border: 1px solid #b8bdc6;
+  padding: 3px 6px;
+  font-size: 0.94em;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+dialog.modal table.usergrid thead th {
+  background: #eef1f6;
+  color: #33404f;
+}
+
+dialog.modal table.usergrid tbody tr:nth-child(even) {
+  background: #f6f8fc;
+}
+
+/* 重置密码的内联编辑行 */
+tr.pwd-editor td {
+  background: #f4fbff !important;
+  text-align: left !important;
+  white-space: normal !important;
+}
+
+tr.pwd-editor input {
+  width: 9em;
+  margin: 0 4px;
+  padding: 3px 6px;
+}
+
+/* 修改密码弹窗顶部的当前用户提示 */
+.pwd-hint {
+  margin: -6px 0 9px;
+  padding-left: 7.5em;
+  color: #8a9099;
+  font-size: 0.88em;
+}
+
+.pwd-hint:empty {
+  display: none;
 }

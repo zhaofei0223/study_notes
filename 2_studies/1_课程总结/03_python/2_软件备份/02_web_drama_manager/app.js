@@ -28,6 +28,16 @@ const OP_COLS = [
   { key: "op_info", label: "操作信息", align: "left", flex: true, min: 240 },
 ];
 
+// 「查看全部」视图（admin 专属）额外显示的归属用户列
+const USERNAME_COL = { key: "username", label: "所属用户", align: "center" };
+
+/** 追剧表当前应显示的列：admin 在「查看全部」时多一列「所属用户」 */
+function dramaCols() {
+  return state.scope === "all" && state.me && state.me.is_admin
+    ? DRAMA_COLS.concat([USERNAME_COL])
+    : DRAMA_COLS;
+}
+
 const DEFAULT_DRAMA_SORT = { key: "last_time", order: "asc" };   // 打开时默认按最后观看时间升序
 const DEFAULT_OP_SORT = { key: "op_time", order: "desc" };       // 操作记录默认按时间降序
 const DEFAULT_FONT_SIZE = 16;    // 首次启动（数据库里没有字号记录时）的默认字号
@@ -51,6 +61,8 @@ const state = {
   widths: {},                           // 追剧记录表手动拖拽的列宽（key -> px）
   opWidths: {},                         // 操作记录表手动拖拽的列宽
   fontSize: DEFAULT_FONT_SIZE,          // 当前字号(px)，同步到 <html> 的 font-size
+  me: null,                             // 当前登录用户 {username, is_admin}；null 表示未登录
+  scope: "mine",                        // admin 的查看范围：mine 我的记录 / all 全部用户（只读）
 };
 
 /* ------------------------------ 小工具 ------------------------------ */
@@ -96,6 +108,7 @@ async function apiGet(url) {
   } catch (e) {
     data = null;                    // 响应不是 JSON（如服务异常）时按失败处理
   }
+  if (resp.status === 401) showLogin();   // 会话过期/未登录：切回登录页（功能 17）
   if (!resp.ok || !data || data.ok === false) {
     throw new Error((data && data.error) || "请求失败（HTTP " + resp.status + "）");
   }
@@ -115,6 +128,7 @@ async function apiPost(url, body) {
   } catch (e) {
     data = null;
   }
+  if (resp.status === 401) showLogin();   // 会话过期/未登录：切回登录页（功能 17）
   if (!resp.ok || !data || data.ok === false) {
     throw new Error((data && data.error) || "请求失败（HTTP " + resp.status + "）");
   }
@@ -131,6 +145,83 @@ function toast(message, isError) {
   el.classList.remove("hidden");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+/* --------------------------- 登录 / 用户管理（功能 17）--------------------------- */
+/** 显示登录页（全屏遮罩），并清空上次的错误提示 */
+function showLogin() {
+  state.me = null;
+  $("loginError").classList.add("hidden");
+  $("loginMask").classList.remove("hidden");
+  $("loginUser").focus();
+}
+
+/** 隐藏登录页 */
+function hideLogin() {
+  $("loginMask").classList.add("hidden");
+}
+
+/** 登录提交：成功后进入主界面；失败在卡片内显示红字提示 */
+async function handleLogin() {
+  const username = $("loginUser").value.trim();
+  const password = $("loginPwd").value;
+  const errEl = $("loginError");
+  const btn = $("btnLogin");
+  if (!username || !password) {
+    errEl.textContent = "请输入用户名和密码";
+    errEl.classList.remove("hidden");
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const result = await apiPost("/api/login", { username, password });
+    $("loginPwd").value = "";
+    startApp(result.user);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/** 退出登录：服务端删除会话后刷新页面回到登录页 */
+async function doLogout() {
+  try {
+    await apiPost("/api/logout", {});
+  } catch (err) {
+    // 即使请求失败也刷新，让前端回到未登录状态
+  }
+  window.location.reload();
+}
+
+/** 按当前登录用户显示/隐藏工具栏的用户区按钮与徽标 */
+function applyUserUi() {
+  const isAdmin = !!(state.me && state.me.is_admin);
+  const badge = $("userBadge");
+  badge.textContent = "当前用户：" + state.me.username + (isAdmin ? "（管理员）" : "");
+  badge.classList.remove("hidden");
+  $("btnScope").classList.toggle("hidden", !isAdmin);
+  $("btnUsers").classList.toggle("hidden", !isAdmin);
+  $("btnPwd").classList.remove("hidden");
+  $("btnLogout").classList.remove("hidden");
+  $("btnScope").textContent = state.scope === "all" ? "我的记录" : "查看全部";
+  $("btnAdd").disabled = state.scope === "all";   // 查看全部为只读视图
+  syncRowButtons();
+}
+
+/** admin 切换「我的记录 / 查看全部」：重建表头（多一列所属用户）并重新加载 */
+async function toggleScope() {
+  if (!(state.me && state.me.is_admin)) return;
+  state.scope = state.scope === "all" ? "mine" : "all";
+  state.selectedId = null;
+  state.widths = {};
+  $("btnScope").textContent = state.scope === "all" ? "我的记录" : "查看全部";
+  $("btnAdd").disabled = state.scope === "all";
+  buildHead($("dramaHead"), dramaCols());     // 列集合变了，需要重建表头
+  syncRowButtons();
+  await loadDramas("reset");
+  toast(state.scope === "all" ? "正在查看全部用户的追剧记录（只读）" : "已切回我的追剧记录");
 }
 
 /* ------------------------------ 表头 / 渲染 ------------------------------ */
@@ -185,13 +276,14 @@ function cellText(col, row) {
 function renderDramas() {
   const body = $("dramaBody");
   body.innerHTML = "";
-  ensureColgroup($("dramaCols"), DRAMA_COLS);
+  const cols = dramaCols();
+  ensureColgroup($("dramaCols"), cols);
 
   const frag = document.createDocumentFragment();     // 一次性插入，避免逐行重排
   state.rows.forEach((row) => {
     const tr = document.createElement("tr");
     if (row.id === state.selectedId) tr.classList.add("selected");
-    DRAMA_COLS.forEach((col) => {
+    cols.forEach((col) => {
       const td = document.createElement("td");
       const text = cellText(col, row);
       td.className = "align-" + col.align;
@@ -207,8 +299,8 @@ function renderDramas() {
 
   $("dramaEmpty").classList.toggle("hidden", state.rows.length > 0);
   syncRowButtons();
-  updateArrows(DRAMA_COLS, state.sort, state.order);
-  requestAnimationFrame(() => fitColumns(DRAMA_COLS, $("dramaTable"), $("dramaWrap"), $("dramaCols"), state.widths));
+  updateArrows(cols, state.sort, state.order);
+  requestAnimationFrame(() => fitColumns(cols, $("dramaTable"), $("dramaWrap"), $("dramaCols"), state.widths));
 }
 
 /** 渲染操作记录表（只读，无选中态） */
@@ -250,7 +342,9 @@ function selectRow(id) {
 
 /** 「修改」「删除」仅在选中某行且处于追剧记录页时可用 */
 function syncRowButtons() {
-  const enabled = state.page === "drama" && state.selectedId !== null;
+  // 「查看全部」视图为只读：admin 只能浏览所有人的记录，不能增删改（功能 17）
+  const enabled =
+    state.page === "drama" && state.scope === "mine" && state.selectedId !== null;
   $("btnEdit").disabled = !enabled;
   $("btnDelete").disabled = !enabled;
 }
@@ -281,7 +375,7 @@ function ensureColgroup(colgroup, cols) {
 
 /* --------------------------- 数据加载 / 排序 --------------------------- */
 /**
- * 加载追剧记录
+ * 加载追剧记录（功能 4 / 5 / 11）
  * @param {"keep"|"refresh"|"reset"} mode
  *   keep    —— 保持当前查询与排序（翻页/排序/增删改后刷新数据）
  *   refresh —— 重新加载并恢复默认「最后观看时间升序」，保留查询关键词
@@ -302,7 +396,8 @@ async function loadDramas(mode) {
     const url =
       "/api/list?q=" + encodeURIComponent(state.q) +
       "&sort=" + encodeURIComponent(state.sort) +
-      "&order=" + encodeURIComponent(state.order);
+      "&order=" + encodeURIComponent(state.order) +
+      (state.me && state.me.is_admin ? "&scope=" + state.scope : "");
     const data = await apiGet(url);
     state.rows = data.items || [];
     state.stats = {
@@ -368,10 +463,10 @@ function onSortClick(key) {
 const measureCanvas = document.createElement("canvas");
 const measureCtx = measureCanvas.getContext("2d");   // 用 canvas 测量文本像素宽度
 
-/** 以 fontEl 的字体测量 text 的像素宽度（列宽自动适配的基础） */
-function textPx(fontEl, text) {
-  const cs = getComputedStyle(fontEl);
-  measureCtx.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+/** 以 fontEl 的字体测量 text 的像素宽度（列宽自动适配的基础）；cs 可传入已取好的样式结果复用 */
+function textPx(fontEl, text, cs) {
+  const style = cs || getComputedStyle(fontEl);
+  measureCtx.font = style.fontStyle + " " + style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
   return measureCtx.measureText(String(text === null || text === undefined ? "" : text)).width;
 }
 
@@ -380,7 +475,7 @@ function tableContext(table) {
   if (table.id === "oplogTable") {
     return { cols: OP_COLS, wrap: $("oplogWrap"), colgroup: $("oplogCols"), widths: state.opWidths };
   }
-  return { cols: DRAMA_COLS, wrap: $("dramaWrap"), colgroup: $("dramaCols"), widths: state.widths };
+  return { cols: dramaCols(), wrap: $("dramaWrap"), colgroup: $("dramaCols"), widths: state.widths };
 }
 
 /**
@@ -393,7 +488,8 @@ function fitColumns(cols, table, wrap, colgroup, widths) {
   const th = table.tHead.rows[0].cells[0];
   if (!th) return;
 
-  const spaceW = textPx(th, "\u0020\u0020") / 2;      // 一个空格的像素宽度
+  const thStyle = getComputedStyle(th);   // 整轮测量复用同一样式，避免逐格重复取 getComputedStyle
+  const spaceW = textPx(th, "\u0020\u0020", thStyle) / 2;   // 一个空格的像素宽度
   const pad = spaceW * 4 + 2;                          // 左右各 2 空格 + 边框
   const flexCol = cols.find((c) => c.flex) || null;
   const bodyRows = table.tBodies[0] ? table.tBodies[0].rows : [];
@@ -401,10 +497,10 @@ function fitColumns(cols, table, wrap, colgroup, widths) {
   const auto = {};
   cols.forEach((col, index) => {
     if (col === flexCol) return;
-    let width = textPx(th, col.label) + pad + 18;      // 预留排序箭头位置
+    let width = textPx(th, col.label, thStyle) + pad + 18;   // 预留排序箭头位置
     for (let r = 0; r < bodyRows.length; r += 1) {
       const cell = bodyRows[r].cells[index];
-      if (cell) width = Math.max(width, textPx(th, cell.textContent) + pad);
+      if (cell) width = Math.max(width, textPx(th, cell.textContent, thStyle) + pad);
     }
     auto[col.key] = Math.min(Math.max(Math.ceil(width), 56), 900);
   });
@@ -455,18 +551,214 @@ function startResize(e, col) {
   document.addEventListener("mouseup", onUp);
 }
 
+/* ---- 用户管理弹窗（仅管理员，功能 17）---- */
+let userSaving = false;               // 防止连点「新增用户」重复提交
+
+/** 打开用户管理弹窗并加载用户列表 */
+function openUsers() {
+  $("userDlgError").classList.add("hidden");
+  $("fNewUser").value = "";
+  $("fNewPwd").value = "";
+  $("fNewPwd2").value = "";
+  openDlg($("userDialog"));
+  loadUsers();
+}
+
+/** 关闭用户管理弹窗 */
+function closeUsers() {
+  closeDlg($("userDialog"));
+}
+
+/** 拉取用户列表并渲染（普通用户行带「重置密码」按钮） */
+async function loadUsers() {
+  const body = $("userBody");
+  body.innerHTML = "";
+  try {
+    const data = await apiGet("/api/users");
+    (data.items || []).forEach((u) => {
+      const tr = document.createElement("tr");
+      const name = document.createElement("td");
+      name.textContent = u.username;
+      const role = document.createElement("td");
+      role.textContent = u.is_admin ? "管理员" : "普通用户";
+      const created = document.createElement("td");
+      created.textContent = u.created_at || "";
+      const op = document.createElement("td");
+      if (u.is_admin) {
+        op.textContent = "—";          // admin 的密码走「修改密码」，防误锁唯一管理员
+      } else {
+        const btn = document.createElement("button");
+        btn.className = "btn tiny";
+        btn.type = "button";
+        btn.textContent = "重置密码";
+        btn.addEventListener("click", () => startResetPwd(u.username, tr));
+        op.appendChild(btn);
+      }
+      tr.append(name, role, created, op);
+      body.appendChild(tr);
+    });
+  } catch (err) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 4;
+    td.textContent = "加载用户列表失败：" + err.message;
+    tr.appendChild(td);
+    body.appendChild(tr);
+  }
+}
+
+/** 点「重置密码」：在该行下方展开内联编辑行（新密码 + 确认） */
+function startResetPwd(username, row) {
+  removeResetEditor();
+  const edit = document.createElement("tr");
+  edit.className = "pwd-editor";
+  const td = document.createElement("td");
+  td.colSpan = 4;
+
+  const label = document.createElement("span");
+  label.textContent = "为《" + username + "》设置新密码：";
+  const pwd = document.createElement("input");
+  pwd.type = "password";
+  pwd.placeholder = "至少 6 位";
+  const pwd2 = document.createElement("input");
+  pwd2.type = "password";
+  pwd2.placeholder = "确认新密码";
+  const ok = document.createElement("button");
+  ok.className = "btn tiny primary";
+  ok.type = "button";
+  ok.textContent = "确定";
+  const cancel = document.createElement("button");
+  cancel.className = "btn tiny";
+  cancel.type = "button";
+  cancel.textContent = "取消";
+
+  ok.addEventListener("click", () => confirmResetPwd(username, pwd.value, pwd2.value, edit));
+  cancel.addEventListener("click", removeResetEditor);
+  pwd.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      confirmResetPwd(username, pwd.value, pwd2.value, edit);
+    }
+  });
+
+  td.append(label, pwd, pwd2, ok, cancel);
+  edit.appendChild(td);
+  row.after(edit);
+  pwd.focus();
+}
+
+/** 移除内联的重置密码编辑行（存在多个时全部移除） */
+function removeResetEditor() {
+  document.querySelectorAll("#userBody tr.pwd-editor").forEach((el) => el.remove());
+}
+
+/** 提交重置密码：本地先校验两次输入一致、长度足够，再交给后端 */
+async function confirmResetPwd(username, pwd, pwd2, editRow) {
+  if (pwd.length < 6) {
+    toast("密码至少 6 位", true);
+    return;
+  }
+  if (pwd !== pwd2) {
+    toast("两次输入的密码不一致", true);
+    return;
+  }
+  try {
+    await apiPost("/api/users/password", { username, new_password: pwd });
+    toast("已重置《" + username + "》的密码");
+    removeResetEditor();
+    loadUsers();
+  } catch (err) {
+    toast("重置密码失败：" + err.message, true);
+  }
+}
+
+/** 用户管理弹窗里「新增用户」提交 */
+async function submitNewUser() {
+  if (userSaving) return;
+  const username = $("fNewUser").value.trim();
+  const pwd = $("fNewPwd").value;
+  const pwd2 = $("fNewPwd2").value;
+  const errEl = $("userDlgError");
+  const showErr = (msg) => {
+    errEl.textContent = msg;
+    errEl.classList.remove("hidden");
+  };
+  if (!username) return showErr("用户名不能为空");
+  if (pwd.length < 6) return showErr("密码至少 6 位");
+  if (pwd !== pwd2) return showErr("两次输入的密码不一致");
+  userSaving = true;
+  $("btnUserSave").disabled = true;
+  try {
+    await apiPost("/api/users", { username, password: pwd });
+    $("fNewUser").value = "";
+    $("fNewPwd").value = "";
+    $("fNewPwd2").value = "";
+    errEl.classList.add("hidden");
+    toast("已新增用户《" + username + "》");
+    loadUsers();
+  } catch (err) {
+    showErr(err.message);
+  } finally {
+    userSaving = false;
+    $("btnUserSave").disabled = false;
+  }
+}
+
+/* ---- 修改密码弹窗（当前登录用户，功能 17）---- */
+let pwdSaving = false;
+
+/** 打开修改密码弹窗 */
+function openPwd() {
+  $("pwdUserHint").textContent = "当前用户：" + (state.me ? state.me.username : "");
+  $("fOldPwd").value = "";
+  $("fNewPwdA").value = "";
+  $("fNewPwdB").value = "";
+  $("pwdDlgError").classList.add("hidden");
+  openDlg($("pwdDialog"));
+  $("fOldPwd").focus();
+}
+
+/** 关闭修改密码弹窗 */
+function closePwd() {
+  closeDlg($("pwdDialog"));
+}
+
+/** 修改自己密码的提交：需原密码正确、两次新密码一致 */
+async function submitOwnPwd() {
+  if (pwdSaving) return;
+  const oldPwd = $("fOldPwd").value;
+  const newPwd = $("fNewPwdA").value;
+  const newPwd2 = $("fNewPwdB").value;
+  const errEl = $("pwdDlgError");
+  const showErr = (msg) => {
+    errEl.textContent = msg;
+    errEl.classList.remove("hidden");
+  };
+  if (newPwd.length < 6) return showErr("新密码至少 6 位");
+  if (newPwd !== newPwd2) return showErr("两次输入的新密码不一致");
+  pwdSaving = true;
+  $("btnPwdSave").disabled = true;
+  try {
+    await apiPost("/api/password", { old_password: oldPwd, new_password: newPwd });
+    closePwd();
+    toast("密码已修改，下次登录请使用新密码");
+  } catch (err) {
+    showErr(err.message);
+  } finally {
+    pwdSaving = false;
+    $("btnPwdSave").disabled = false;
+  }
+}
+
 /* ------------------------------ 新增 / 修改 弹窗 ------------------------------ */
 /** 打开模态弹窗（不支持 <dialog> 的旧浏览器退化为 open 属性） */
-function showModal() {
-  const dlg = $("editDialog");
-  hideDlgError();
+function openDlg(dlg) {
   if (typeof dlg.showModal === "function") dlg.showModal();
   else dlg.setAttribute("open", "");
 }
 
-/** 关闭弹窗（Esc 由 dialog 原生 cancel 事件处理） */
-function closeDialog() {
-  const dlg = $("editDialog");
+/** 关闭模态弹窗（Esc 由 dialog 原生 cancel 事件处理） */
+function closeDlg(dlg) {
   if (typeof dlg.close === "function" && dlg.open) dlg.close();
   else dlg.removeAttribute("open");
 }
@@ -485,6 +777,10 @@ function hideDlgError() {
 
 /** 打开「新增」弹窗：填入各字段默认值（功能 1） */
 function openAdd() {
+  if (state.scope === "all") {           // 「查看全部」只读，不能新增（功能 17）
+    toast("查看全部视图为只读，请切回「我的记录」后新增", true);
+    return;
+  }
   state.editingId = null;
   $("dlgTitle").textContent = "新增短剧";
   $("fName").value = "";
@@ -497,7 +793,8 @@ function openAdd() {
   $("fStatus").value = "更新中";            // 状态默认更新中
   $("btnNowStart").disabled = false;
   $("startHint").textContent = "保存后开始观看时间将不可再修改，请确认无误";
-  showModal();
+  hideDlgError();
+  openDlg($("editDialog"));
   $("fName").focus();
   $("fName").select();
 }
@@ -506,6 +803,10 @@ function openAdd() {
 function openEdit(id) {
   const row = state.rows.find((r) => r.id === id);
   if (!row) return;
+  if (state.scope === "all") {           // 「查看全部」只读，不能修改（功能 17）
+    toast("查看全部视图为只读，请切回「我的记录」后修改", true);
+    return;
+  }
   state.editingId = id;
   $("dlgTitle").textContent = "修改短剧";
   $("fName").value = row.name || "";
@@ -521,7 +822,8 @@ function openEdit(id) {
   $("startHint").textContent = startLocked
     ? "开始观看时间仅初次新增时可修改，此处为只读"
     : "该记录缺少开始观看时间，请补填后再保存";
-  showModal();
+  hideDlgError();
+  openDlg($("editDialog"));
   $("fSeason").focus();
   $("fSeason").select();
 }
@@ -535,7 +837,7 @@ function openEditSelected() {
   openEdit(state.selectedId);
 }
 
-/** 「已更新」：第几季 +1，最后观看时间改为当前时间（保存后才入库） */
+/** 「已更新」（功能 9）：第几季 +1，最后观看时间改为当前时间（保存后才入库） */
 function quickUpdated() {
   const current = parseInt($("fSeason").value, 10);
   $("fSeason").value = String((Number.isFinite(current) && current >= 1 ? current : 0) + 1);
@@ -545,7 +847,7 @@ function quickUpdated() {
   $("fLast").focus();
 }
 
-/** 「未更新」：仅把最后观看时间改为当前时间（保存后才入库） */
+/** 「未更新」（功能 9）：仅把最后观看时间改为当前时间（保存后才入库） */
 function quickNotUpdated() {
   if (!$("fStart").value) $("fStart").value = nowInput();
   $("fLast").value = nowInput();
@@ -583,28 +885,35 @@ function validate(record) {
 }
 
 /** 保存：新增走 /api/add，修改走 /api/update；成功后关窗、提示并重新加载列表 */
+let saving = false;               // 提交进行中标记：防止连按回车/双击造成重复提交
 async function saveDialog() {
+  if (saving) return;
   const record = collectForm();
   const error = validate(record);
   if (error) {
     showDlgError(error);
     return;
   }
+  saving = true;
+  $("btnSave").disabled = true;
   try {
     if (state.editingId !== null) {
       await apiPost("/api/update", Object.assign({ id: state.editingId }, record));
-      closeDialog();
+      closeDlg($("editDialog"));
       toast("已保存《" + record.name + "》");
     } else {
       const result = await apiPost("/api/add", record);
       state.selectedId = result.id || null;    // 新增后自动选中新记录
-      closeDialog();
+      closeDlg($("editDialog"));
       toast("已新增《" + record.name + "》");
     }
     state.widths = {};        // 内容变化后重新自动适配列宽
     await loadDramas("keep");
   } catch (err) {
     showDlgError(err.message);   // 数据库唯一索引兜底的重复名称等错误在弹窗内提示
+  } finally {
+    saving = false;
+    $("btnSave").disabled = false;
   }
 }
 
@@ -630,7 +939,7 @@ async function deleteSelected() {
 /* ------------------------------ 页面切换 / 工具栏 ------------------------------ */
 /** 两张表都重新按内容适配列宽（字号变化、窗口变化、内容变化时调用） */
 function fitAll() {
-  fitColumns(DRAMA_COLS, $("dramaTable"), $("dramaWrap"), $("dramaCols"), state.widths);
+  fitColumns(dramaCols(), $("dramaTable"), $("dramaWrap"), $("dramaCols"), state.widths);
   fitColumns(OP_COLS, $("oplogTable"), $("oplogWrap"), $("oplogCols"), state.opWidths);
 }
 
@@ -645,9 +954,10 @@ function switchPage(page) {
   $("pageDrama").classList.toggle("hidden", !isDrama);
   $("pageOplog").classList.toggle("hidden", isDrama);
   $("btnOplog").textContent = isDrama ? "操作记录" : "返回";   // 页内按钮变「返回」
-  ["btnAdd", "btnExport", "btnSearch", "btnReset", "searchBox"].forEach((id) => {
+  ["btnExport", "btnSearch", "btnReset", "searchBox"].forEach((id) => {
     $(id).disabled = !isDrama;
   });
+  $("btnAdd").disabled = !isDrama || state.scope === "all";   // 查看全部时新增置灰
   syncRowButtons();
   updateStatsText();
   if (isDrama) {
@@ -671,7 +981,8 @@ function exportCsv() {
   const url =
     "/api/export?q=" + encodeURIComponent(state.q) +
     "&sort=" + encodeURIComponent(state.sort) +
-    "&order=" + encodeURIComponent(state.order);
+    "&order=" + encodeURIComponent(state.order) +
+    (state.me && state.me.is_admin ? "&scope=" + state.scope : "");
   window.location.assign(url);
   toast("正在导出当前显示的追剧记录（CSV / UTF-8 BOM）");
 }
@@ -710,6 +1021,8 @@ function applyFontSize(size, persist) {
 function bindEvents() {
   $("btnAdd").addEventListener("click", openAdd);
   $("btnEdit").addEventListener("click", openEditSelected);
+  // 刷新 / 重置（功能 4）：追剧页恢复默认排序（刷新保留查询词，重置再清空）；
+  // 操作记录页两者都表示恢复默认「操作时间降序」
   $("btnRefresh").addEventListener("click", () => {
     if (state.page === "drama") loadDramas("refresh");
     else loadOplog(true);
@@ -739,7 +1052,8 @@ function bindEvents() {
     e.preventDefault();
     saveDialog();
   });
-  $("btnCancel").addEventListener("click", closeDialog);
+  $("btnCancel").addEventListener("click", () => closeDlg($("editDialog")));
+  // 「当前时间」按钮（功能 10）：一键填入当前时间（到秒）
   $("btnNowStart").addEventListener("click", () => {
     if (!$("fStart").readOnly) $("fStart").value = nowInput();   // 只读时按钮已禁用，这里再兜一道
   });
@@ -752,14 +1066,59 @@ function bindEvents() {
     state.editingId = null;            // Esc 关闭也算放弃编辑
   });
 
-  window.addEventListener("resize", () => requestAnimationFrame(fitAll));
+  // 登录 / 用户区（功能 17）
+  $("loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleLogin();
+  });
+  $("btnLogout").addEventListener("click", doLogout);
+  $("btnScope").addEventListener("click", toggleScope);
+  $("btnUsers").addEventListener("click", openUsers);
+  $("btnUserClose").addEventListener("click", closeUsers);
+  $("userForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitNewUser();
+  });
+  $("userDialog").addEventListener("cancel", removeResetEditor);
+  $("btnPwd").addEventListener("click", openPwd);
+  $("btnPwdCancel").addEventListener("click", closePwd);
+  $("pwdForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitOwnPwd();
+  });
+
+  // 窗口连续拖拽时做 150ms 防抖，避免每次 resize 事件都全量测量列宽
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(fitAll, 150);
+  });
 }
 
-/** 页面入口：建表头 -> 绑事件 -> 恢复字号 -> 按默认「最后观看时间升序」加载列表 */
+/** 页面入口：绑事件 -> 询问登录状态；已登录进入主界面，未登录显示登录页（功能 17） */
 async function init() {
-  buildHead($("dramaHead"), DRAMA_COLS);
   buildHead($("oplogHead"), OP_COLS);
   bindEvents();
+
+  try {
+    const me = await apiGet("/api/me");
+    if (me.user) {
+      startApp(me.user);
+      return;
+    }
+  } catch (err) {
+    // 服务异常时也退回登录页，用户点登录时能看到具体错误
+  }
+  showLogin();
+}
+
+/** 登录成功 / 会话有效时进入主界面：建追剧表头 -> 恢复字号 -> 加载列表 */
+async function startApp(user) {
+  state.me = user;
+  state.scope = "mine";
+  hideLogin();
+  applyUserUi();
+  buildHead($("dramaHead"), dramaCols());   // 列集合依赖 scope，进入时构建
 
   try {
     const cfg = await apiGet("/api/config");

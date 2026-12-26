@@ -17,7 +17,7 @@
     app.js         前端逻辑：渲染、排序、模糊查询、列宽自适应、请求封装
     style.css      样式：工具栏、表格、弹窗、提示气泡
     drama.db       首次运行自动生成的数据库（与本脚本同目录），备份它即备份全部数据
-    使用帮助.md    面向使用者的帮助文档（功能清单、操作步骤、报错对照、FAQ）
+    drama_web_help.md 面向使用者的帮助文档（功能清单、操作步骤、报错对照、FAQ）
 
 功能清单（编号与代码注释中的「功能 N」对应）
     1  新增短剧：名称必填且不可与已有记录重名；观看平台默认「红果短剧」、观看状态默认
@@ -46,31 +46,44 @@
     15 数据安全：所有字段后端二次校验；名称唯一索引兜底；所有读写经 DB_LOCK 串行，
        ThreadingHTTPServer 多线程并发下不会互相踩踏。
     16 网络：默认监听 0.0.0.0，同网段电脑可直接访问，启动时打印全部可用地址。
+    17 多用户：首次建库自动创建管理员 admin（初始密码 admin.123，登录后请立即修改）。
+       每个用户只能查看/修改自己的追剧记录；admin 可新增用户、重置用户密码，可切换
+       「查看全部」只读浏览所有人的记录（不能修改他人记录），同时拥有自己的记录；
+       所有人都可修改自己的密码。密码为 PBKDF2-SHA256 加盐散列，绝不明文存储。
 
 网络访问
     本机用 http://127.0.0.1:8765/ 访问；同网段其他电脑用 http://<本机IP>:8765/ 访问，
     启动时自动枚举并打印全部可用地址（识别不到时打印 http://<本机IP>:8765/ 占位提示）。
     若只想本机访问：启动时加 --host 127.0.0.1，或把 main() 中 --host 的默认值
     "0.0.0.0" 改为 "127.0.0.1"。
-    注意：程序没有登录鉴权，局域网内任何人都能查看和修改数据，
-    请勿在不可信网络或公网上开放该端口（Windows 防火墙默认会拦截入站端口）。
+    注意：程序使用账号登录（功能 17），每个用户只能看到自己的数据；但 HTTP 为明文
+    传输，请勿在不可信网络或公网上开放该端口（Windows 防火墙默认会拦截入站端口）。
 
-接口一览（同源、无鉴权；响应统一为 JSON：成功 {"ok":true,...}，
+接口一览（除 /api/login 与静态文件外都要求登录；响应统一为 JSON：成功 {"ok":true,...}，
 失败 {"ok":false,"error":"..."} 且状态码为 4xx/5xx）
     GET  /                          index.html（另可访问 /app.js、/style.css）
-    GET  /api/list?q=&sort=&order=  短剧列表 + 统计（total/updating/finished/other）
-    GET  /api/oplog?sort=&order=    操作记录（items/total/keep）
+    POST /api/login                 登录 {"username","password"}，成功后种会话 Cookie（7 天）
+    POST /api/logout                退出登录（删除服务端会话并清 Cookie）
+    GET  /api/me                    当前登录用户 {"user":{"username","is_admin"} 或 null}
+    GET  /api/list?q=&sort=&order=&scope=   短剧列表 + 统计；scope=all 仅 admin 有效（查看全部）
+    GET  /api/oplog?sort=&order=    操作记录（普通用户只看自己的，admin 看全部）
+    GET  /api/users                 用户列表（仅 admin）
+    POST /api/users                 新增用户（仅 admin）{"username","password"}
+    POST /api/users/password        重置用户密码（仅 admin，无需旧密码）{"username","new_password"}
+    POST /api/password              修改自己的密码 {"old_password","new_password"}
     GET  /api/config                读取 config 表全部键值（当前仅 font_size）
     POST /api/config                写入 config，请求体如 {"font_size":"16"}
-    GET  /api/export?q=&sort=&order=导出 CSV（UTF-8 BOM，带下载文件名）
-    POST /api/add                   新增，请求体见 DRAMA_FIELDS
-    POST /api/update                修改，请求体同上并附带 id
-    POST /api/delete                删除，请求体 {"id":123}
+    GET  /api/export?q=&sort=&order=&scope= 导出 CSV（UTF-8 BOM；admin 全部视图多「所属用户」列）
+    POST /api/add                   新增（归属当前用户），请求体见 DRAMA_FIELDS
+    POST /api/update                修改（仅限自己的记录），请求体同上并附带 id
+    POST /api/delete                删除（仅限自己的记录），请求体 {"id":123}
     排序参数：sort 取列 key，order 取 asc/desc；非法值自动回退默认排序。
 
 数据表结构
-    drama(id, name UNIQUE, season, platform, start_time, last_time, status)
-    op_log(id, op_time, op_info)               上限 OPLOG_KEEP 条
+    user(id, username UNIQUE, pwd_salt, pwd_hash, is_admin, created_at)  密码为 PBKDF2 散列
+    session(token PRIMARY KEY, username, expires_at)                     登录会话（默认 7 天）
+    drama(id, name UNIQUE, user_id, season, platform, start_time, last_time, status)
+    op_log(id, op_time, op_info, op_user)      上限 OPLOG_KEEP 条
     config(key PRIMARY KEY, value)             目前使用 key='font_size'
 
 与桌面版（Tkinter）的差异
@@ -86,14 +99,18 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import os
+import secrets
+import shutil
 import socket
 import sqlite3
 import threading
 import webbrowser
-from datetime import datetime
+from contextlib import closing
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
@@ -114,7 +131,24 @@ DEFAULT_STATUS = "更新中"             # 新增 / 旧数据回填时的默认�
 DEFAULT_PLATFORM = "红果短剧"         # 新增 / 旧数据回填时的默认观看平台
 DEFAULT_FONT_SIZE = "16"              # 首次建库写入 config 的默认字号（与前端 app.js 一致）
 OPLOG_KEEP = 100                      # 操作记录最多保留的条数（超出自动删最旧）
-DB_LOCK = threading.RLock()           # SQLite 写串行锁：多线程服务下避免互相踩踏
+MAX_BODY_BYTES = 1024 * 1024          # POST 请求体大小上限（超出直接拒绝）
+ALLOWED_CONFIG_KEYS = {"font_size"}   # /api/config 允许写入的配置键白名单
+DB_LOCK = threading.RLock()           # SQLite 写串行锁（功能 15）：多线程服务下所有读写都在此锁内串行，不会互相踩踏
+
+# 多用户（功能 17）：首次建库自动创建的默认管理员及其初始密码（登录后请立即修改）
+DEFAULT_ADMIN_USER = "admin"
+DEFAULT_ADMIN_PASSWORD = "admin.123"
+SESSION_COOKIE = "drama_session"      # 登录会话 Cookie 名（HttpOnly，前端 JS 不可读）
+SESSION_TTL_DAYS = 7                  # 会话有效期（天），到期后需重新登录
+MIN_PWD_LEN = 6                       # 用户密码最小长度
+
+
+class BadRequest(Exception):
+    """请求体非法（超限 / 非 JSON / 非 JSON 对象），由 do_POST 统一转为 4xx 响应。"""
+
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.status = status
 
 # 短剧表字段顺序（同时决定 CSV 列顺序、差异比较顺序与 INSERT/UPDATE 的参数顺序）
 DRAMA_FIELDS = (
@@ -153,15 +187,20 @@ def init_db() -> None:
 
     - drama：缺 season / status 列时自动 ALTER 补列，空状态、空平台、非法季数回填
       默认值；建 name 唯一索引（功能 1 的重名拦截最终由它兜底）。
-    - op_log：操作记录表 + 按时间倒序的索引（功能 12）。
+    - op_log：操作记录表 + 按时间倒序的索引（功能 12），迁移时补 op_user 操作人列。
     - config：键值配置表，首次写入 font_size（功能 14）。
+    - user / session：多用户账号与登录会话表（功能 17）。库里没有任何管理员时自动创建
+      默认管理员 admin（初始密码 admin.123，登录后请立即修改）——首次建库即走此分支；
+      历史追剧记录（含归属用户已被删除的悬空记录）全部划归 admin，历史操作记录的
+      op_user 回填 admin。
     """
-    with DB_LOCK, connect() as conn:
+    with DB_LOCK, closing(connect()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS drama (
                 id         INTEGER PRIMARY KEY AUTOINCREMENT,
                 name       TEXT    NOT NULL UNIQUE,
+                user_id    INTEGER,
                 season     INTEGER NOT NULL DEFAULT 1,
                 platform   TEXT    NOT NULL DEFAULT '红果短剧',
                 start_time TEXT    NOT NULL DEFAULT '',
@@ -181,7 +220,9 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE drama ADD COLUMN season INTEGER NOT NULL DEFAULT 1"
             )
-
+        if "user_id" not in cols:
+            # 多用户迁移（功能 17）：补归属用户列，历史数据稍后统一划给 admin
+            conn.execute("ALTER TABLE drama ADD COLUMN user_id INTEGER")
         # 空值回填（旧数据的空状态/空平台/异常季数在启动时自动纠正）
         conn.execute(
             "UPDATE drama SET status=? WHERE status IS NULL OR TRIM(status)=''",
@@ -193,27 +234,30 @@ def init_db() -> None:
         )
         conn.execute("UPDATE drama SET season=1 WHERE season IS NULL OR season<1")
 
-        # 名称唯一索引：新增/改名重名时由 sqlite 抛 IntegrityError，接口返回友好提示
-        try:
-            conn.execute(
-                "CREATE UNIQUE INDEX IF NOT EXISTS idx_drama_name ON drama(name)"
-            )
-        except sqlite3.IntegrityError:
-            print("[警告] 库中已有同名短剧，名称唯一索引未能建立，请先修正重名记录。")
+        # 名称唯一性：建表时 name UNIQUE 已自动生成唯一索引，无需再手动建第二个
+        # （新增/改名重名时由 sqlite 抛 IntegrityError，接口返回友好提示）。
+        # 旧版本脚本建立过的冗余索引 idx_drama_name 在这里顺手清理。
+        conn.execute("DROP INDEX IF EXISTS idx_drama_name")
 
-        # 操作记录表（功能 12）：只存时间 + 文本，不参与业务查询
+        # 操作记录表（功能 12）：只存时间 + 文本 + 操作人，不参与业务查询
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS op_log (
                 id      INTEGER PRIMARY KEY AUTOINCREMENT,
                 op_time TEXT    NOT NULL,
-                op_info TEXT    NOT NULL
+                op_info TEXT    NOT NULL,
+                op_user TEXT    NOT NULL DEFAULT ''
             )
             """
         )
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_oplog_time ON op_log(op_time DESC, id DESC)"
         )
+        if "op_user" not in {row["name"] for row in conn.execute("PRAGMA table_info(op_log)")}:
+            # 多用户迁移（功能 17）：旧库 op_log 补操作人列，历史记录稍后回填 admin
+            conn.execute(
+                "ALTER TABLE op_log ADD COLUMN op_user TEXT NOT NULL DEFAULT ''"
+            )
         # 键值配置表（功能 14）：目前仅使用 font_size，后续可平滑扩展其他偏好项
         conn.execute(
             """
@@ -228,12 +272,136 @@ def init_db() -> None:
             "INSERT OR IGNORE INTO config(key, value) VALUES('font_size', ?)",
             (DEFAULT_FONT_SIZE,),
         )
+
+        # 多用户账号表（功能 17）：密码存 PBKDF2-SHA256 散列 + 随机盐，绝不明文落库
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS user (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                username   TEXT    NOT NULL UNIQUE,
+                pwd_salt   TEXT    NOT NULL,
+                pwd_hash   TEXT    NOT NULL,
+                is_admin   INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT    NOT NULL DEFAULT ''
+            )
+            """
+        )
+        # 登录会话表：token 持久化在库里，服务重启后已登录用户不掉线
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS session (
+                token      TEXT PRIMARY KEY,
+                username   TEXT NOT NULL,
+                expires_at TEXT NOT NULL
+            )
+            """
+        )
+        # 库里没有任何管理员（首次建库，或唯一管理员被误删）时创建默认管理员；
+        # 已有管理员则跳过，绝不重置密码（忘记 admin 密码的恢复办法见帮助文档 FAQ）
+        if conn.execute("SELECT 1 FROM user WHERE is_admin=1 LIMIT 1").fetchone() is None:
+            salt, pwd_hash = hash_password(DEFAULT_ADMIN_PASSWORD)
+            conn.execute(
+                "INSERT INTO user(username, pwd_salt, pwd_hash, is_admin, created_at) "
+                "VALUES(?,?,?,1,?)",
+                (DEFAULT_ADMIN_USER, salt, pwd_hash, now_str()),
+            )
+        # 旧库迁移：无归属（user_id 为空）或归属用户已不存在（悬空 id）的追剧记录
+        # 统一划给 admin；空操作人的历史操作记录回填 admin
+        admin_row = conn.execute(
+            "SELECT id FROM user WHERE username=? AND is_admin=1",
+            (DEFAULT_ADMIN_USER,),
+        ).fetchone()
+        if admin_row is not None:
+            conn.execute(
+                "UPDATE drama SET user_id=? WHERE user_id IS NULL", (admin_row["id"],)
+            )
+            conn.execute(
+                "UPDATE drama SET user_id=? WHERE user_id IS NOT NULL AND user_id NOT IN "
+                "(SELECT id FROM user)",
+                (admin_row["id"],),
+            )
+        conn.execute(
+            "UPDATE op_log SET op_user=? WHERE TRIM(op_user)=''", (DEFAULT_ADMIN_USER,)
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_drama_user ON drama(user_id)")
+        # 清掉已过期的会话，保持 session 表干净
+        conn.execute("DELETE FROM session WHERE expires_at < ?", (now_str(),))
         conn.commit()
 
 
 def now_str() -> str:
     """当前时间字符串 'YYYY-MM-DD HH:MM:SS'（数据库与操作记录统一用该格式）。"""
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+# --------------------------------------------------------------------------
+# 账号口令与会话（功能 17）
+# --------------------------------------------------------------------------
+def hash_password(password: str, salt: str | None = None) -> tuple[str, str]:
+    """生成口令散列：PBKDF2-SHA256 迭代 10 万次，返回 (salt, hash) 两个十六进制串。
+
+    salt 不传时生成 16 字节随机盐；散列 + 盐分开存储，数据库泄露也无法直接得到明文。
+    """
+    if salt is None:
+        salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), bytes.fromhex(salt), 100_000
+    ).hex()
+    return salt, digest
+
+
+def verify_password(password: str, salt: str, pwd_hash: str) -> bool:
+    """按库中盐重算散列并用恒定时间比较验证口令，防止时序侧信道。"""
+    try:
+        _, digest = hash_password(password, salt)
+    except ValueError:              # 库中的盐不是合法十六进制（异常数据）时按失败处理
+        return False
+    return secrets.compare_digest(digest, pwd_hash or "")
+
+
+def validate_username(username: str) -> str:
+    """校验用户名：非空、去空格后最长 30 字符；通过返回空串。"""
+    text = str(username or "").strip()
+    if not text:
+        return "用户名不能为空"
+    if len(text) > 30:
+        return "用户名最长 30 个字符"
+    return ""
+
+
+def validate_password(password: str) -> str:
+    """校验密码：至少 MIN_PWD_LEN 位；通过返回空串。"""
+    if len(str(password or "")) < MIN_PWD_LEN:
+        return "密码至少 %d 位" % MIN_PWD_LEN
+    return ""
+
+
+def create_session(conn: sqlite3.Connection, username: str) -> str:
+    """在给定连接上为 username 建一个新会话，返回会话 token（不自行 commit）。"""
+    token = secrets.token_hex(32)
+    conn.execute("DELETE FROM session WHERE expires_at < ?", (now_str(),))
+    expires = (datetime.now() + timedelta(days=SESSION_TTL_DAYS)).strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+    conn.execute(
+        "INSERT INTO session(token, username, expires_at) VALUES(?,?,?)",
+        (token, username, expires),
+    )
+    return token
+
+
+def user_by_token(token: str) -> sqlite3.Row | None:
+    """按会话 token 取登录用户；token 无效或会话过期返回 None（顺带清理过期会话）。"""
+    if not token:
+        return None
+    with DB_LOCK, closing(connect()) as conn:
+        conn.execute("DELETE FROM session WHERE expires_at < ?", (now_str(),))
+        conn.commit()
+        return conn.execute(
+            "SELECT u.* FROM session s JOIN user u ON s.username = u.username "
+            "WHERE s.token = ? AND s.expires_at >= ?",
+            (token, now_str()),
+        ).fetchone()
 
 
 def norm_time(value) -> str | None:
@@ -253,13 +421,14 @@ def norm_time(value) -> str | None:
     return None
 
 
-def add_log(conn: sqlite3.Connection, info: str) -> None:
-    """在给定连接上追加一条操作记录，并只保留最新 OPLOG_KEEP 条。
+def add_log(conn: sqlite3.Connection, info: str, op_user: str = "") -> None:
+    """在给定连接上追加一条操作记录（带操作人），并只保留最新 OPLOG_KEEP 条。
 
     不自行 commit：与业务写操作共用同一事务，保证「改数据」和「记日志」同时生效。
     """
     conn.execute(
-        "INSERT INTO op_log(op_time, op_info) VALUES(?,?)", (now_str(), info)
+        "INSERT INTO op_log(op_time, op_info, op_user) VALUES(?,?,?)",
+        (now_str(), info, op_user),
     )
     conn.execute(
         "DELETE FROM op_log WHERE id NOT IN "
@@ -355,27 +524,50 @@ def order_clause(sort: str, order: str, allowed: set, default: str) -> str:
     return "%s %s, id %s" % (col, direction, direction)
 
 
-def query_dramas(keyword: str, sort: str, order: str) -> list[dict]:
-    """按关键词（名称/平台模糊匹配）查询短剧列表，keyword 为空表示查全部。"""
-    sql = "SELECT * FROM drama"
+def query_dramas(keyword: str, sort: str, order: str, user_id=None) -> list[dict]:
+    """按关键词（名称/平台模糊匹配）查询短剧列表，keyword 为空表示查全部。
+
+    user_id 为 None 时返回全部用户的记录（仅 admin 的「查看全部」视图），
+    否则只返回该用户自己的记录（功能 17 的数据隔离）。
+    """
+    sql = (
+        "SELECT d.*, u.username AS username FROM drama d "
+        "LEFT JOIN user u ON d.user_id = u.id"
+    )
+    where: list[str] = []
     args: list = []
     keyword = (keyword or "").strip()
     if keyword:
-        sql += " WHERE (name LIKE ? ESCAPE '\\' OR platform LIKE ? ESCAPE '\\')"
+        where.append("(d.name LIKE ? ESCAPE '\\' OR d.platform LIKE ? ESCAPE '\\')")
         pattern = like_param(keyword)
         args += [pattern, pattern]
-    sql += " ORDER BY " + order_clause(sort, order, DRAMA_SORTABLE, "last_time")
-    with DB_LOCK, connect() as conn:
+    if user_id is not None:
+        where.append("d.user_id = ?")
+        args.append(user_id)
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    col = ("d." + sort) if sort in DRAMA_SORTABLE else "d.last_time"
+    direction = "DESC" if str(order).lower() in ("desc", "descending", "-") else "ASC"
+    sql += " ORDER BY %s %s, d.id %s" % (col, direction, direction)
+    with DB_LOCK, closing(connect()) as conn:
         return [dict(row) for row in conn.execute(sql, args)]
 
 
-def query_oplog(sort: str, order: str) -> list[dict]:
-    """查询操作记录（功能 12），默认按操作时间降序，最多返回 OPLOG_KEEP 条。"""
-    sql = "SELECT id, op_time, op_info FROM op_log ORDER BY " + order_clause(
+def query_oplog(sort: str, order: str, op_user=None) -> list[dict]:
+    """查询操作记录（功能 12），默认按操作时间降序，最多返回 OPLOG_KEEP 条。
+
+    op_user 为 None 时返回全部用户的操作（仅 admin），否则只返回该用户的操作。
+    """
+    sql = "SELECT id, op_time, op_info, op_user FROM op_log"
+    args: list = []
+    if op_user is not None:
+        sql += " WHERE op_user = ?"
+        args.append(op_user)
+    sql += " ORDER BY " + order_clause(
         sort, order, {"op_time", "op_info"}, "op_time"
     )
-    with DB_LOCK, connect() as conn:
-        return [dict(row) for row in conn.execute(sql)]
+    with DB_LOCK, closing(connect()) as conn:
+        return [dict(row) for row in conn.execute(sql, args)]
 
 
 def stats_of(items: list[dict]) -> dict:
@@ -393,17 +585,22 @@ def stats_of(items: list[dict]) -> dict:
     }
 
 
-def build_csv(items: list[dict]) -> bytes:
+def build_csv(items: list[dict], include_user: bool = False) -> bytes:
     """生成 UTF-8 BOM 的 CSV 字节串（功能 13）。
 
     首行为中文列标题，列顺序同 DRAMA_FIELDS，不含数据库自增 id；
+    include_user 为真（admin「查看全部」导出）时在末尾追加「所属用户」列；
     带 BOM 是为了让 Excel 直接双击打开时中文不乱码。
     """
+    headers = list(CSV_HEADERS) + (["所属用户"] if include_user else [])
     buf = io.StringIO(newline="")
     writer = csv.writer(buf, lineterminator="\r\n")
-    writer.writerow(CSV_HEADERS)
+    writer.writerow(headers)
     for item in items:
-        writer.writerow([item.get(key, "") for key, _ in DRAMA_FIELDS])
+        row = [item.get(key, "") for key, _ in DRAMA_FIELDS]
+        if include_user:
+            row.append(item.get("username", ""))
+        writer.writerow(row)
     return buf.getvalue().encode("utf-8-sig")
 
 
@@ -431,6 +628,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")   # 改完前端文件刷新即生效
+        self.send_header("X-Content-Type-Options", "nosniff")   # 禁止浏览器嗅探响应类型
         for key, value in (extra or {}).items():
             self.send_header(key, value)
         self.end_headers()
@@ -439,10 +637,10 @@ class Handler(BaseHTTPRequestHandler):
         except (ConnectionAbortedError, BrokenPipeError):
             pass
 
-    def _send_json(self, payload, status=200):
-        """把 dict 序列化为 UTF-8 JSON 发送（中文不转义，便于排查问题）。"""
+    def _send_json(self, payload, status=200, extra=None):
+        """把 dict 序列化为 UTF-8 JSON 发送（中文不转义，便于排查问题）；extra 为附加响应头。"""
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self._send_bytes(data, "application/json; charset=utf-8", status=status)
+        self._send_bytes(data, "application/json; charset=utf-8", extra=extra, status=status)
 
     def _send_static(self, path: str):
         """按 STATIC_FILES 白名单下发前端文件；文件缺失时返回可读的 404 提示。"""
@@ -462,19 +660,27 @@ class Handler(BaseHTTPRequestHandler):
         self._send_bytes(data, content_type)
 
     def _read_json(self) -> dict:
-        """读取请求体 JSON；无体、超限（1MB）、非 JSON 或非对象时统一返回 {}。"""
+        """读取请求体 JSON。
+
+        无请求体（如空 POST）返回 {}；请求体超过 1MB、不是合法 JSON、或不是 JSON
+        对象时抛出 BadRequest，由 do_POST 统一转为 400/413（而不是当成空 {} 误导校验提示）。
+        """
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = 0
         if length <= 0:
             return {}
-        raw = self.rfile.read(min(length, 1024 * 1024))
+        if length > MAX_BODY_BYTES:
+            raise BadRequest("请求体超过 1MB，已拒绝", 413)
+        raw = self.rfile.read(length)
         try:
             loaded = json.loads(raw.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
-            return {}
-        return loaded if isinstance(loaded, dict) else {}
+            raise BadRequest("请求体不是有效的 JSON")
+        if not isinstance(loaded, dict):
+            raise BadRequest("请求体必须是 JSON 对象")
+        return loaded
 
     @staticmethod
     def _param(qs: dict, key: str, default: str = "") -> str:
@@ -482,46 +688,114 @@ class Handler(BaseHTTPRequestHandler):
         values = qs.get(key)
         return values[0] if values else default
 
+    # ---------------- 会话（功能 17）----------------
+    def _cookie(self, name: str) -> str:
+        """从请求头 Cookie 里取指定 Cookie 的值，不存在返回空串。"""
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            key, _, value = part.strip().partition("=")
+            if key == name:
+                return value
+        return ""
+
+    def _current_user(self) -> sqlite3.Row | None:
+        """按会话 Cookie 取当前登录用户；未登录 / 会话过期返回 None。"""
+        return user_by_token(self._cookie(SESSION_COOKIE))
+
+    def _require_user(self) -> sqlite3.Row | None:
+        """要求已登录：未登录时回 401 并返回 None（调用方直接 return）。"""
+        user = self._current_user()
+        if user is None:
+            self._send_json({"ok": False, "error": "请先登录"}, 401)
+        return user
+
     # ---------------- 路由 ----------------
     def do_GET(self):  # noqa: N802
-        """GET 路由：静态页面、/api/list、/api/oplog、/api/config、/api/export。"""
+        """GET 路由：静态页面、/api/me、/api/list、/api/oplog、/api/users、/api/config、/api/export。
+
+        除静态页面与 /api/me 外都要求登录（功能 17）；/api/me 未登录时也返回 200
+        （user 为 null），前端据此决定显示登录页而不是报错。
+        """
         parsed = urlparse(self.path)
         path = parsed.path
         qs = parse_qs(parsed.query)
         try:
             if path in STATIC_FILES:                       # 首页与前端静态文件
                 return self._send_static(path)
-            if path == "/api/list":                        # 列表 + 统计（功能 5 / 7 / 11）
+            if path == "/api/me":                          # 当前登录用户（未登录返回 null）
+                user = self._current_user()
+                payload = {"ok": True, "user": None}
+                if user is not None:
+                    payload["user"] = {
+                        "username": user["username"],
+                        "is_admin": bool(user["is_admin"]),
+                    }
+                return self._send_json(payload)
+            if path == "/api/list":                        # 列表 + 统计（功能 5 / 7 / 11 / 17）
+                user = self._require_user()
+                if user is None:
+                    return
+                scope_all = user["is_admin"] and self._param(qs, "scope") == "all"
                 items = query_dramas(
                     self._param(qs, "q"),
                     self._param(qs, "sort", "last_time"),
                     self._param(qs, "order", "asc"),
+                    user_id=None if scope_all else user["id"],
                 )
-                payload = {"ok": True, "items": items}
+                payload = {
+                    "ok": True,
+                    "items": items,
+                    "scope": "all" if scope_all else "mine",
+                }
                 payload.update(stats_of(items))
                 return self._send_json(payload)
-            if path == "/api/oplog":                       # 操作记录（功能 12）
+            if path == "/api/oplog":                       # 操作记录（功能 12 / 17）
+                user = self._require_user()
+                if user is None:
+                    return
                 items = query_oplog(
                     self._param(qs, "sort", "op_time"),
                     self._param(qs, "order", "desc"),
+                    op_user=None if user["is_admin"] else user["username"],
                 )
                 return self._send_json(
                     {"ok": True, "items": items, "total": len(items), "keep": OPLOG_KEEP}
                 )
+            if path == "/api/users":                       # 用户列表（仅管理员，功能 17）
+                user = self._require_user()
+                if user is None:
+                    return
+                if not user["is_admin"]:
+                    return self._send_json({"ok": False, "error": "仅管理员可管理用户"}, 403)
+                with DB_LOCK, closing(connect()) as conn:
+                    users = [
+                        dict(row)
+                        for row in conn.execute(
+                            "SELECT username, is_admin, created_at FROM user ORDER BY id"
+                        )
+                    ]
+                return self._send_json({"ok": True, "items": users})
             if path == "/api/config":                      # 读取偏好设置（功能 14）
-                with DB_LOCK, connect() as conn:
+                user = self._require_user()
+                if user is None:
+                    return
+                with DB_LOCK, closing(connect()) as conn:
                     values = {
                         row["key"]: row["value"]
                         for row in conn.execute("SELECT key, value FROM config")
                     }
                 return self._send_json({"ok": True, "values": values})
             if path == "/api/export":                      # 导出 CSV，跟随当前查询与排序（功能 13）
+                user = self._require_user()
+                if user is None:
+                    return
+                scope_all = user["is_admin"] and self._param(qs, "scope") == "all"
                 items = query_dramas(
                     self._param(qs, "q"),
                     self._param(qs, "sort", "last_time"),
                     self._param(qs, "order", "asc"),
+                    user_id=None if scope_all else user["id"],
                 )
-                data = build_csv(items)
+                data = build_csv(items, include_user=scope_all)
                 filename = "追剧记录_%s.csv" % datetime.now().strftime("%Y%m%d_%H%M%S")
                 # RFC 5987 的 filename* 写法，保证中文文件名在各浏览器都不乱码
                 disposition = "attachment; filename*=UTF-8''%s" % quote(filename)
@@ -535,42 +809,169 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json({"ok": False, "error": "数据库错误：%s" % exc}, 500)
 
     def do_POST(self):  # noqa: N802
-        """POST 路由：/api/add、/api/update、/api/delete、/api/config。
+        """POST 路由：/api/login、/api/logout、/api/users、/api/users/password、
+        /api/password、/api/add、/api/update、/api/delete、/api/config。
 
-        统一把 sqlite 异常翻译成友好提示：唯一索引冲突 -> 409 名称已存在。
+        除 /api/login 外都要求已登录（功能 17）；统一把 sqlite 异常翻译成友好提示
+        （短剧名称冲突 -> 409 名称已存在；用户名冲突在 _create_user 内单独处理）。
         """
         parsed = urlparse(self.path)
         path = parsed.path
-        body = self._read_json()
         try:
+            body = self._read_json()
+            if path == "/api/login":
+                return self._login(body)
+            if path == "/api/logout":
+                return self._logout()
+            user = self._require_user()
+            if user is None:
+                return
+            if path == "/api/users":               # 新增用户（仅管理员）
+                return self._create_user(body, user)
+            if path == "/api/users/password":      # 管理员重置用户密码
+                return self._reset_user_password(body, user)
+            if path == "/api/password":            # 修改自己的密码
+                return self._change_own_password(body, user)
             if path == "/api/add":
-                return self._add(body)
+                return self._add(body, user)
             if path == "/api/update":
-                return self._update(body)
+                return self._update(body, user)
             if path == "/api/delete":
-                return self._delete(body)
+                return self._delete(body, user)
             if path == "/api/config":
                 return self._set_config(body)
             return self._send_json({"ok": False, "error": "未知接口：%s" % path}, 404)
+        except BadRequest as exc:
+            return self._send_json({"ok": False, "error": str(exc)}, exc.status)
         except sqlite3.IntegrityError:
             return self._send_json({"ok": False, "error": "短剧名称已存在，请更换名称"}, 409)
         except sqlite3.Error as exc:
             return self._send_json({"ok": False, "error": "数据库错误：%s" % exc}, 500)
 
+    # ---------------- 登录 / 用户管理（功能 17）----------------
+    def _login(self, body: dict):
+        """登录：校验用户名口令，成功后种会话 Cookie（HttpOnly，有效期 SESSION_TTL_DAYS 天）。"""
+        username = str(body.get("username") or "").strip()
+        password = str(body.get("password") or "")
+        with DB_LOCK, closing(connect()) as conn:
+            user = conn.execute(
+                "SELECT * FROM user WHERE username=?", (username,)
+            ).fetchone()
+            if user is None or not verify_password(
+                password, user["pwd_salt"], user["pwd_hash"]
+            ):
+                return self._send_json({"ok": False, "error": "用户名或密码不正确"}, 401)
+            token = create_session(conn, user["username"])
+            conn.commit()
+        cookie = "%s=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=%d" % (
+            SESSION_COOKIE,
+            token,
+            SESSION_TTL_DAYS * 86400,
+        )
+        return self._send_json(
+            {
+                "ok": True,
+                "user": {"username": user["username"], "is_admin": bool(user["is_admin"])},
+            },
+            extra={"Set-Cookie": cookie},
+        )
+
+    def _logout(self):
+        """退出登录：删除服务端会话记录，并让浏览器端的会话 Cookie 立即失效。"""
+        token = self._cookie(SESSION_COOKIE)
+        if token:
+            with DB_LOCK, closing(connect()) as conn:
+                conn.execute("DELETE FROM session WHERE token=?", (token,))
+                conn.commit()
+        cookie = "%s=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" % SESSION_COOKIE
+        return self._send_json({"ok": True}, extra={"Set-Cookie": cookie})
+
+    def _create_user(self, body: dict, admin: sqlite3.Row):
+        """管理员新增普通用户：用户名唯一、密码至少 MIN_PWD_LEN 位，操作写入留痕。"""
+        if not admin["is_admin"]:
+            return self._send_json({"ok": False, "error": "仅管理员可新增用户"}, 403)
+        username = str(body.get("username") or "").strip()
+        password = str(body.get("password") or "")
+        error = validate_username(username) or validate_password(password)
+        if error:
+            return self._send_json({"ok": False, "error": error}, 400)
+        with DB_LOCK, closing(connect()) as conn:
+            try:
+                salt, pwd_hash = hash_password(password)
+                conn.execute(
+                    "INSERT INTO user(username, pwd_salt, pwd_hash, is_admin, created_at) "
+                    "VALUES(?,?,?,0,?)",
+                    (username, salt, pwd_hash, now_str()),
+                )
+                add_log(conn, "新增用户《%s》" % username, admin["username"])
+                conn.commit()
+            except sqlite3.IntegrityError:
+                return self._send_json({"ok": False, "error": "用户名已存在"}, 409)
+        return self._send_json({"ok": True})
+
+    def _reset_user_password(self, body: dict, admin: sqlite3.Row):
+        """管理员重置普通用户密码（无需旧密码）；不允许重置管理员账号，防止误锁唯一管理员。"""
+        if not admin["is_admin"]:
+            return self._send_json({"ok": False, "error": "仅管理员可重置密码"}, 403)
+        username = str(body.get("username") or "").strip()
+        password = str(body.get("new_password") or "")
+        error = validate_password(password)
+        if error:
+            return self._send_json({"ok": False, "error": error}, 400)
+        if username == admin["username"]:
+            return self._send_json(
+                {"ok": False, "error": "不能在这里重置自己的密码，请用「修改密码」"}, 400
+            )
+        with DB_LOCK, closing(connect()) as conn:
+            target = conn.execute(
+                "SELECT * FROM user WHERE username=?", (username,)
+            ).fetchone()
+            if target is None:
+                return self._send_json({"ok": False, "error": "用户不存在"}, 404)
+            if target["is_admin"]:
+                return self._send_json({"ok": False, "error": "不能重置管理员账号的密码"}, 400)
+            salt, pwd_hash = hash_password(password)
+            conn.execute(
+                "UPDATE user SET pwd_salt=?, pwd_hash=? WHERE username=?",
+                (salt, pwd_hash, username),
+            )
+            add_log(conn, "重置用户《%s》的密码" % username, admin["username"])
+            conn.commit()
+        return self._send_json({"ok": True})
+
+    def _change_own_password(self, body: dict, user: sqlite3.Row):
+        """任何登录用户修改自己的密码：需验证原密码，新密码至少 MIN_PWD_LEN 位。"""
+        old_password = str(body.get("old_password") or "")
+        new_password = str(body.get("new_password") or "")
+        error = validate_password(new_password)
+        if error:
+            return self._send_json({"ok": False, "error": error}, 400)
+        if not verify_password(old_password, user["pwd_salt"], user["pwd_hash"]):
+            return self._send_json({"ok": False, "error": "原密码不正确"}, 400)
+        with DB_LOCK, closing(connect()) as conn:
+            salt, pwd_hash = hash_password(new_password)
+            conn.execute(
+                "UPDATE user SET pwd_salt=?, pwd_hash=? WHERE username=?",
+                (salt, pwd_hash, user["username"]),
+            )
+            add_log(conn, "用户《%s》修改了自己的密码" % user["username"], user["username"])
+            conn.commit()
+        return self._send_json({"ok": True})
+
     # ---------------- 业务接口 ----------------
-    def _add(self, body: dict):
-        """新增短剧（功能 1）：校验通过后插入一行，并写一条完整信息的操作记录。
+    def _add(self, body: dict, user: sqlite3.Row):
+        """新增短剧（功能 1）：校验通过后插入一行（归属当前登录用户），并写完整信息的操作记录。
 
         成功后返回新行 id，前端据此选中新记录。
         """
         record, error = build_payload(body)
         if error:
             return self._send_json({"ok": False, "error": error}, 400)
-        with DB_LOCK, connect() as conn:
+        with DB_LOCK, closing(connect()) as conn:
             cur = conn.execute(
-                "INSERT INTO drama(name, season, platform, start_time, last_time, status) "
-                "VALUES(?,?,?,?,?,?)",
-                tuple(record[key] for key, _ in DRAMA_FIELDS),   # 顺序与 DRAMA_FIELDS 一致
+                "INSERT INTO drama(user_id, name, season, platform, start_time, last_time, status) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (user["id"],) + tuple(record[key] for key, _ in DRAMA_FIELDS),
             )
             add_log(
                 conn,
@@ -584,52 +985,63 @@ class Handler(BaseHTTPRequestHandler):
                     record["last_time"],
                     record["status"],
                 ),
+                user["username"],
             )
             conn.commit()
             new_id = cur.lastrowid
         return self._send_json({"ok": True, "id": new_id})
 
-    def _update(self, body: dict):
+    def _update(self, body: dict, user: sqlite3.Row):
         """修改短剧（功能 2 / 8）：先取原行做差异比较，开始观看时间以库中原值为准。
 
+        只能修改自己（当前登录用户）的记录（功能 17）；
         返回 changes（差异文本），无变化时为空串且不会写操作记录。
         """
         try:
             row_id = int(body.get("id"))
         except (TypeError, ValueError):
             return self._send_json({"ok": False, "error": "缺少有效的记录 id"}, 400)
-        with DB_LOCK, connect() as conn:
+        with DB_LOCK, closing(connect()) as conn:
             existing = conn.execute(
                 "SELECT * FROM drama WHERE id=?", (row_id,)
             ).fetchone()
             if existing is None:
                 return self._send_json({"ok": False, "error": "记录不存在或已被删除"}, 404)
+            if existing["user_id"] != user["id"]:
+                return self._send_json({"ok": False, "error": "只能修改自己的追剧记录"}, 403)
             record, error = build_payload(body, existing)
             if error:
                 return self._send_json({"ok": False, "error": error}, 400)
             changes = diff_text(existing, record)      # 功能 12：逐项差异写入操作记录
-            conn.execute(
-                "UPDATE drama SET name=?, season=?, platform=?, start_time=?, last_time=?, "
-                "status=? WHERE id=?",
-                tuple(record[key] for key, _ in DRAMA_FIELDS) + (row_id,),
-            )
             if changes:
-                add_log(conn, "修改短剧《%s》：%s" % (record["name"], changes))
+                # 无实际变化时不写库、不写操作记录（省一次写锁与磁盘写）
+                conn.execute(
+                    "UPDATE drama SET name=?, season=?, platform=?, start_time=?, last_time=?, "
+                    "status=? WHERE id=?",
+                    tuple(record[key] for key, _ in DRAMA_FIELDS) + (row_id,),
+                )
+                add_log(
+                    conn,
+                    "修改短剧《%s》：%s" % (record["name"], changes),
+                    user["username"],
+                )
             conn.commit()
         return self._send_json({"ok": True, "changes": changes})
 
-    def _delete(self, body: dict):
-        """删除短剧（功能 3）：确认记录存在后删除，并把被删记录的关键信息写入操作记录。"""
+    def _delete(self, body: dict, user: sqlite3.Row):
+        """删除短剧（功能 3）：确认记录存在且属于当前用户后删除，并把关键信息写入操作记录。"""
         try:
             row_id = int(body.get("id"))
         except (TypeError, ValueError):
             return self._send_json({"ok": False, "error": "缺少有效的记录 id"}, 400)
-        with DB_LOCK, connect() as conn:
+        with DB_LOCK, closing(connect()) as conn:
             existing = conn.execute(
                 "SELECT * FROM drama WHERE id=?", (row_id,)
             ).fetchone()
             if existing is None:
                 return self._send_json({"ok": False, "error": "记录不存在或已被删除"}, 404)
+            if existing["user_id"] != user["id"]:
+                return self._send_json({"ok": False, "error": "只能删除自己的追剧记录"}, 403)
             conn.execute("DELETE FROM drama WHERE id=?", (row_id,))
             add_log(
                 conn,
@@ -640,6 +1052,7 @@ class Handler(BaseHTTPRequestHandler):
                     existing["platform"],
                     existing["status"],
                 ),
+                user["username"],
             )
             conn.commit()
         return self._send_json({"ok": True})
@@ -648,13 +1061,24 @@ class Handler(BaseHTTPRequestHandler):
         """写入配置项（功能 14）：请求体是 {键: 值} 字典，存在则更新、不存在则插入。
 
         目前只用到 font_size（由前端在切换字号时提交），值统一按字符串存储。
+        键名走白名单、font_size 限 10~40 的整数，防止无鉴权接口被写入任意键值。
         """
-        with DB_LOCK, connect() as conn:
+        with DB_LOCK, closing(connect()) as conn:
             for key, value in body.items():
+                key = str(key)
+                if key not in ALLOWED_CONFIG_KEYS:
+                    continue                      # 未知配置键直接忽略
+                value = str(value)
+                if key == "font_size":
+                    try:
+                        if not 10 <= int(value) <= 40:
+                            continue
+                    except ValueError:
+                        continue
                 conn.execute(
                     "INSERT INTO config(key, value) VALUES(?,?) "
                     "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                    (str(key), str(value)),
+                    (key, value),
                 )
             conn.commit()
         return self._send_json({"ok": True})
@@ -721,6 +1145,20 @@ def find_available_port(start_port: int, host: str = "0.0.0.0", tries: int = 50)
     raise OSError("端口 %d 起连续 %d 个都被占用" % (start_port, tries))
 
 
+def backup_db() -> None:
+    """启动时把 drama.db 复制为同目录的 drama.db.bak（覆盖式一代备份）。
+
+    误删/误改后可用它恢复最近一次启动前的数据；失败只打印警告，不阻断启动。
+    """
+    if not os.path.exists(DB_PATH):
+        return                                   # 首次运行还没有数据库，无需备份
+    try:
+        shutil.copyfile(DB_PATH, DB_PATH + ".bak")
+        print("已备份数据库：%s.bak" % DB_PATH)
+    except OSError as exc:
+        print("[警告] 启动备份数据库失败：%s" % exc)
+
+
 def main() -> int:
     """解析命令行参数 -> 初始化数据库 -> 选择可用端口 -> 启动服务并打印访问地址。
 
@@ -736,6 +1174,7 @@ def main() -> int:
     parser.add_argument("--no-browser", action="store_true", help="启动时不自动打开浏览器")
     args = parser.parse_args()
 
+    backup_db()
     init_db()
     print("数据库：%s" % DB_PATH)
     try:
@@ -744,7 +1183,11 @@ def main() -> int:
         print("[错误] %s" % exc)
         return 1
 
-    server = ThreadingHTTPServer((args.host, port), Handler)
+    try:
+        server = ThreadingHTTPServer((args.host, port), Handler)
+    except OSError as exc:      # host 非法/不可解析等场景给友好提示，而不是裸 traceback
+        print("[错误] 无法监听 %s:%d：%s" % (args.host, port, exc))
+        return 1
     url = "http://127.0.0.1:%d/" % port          # 自动打开浏览器时始终用本机地址
     print("追剧记录管理器已启动，可用以下地址访问：")
     print("  本机访问：     %s" % url)

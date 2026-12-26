@@ -1,6 +1,6 @@
 # 追剧记录管理器 · 使用帮助
 
-一个**纯本地/局域网**使用的短剧追剧记录管理工具：记录每部短剧的季数、观看平台、开始观看时间、最后观看时间和观看状态，支持查询、排序、导出 CSV 和操作留痕。
+一个**纯本地/局域网**使用的短剧追剧记录管理工具：记录每部短剧的季数、观看平台、开始观看时间、最后观看时间和观看状态，支持多用户登录、查询、排序、导出 CSV 和操作留痕。
 
 - **零依赖**：只需电脑装有 Python 3（用到 `http.server` + `sqlite3` 标准库），无需 `pip install` 任何东西。
 - **网页界面**：运行后自动打开浏览器；同一局域网的其他电脑也能直接打开使用。
@@ -36,9 +36,10 @@ python drama_web.py
 
 ### 2. 首次使用
 
-1. 点工具栏 **新增**；
-2. 填写短剧名称（必填、不可与已有记录重名），其余字段已按默认值填好；
-3. 点 **保存**（或按回车）。列表中出现该记录并被高亮选中，即保存成功。
+1. 浏览器打开后先**登录**：首次建库自动创建管理员账号，用户名 `admin`、密码 `admin.123`（登录后请立即点「修改密码」改掉，见「九、登录与用户管理」）；
+2. 点工具栏 **新增**；
+3. 填写短剧名称（必填、不可与已有记录重名），其余字段已按默认值填好；
+4. 点 **保存**（或按回车）。列表中出现该记录并被高亮选中，即保存成功。
 
 表为空时，页面会提示：`暂无追剧记录，点击工具栏「新增」开始记录。`
 
@@ -51,10 +52,11 @@ python drama_web.py
 ## 二、界面总览
 
 ```
-┌ 工具栏 ─────────────────────────────────────────────────────────────────────────┐
-│ 新增  修改  删除  刷新 │ 查询: [关键词____] 查询 重置 │ 导出 操作记录            │
-│                                   共 12 个短剧（更新中 9 个，已完结 3 个）       │
-│                                                        当前字体大小: [16 ▾]     │
+┌ 工具栏第一行（用户区）────────────────────────────────────────────────────────────┐
+│ [查看全部] [用户管理] [修改密码] [退出]              当前字体大小: [16 ▾] 当前用户：admin（管理员） │
+│   （查看全部/用户管理仅管理员可见）                                                    │
+┌ 工具栏第二行（主工具栏）──────────────────────────────────────────────────────────┐
+│ 新增  修改  删除  刷新 │ 查询: [关键词____] 查询 重置 │ 导出 操作记录  共 12 个短剧… │
 └──────────────────────────────────────────────────────────────────────────────────┘
 │ 短剧名称▲ │ 第几季 │ 观看平台 │ 开始观看时间 │ 最后观看时间 │ 观看状态 │  ← 列头（可点排序、可拖宽）
 │ 某某剧    │   2    │ 红果短剧 │ 2026-…      │ 2026-…      │  更新中  │  ← 数据行（单击选中、双击编辑）
@@ -62,11 +64,12 @@ python drama_web.py
 
 | 区域 | 说明 |
 |---|---|
-| 工具栏按钮 | 新增、修改、删除、刷新、查询、重置、导出、操作记录 |
+| 用户区（第一行） | 左侧：查看全部、用户管理（仅管理员）、修改密码、退出；右侧：当前字体大小下拉框与「当前用户：××」徽标 |
+| 工具栏按钮（第二行） | 新增、修改、删除、刷新、查询、重置、导出、操作记录；右侧统计文字 |
 | 查询输入框 | 占位提示「名称 / 平台关键词，回车即查」 |
 | 统计文字 | 追剧页：`共 N 个短剧（更新中 x 个，已完结 y 个）`，带关键词时追加 `　当前查询：关键词`；操作记录页：`共 N 条操作记录（仅保留最新 100 条）` |
 | 字体大小 | 可选 12 / 13 / 14 / **16（默认）** / 18 / 20 / 22 / 24，改完立即生效并被记住 |
-| 表格 | 6 列：短剧名称、第几季、观看平台、开始观看时间、最后观看时间、观看状态；表头滚动时吸顶，行斑马纹，内容过长自动省略号（悬停看全文） |
+| 表格 | 6 列：短剧名称、第几季、观看平台、开始观看时间、最后观看时间、观看状态（管理员「查看全部」视图末尾多一列「所属用户」，共 7 列）；表头滚动时吸顶，行斑马纹，内容过长自动省略号（悬停看全文） |
 
 ---
 
@@ -237,7 +240,7 @@ python drama_web.py
    - 两台电脑是否真的同网段、有没有开 AP 隔离（路由器隔离设置会禁止互访）；
    - 启动时是否加了 `--host 127.0.0.1`（那样只能本机访问）。
 
-> **安全提醒**：程序没有登录密码。同一局域网内**任何人都能查看和修改你的数据**，请勿在公共场所、公司内网或公网上开放该端口；只想自己用的话，启动时加 `--host 127.0.0.1`。
+> **安全提醒**：程序已启用账号登录，每个用户只能看到**自己的**追剧记录；但 HTTP 为明文传输（无 HTTPS），请勿在不可信网络或公网上开放该端口（Windows 防火墙默认会拦截入站端口）。
 
 多台设备同时编辑同一份数据是可以的（数据库写入已串行加锁），但页面上的列表不会自动推送更新——想看别人的改动点一下 **刷新**。
 
@@ -270,10 +273,10 @@ Start-Process python -ArgumentList 'drama_web.py','--no-browser' -WindowStyle Mi
 ## 八、数据、备份与迁移
 
 - 数据全在同目录的 **`drama.db`**（SQLite 单文件），首次运行时自动创建；首次创建会写入默认字号 `16`。
-- **备份**：直接复制 `drama.db`（建议先 Ctrl+C 停止服务，或至少在导出 CSV 前复制一份）。
+- **备份**：直接复制 `drama.db`（建议先 Ctrl+C 停止服务，或至少在导出 CSV 前复制一份）。程序每次启动时也会自动把 `drama.db` 复制一份为同目录的 `drama.db.bak`（覆盖式一代备份，只保留最近一次启动前的数据）。误删/误改后，把 `drama.db.bak` 改名为 `drama.db` 即可恢复到上次启动前的状态。
 - **恢复 / 换电脑**：把 `drama.db` 放到四个程序文件所在目录，启动即可；四个文件本身不含数据。
 - **导出留档**：用工具栏 **导出** 生成 CSV，作为可读的第二份备份。
-- **旧版本数据库自动升级**：程序启动时会自动补齐缺少的「观看状态 / 第几季」列，并把空状态、空平台、异常季数回填为默认值，无需手工处理。
+- **旧版本数据库自动升级**：程序启动时会自动补齐缺少的「观看状态 / 第几季」列，并创建多用户表（`user` / `session`）与默认管理员 `admin`（密码 `admin.123`），把历史追剧记录划归 `admin`、历史操作记录的 `op_user` 回填 `admin`，空状态、空平台、异常季数回填为默认值，无需手工处理。
 - 想把字号恢复成默认 16：在页面上把下拉框选回 `16` 即可。若想让所有设置都回到出厂状态，停止服务后执行（会清空 config 表，目前表里只有字号一项）：
 
   ```powershell
@@ -282,7 +285,52 @@ Start-Process python -ArgumentList 'drama_web.py','--no-browser' -WindowStyle Mi
 
 ---
 
-## 九、常见问题（FAQ）
+## 九、登录与用户管理
+
+程序内置多用户（无登录时无法使用任何功能）：每个用户**只管理自己的追剧记录**，互相看不到。
+
+### 1. 权限一览
+
+| 能做什么 | 普通用户 | 管理员（admin） |
+|---|---|---|
+| 查看自己的追剧记录并增删改 | ✅ | ✅ |
+| 查看别人的追剧记录 | ❌ | ✅（「查看全部」视图，**只读**，不能修改/删除） |
+| 修改自己的密码 | ✅（「修改密码」） | ✅ |
+| 新增用户 / 重置他人密码 | ❌ | ✅（「用户管理」） |
+| 操作记录 | 只看自己的 | 看全部（含操作人） |
+| 导出 CSV | 自己的记录 | 自己的 / 全部（多一列「所属用户」） |
+
+### 2. 默认管理员与首次登录
+
+- 首次建库自动创建管理员：用户名 `admin`，密码 `admin.123`；
+- **登录后请立即**点工具栏「修改密码」改掉默认密码（需输入原密码，新密码至少 6 位）；
+- 密码在数据库里是 PBKDF2-SHA256 散列加盐存储，任何人（包括管理员）都看不到明文；管理员只能「重置」他人密码，不能查看。
+
+### 3. 修改密码
+
+工具栏「修改密码」：输入原密码 + 新密码（≥6 位）+ 确认，保存后立即生效，当前登录不受影响，下次登录用新密码。
+
+### 4. 用户管理（仅管理员）
+
+点「用户管理」打开弹窗：
+
+- **新增用户**：填用户名（≤30 字、不可重名）+ 初始密码（≥6 位）+ 确认；把用户名和初始密码告知对方，对方登录后自行改密；
+- **重置密码**：普通用户行点「重置密码」→ 行内输入新密码两次 → 确定，**无需旧密码**，被重置者下次登录即用新密码（其追剧数据不受影响）；
+- 管理员自己的行不提供重置（防止误锁唯一管理员），admin 改自己密码走「修改密码」。
+
+### 5. 「查看全部」视图（仅管理员）
+
+管理员点工具栏「查看全部」可浏览**所有人**的追剧记录（多一列「所属用户」，查询/排序/导出均可用），但**只读**——新增/修改/删除按钮置灰，双击行也不会打开编辑框。点「我的记录」切回自己的视图（可正常增删改）。
+
+### 6. 登录状态
+
+- 登录会话有效期 **7 天**，期间同一浏览器无需重复登录；会话记录存在数据库里，服务重启不会把人踢下线；
+- 「退出」按钮立即失效当前会话；
+- 页面被提示「请先登录」或会话过期时，会自动回到登录页。
+
+---
+
+## 十、常见问题（FAQ）
 
 | 问题 | 解答 |
 |---|---|
@@ -296,33 +344,55 @@ Start-Process python -ArgumentList 'drama_web.py','--no-browser' -WindowStyle Mi
 | 操作记录怎么只剩 100 条？ | 设计如此，超出部分自动清理。需要长期留档请定期导出 CSV |
 | 数据被误删了怎么办 | 程序没有回收站。只能靠之前的 `drama.db` 备份或导出的 CSV，请立即停止写入并用备份覆盖 |
 | 页面能开但点了没反应 / 提示「加载失败」 | 多半是后端已停止（命令行窗口被关）。重新启动即可 |
-| 想同时多人用 | 同一局域网内多人打开同一地址即可；改完数据别人需点「刷新」。若需权限隔离，需要额外开发登录功能 |
+| 想同时多人用 | 同一局域网内每人用**自己的账号**登录即可，数据各自隔离；管理员点「查看全部」可浏览所有人记录。改完数据别人需点「刷新」 |
+| 忘记了 admin 的密码 | 找一台能操作数据库的机器，停止服务后把 admin 用户删掉再重启（库里没有管理员时会按默认密码 admin.123 自动重建）：`python -c "import sqlite3;c=sqlite3.connect('drama.db');c.execute('delete from user where username=\'admin\'');c.commit()"`。重启后该 admin 名下及归属用户已不存在的记录会重新划回新建的 admin，普通用户与其数据不受影响 |
+| 忘记了普通用户密码 | 管理员在「用户管理」里点该用户的「重置密码」，无需旧密码 |
+| 想加/改账号 | 管理员在「用户管理」里新增；账号无删除入口（避免误删数据归属），不需要的账号可由管理员重置一个只有自己知道的密码 |
 
 ---
 
 ## 附录 A：HTTP 接口一览（开发者参考）
 
-同源、无鉴权；统一返回 JSON：成功 `{"ok": true, ...}`，失败 `{"ok": false, "error": "..."}` 且状态码为 4xx/5xx。
+除 `/api/login` 与静态文件外都需要登录（Cookie 会话）；统一返回 JSON：成功 `{"ok": true, ...}`，失败 `{"ok": false, "error": "..."}` 且状态码为 4xx/5xx。
 
 | 方法与路径 | 作用 | 主要参数 |
 |---|---|---|
-| `GET /`、`/index.html`、`/app.js`、`/style.css` | 下发前端文件 | — |
-| `GET /api/list` | 短剧列表 + 统计 | `q` 关键词、`sort` 列、`order` asc/desc；返回 `items/total/updating/finished/other` |
-| `GET /api/oplog` | 操作记录 | `sort`、`order`；返回 `items/total/keep` |
+| `GET /`、`/index.html`、`/app.js`、`/style.css` | 下发前端文件（无需登录） | — |
+| `POST /api/login` | 登录 | `{"username","password"}`；成功后种 HttpOnly 会话 Cookie（7 天） |
+| `POST /api/logout` | 退出登录 | 删除服务端会话并清 Cookie |
+| `GET /api/me` | 当前登录用户 | 未登录返回 `user: null`（不报错） |
+| `GET /api/list` | 短剧列表 + 统计 | `q`、`sort`、`order`、`scope`（`all` 仅 admin 有效）；返回 `items/total/updating/finished/other/scope` |
+| `GET /api/oplog` | 操作记录 | `sort`、`order`；普通用户只看自己的，admin 看全部 |
+| `GET /api/users` | 用户列表（仅 admin） | 返回 `items`（不含密码信息） |
+| `POST /api/users` | 新增用户（仅 admin） | `{"username","password"}`；重名 409、弱密码 400 |
+| `POST /api/users/password` | 重置用户密码（仅 admin） | `{"username","new_password"}`；不能重置管理员账号 |
+| `POST /api/password` | 修改自己的密码 | `{"old_password","new_password"}` |
 | `GET /api/config` | 读取偏好设置 | 返回 `values`（当前含 `font_size`） |
-| `POST /api/config` | 写入偏好设置 | 请求体如 `{"font_size":"18"}` |
-| `GET /api/export` | 导出 CSV | `q`、`sort`、`order`；响应为 UTF-8 BOM 的 CSV 附件 |
-| `POST /api/add` | 新增 | 请求体见 `DRAMA_FIELDS` 六字段 |
-| `POST /api/update` | 修改 | 六字段 + `id`；`start_time` 以库中原值为准 |
-| `POST /api/delete` | 删除 | `{"id": 123}` |
+| `POST /api/config` | 写入偏好设置 | 请求体如 `{"font_size":"18"}`；键名仅接受 `font_size`，值限 10–40 的整数 |
+| `GET /api/export` | 导出 CSV | `q`、`sort`、`order`、`scope`；admin `scope=all` 时末尾多一列「所属用户」 |
+| `POST /api/add` | 新增 | 请求体见 `DRAMA_FIELDS` 六字段；记录归属当前登录用户 |
+| `POST /api/update` | 修改 | 六字段 + `id`；**只能改自己的记录**（他人记录 403），`start_time` 以库中原值为准 |
+| `POST /api/delete` | 删除 | `{"id": 123}`；**只能删自己的记录**（他人记录 403） |
 
 `sort` 取值：短剧表 `name / season / platform / start_time / last_time / status`；操作记录 `op_time / op_info`。非法值自动回退默认排序，不会报错。
 
 ## 附录 B：数据表结构
 
 ```sql
+user(id INTEGER PRIMARY KEY AUTOINCREMENT,
+     username TEXT NOT NULL UNIQUE,
+     pwd_salt TEXT NOT NULL,               -- PBKDF2-SHA256 随机盐（十六进制）
+     pwd_hash TEXT NOT NULL,               -- 口令散列，绝不明文存密码
+     is_admin INTEGER NOT NULL DEFAULT 0,  -- 1 = 管理员
+     created_at TEXT NOT NULL DEFAULT '')
+
+session(token TEXT PRIMARY KEY,            -- 登录会话 token（HttpOnly Cookie 携带）
+        username TEXT NOT NULL,
+        expires_at TEXT NOT NULL)          -- 默认 7 天有效，过期自动清理
+
 drama(id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL UNIQUE,          -- 名称唯一
+      user_id INTEGER,                     -- 归属用户 id（历史数据已划归 admin）
+      name TEXT NOT NULL UNIQUE,           -- 名称唯一（全库范围内）
       season INTEGER NOT NULL DEFAULT 1,
       platform TEXT NOT NULL DEFAULT '红果短剧',
       start_time TEXT NOT NULL DEFAULT '', -- 'YYYY-MM-DD HH:MM:SS'
@@ -331,9 +401,10 @@ drama(id INTEGER PRIMARY KEY AUTOINCREMENT,
 
 op_log(id INTEGER PRIMARY KEY AUTOINCREMENT,
        op_time TEXT NOT NULL,
-       op_info TEXT NOT NULL)             -- 仅保留最新 100 条
+       op_info TEXT NOT NULL,
+       op_user TEXT NOT NULL DEFAULT '')   -- 操作人用户名；仅保留最新 100 条
 
-config(key TEXT PRIMARY KEY,             -- 目前只有 'font_size'
+config(key TEXT PRIMARY KEY,               -- 目前只有 'font_size'
        value TEXT NOT NULL DEFAULT '')
 ```
 
@@ -346,9 +417,12 @@ config(key TEXT PRIMARY KEY,             -- 目前只有 'font_size'
 | 默认字号 | `drama_web.py` 的 `DEFAULT_FONT_SIZE`、`app.js` 的 `DEFAULT_FONT_SIZE`、`style.css` 的 `:root{font-size}`、`index.html` 中带 `selected` 的 `<option>`（四处保持一致） |
 | 字号档位 | `index.html` 中 `fontSize` 下拉的 `<option>` 列表（程序层面接受 10–40） |
 | 操作记录保留条数 | `drama_web.py` 的 `OPLOG_KEEP`（页面统计文字会自动跟随） |
+| 默认管理员账号 / 初始密码 | `drama_web.py` 的 `DEFAULT_ADMIN_USER` / `DEFAULT_ADMIN_PASSWORD`（仅首次建库生效；已建库需手工改库，见 FAQ） |
+| 会话有效期（天） | `drama_web.py` 的 `SESSION_TTL_DAYS`（改完重启服务生效，已发的会话按新到期时间计算） |
+| 密码最小长度 | `drama_web.py` 的 `MIN_PWD_LEN`（后端校验；前端提示文案在 `app.js`/`index.html` 的 placeholder） |
 | 默认端口 | `drama_web.py` 中 `--port` 的 `default=8765`，或启动时加 `--port` |
 | 默认只允许本机访问 | `drama_web.py` 中 `--host` 的 `default="0.0.0.0"` 改为 `"127.0.0.1"` |
 | 观看状态可选项 | `drama_web.py` 的 `STATUS_VALUES` + `index.html` 的 `fStatus` 选项（两边必须一致） |
-| 表格列与显示 | `app.js` 的 `DRAMA_FIELDS` 对应处：后端 `DRAMA_FIELDS`（列顺序即 CSV 列顺序）、前端 `DRAMA_COLS` |
+| 表格列与显示 | 后端 `drama_web.py` 的 `DRAMA_FIELDS`（列顺序即 CSV 列顺序）+ 前端 `app.js` 的 `DRAMA_COLS`（两边列 key 必须一致） |
 
 > 改完 Python 文件需重启程序；改前端三个文件只需在浏览器里刷新页面（响应头已设 `no-store`，不会读到旧缓存）。
