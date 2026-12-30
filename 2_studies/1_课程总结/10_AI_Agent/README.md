@@ -261,6 +261,10 @@ https://github.com/jiujuan/ai-agent-notebook
 
 https://github.com/kngwyc3/Agent-Learning-Hub
 
+https://github.com/adongwanai/AgentGuide/blob/main/docs/05-roadmaps/learning-roadmap-development.md
+
+https://www.ailearn.chat/
+
 
 
 

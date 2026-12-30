@@ -24,3 +24,41 @@ pip 全称“Pip Installs Packages”，负责从 PyPI{id="entity_1"}（Python �
 - 装完 import 报错：绝大多数是 pip 和运行脚本的 Python 不是同一个，用 `python -m pip install 包名` 强制对齐解释器。
 - 权限不足：系统级 Python 上装包可能报 PermissionError，优先使用虚拟环境（`python -m venv myenv`）隔离，而不是硬加 `--user` 或管理员权限。
 - 下载慢或超时：可临时指定国内镜像源，如 `pip install requests -i https://pypi.tuna.tsinghua.edu.cn/simple`，或永久写入 pip 配置文件。
+
+---
+
+✅ **PyQt5 已在您的 Windows 开发电脑上安装并验证成功。**
+
+## 安装结果
+
+| 项目 | 版本 |
+|------|------|
+| PyQt5 | 5.15.13 |
+| Qt | 5.15.2 |
+| PyQt5-sip | 12.20.2 |
+| Python 环境 | 3.14.10（系统全局） |
+
+验证结果：`PyQt5` 模块可正常导入，`QApplication`、`QLabel` 等 GUI 组件可正常实例化。
+
+## 过程说明
+
+1. **网络问题**：您的电脑无法直连 pypi.org 和国内镜像源（均超时）。
+2. **原因**：系统配置的是 PAC 自动代理（`http://109.123.111.146:8080/SRC_NJ.pac`），而 `pip` 不会读取 PAC 脚本。
+3. **解决方案**：从 PAC 中解析出默认代理服务器 `109.123.97.12:9090`，使用 `pip install pyqt5 --proxy http://109.123.97.12:9090` 完成安装。
+
+## 后续提示
+
+- 以后用 pip 安装其他包如果也超时，同样加上 `--proxy http://109.123.97.12:9090` 即可。
+- 如果不想每次加参数，可以设置环境变量（PowerShell，仅当前会话生效）：
+  ```powershell
+  $env:HTTPS_PROXY = "http://109.123.97.12:9090"
+  ```
+- 快速测试 GUI 窗口的示例：
+  ```python
+  from PyQt5.QtWidgets import QApplication, QLabel
+  app = QApplication([])
+  label = QLabel("Hello PyQt5!")
+  label.show()
+  app.exec_()
+  ```
+  
