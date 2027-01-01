@@ -1,0 +1,91 @@
+### [1815] prose  (section: 22.3 Proxy-to-User Authentication)
+When a proxy server issues a challenge in response to a request, it will not proxy the request until the UAC has retried the request with valid credentials.  A forking proxy may forward a request simultaneously to multiple proxy servers that require authentication, each of which in turn will not forward the request until the originating UAC has authenticated itself in their respective realm.  If the UAC does not provide credentials for each challenge, the proxy servers that issued the challenges will not forward requests to the UA where the destination user might be located, and therefore, the virtues of forking are largely lost.
+
+### [1816] prose  (section: 22.3 Proxy-to-User Authentication)
+When resubmitting its request in response to a 401 (Unauthorized) or 407 (Proxy Authentication Required) that contains multiple challenges, a UAC MAY include an Authorization value for each WWW-Authenticate value and a Proxy-Authorization value for each Proxy-Authenticate value for which the UAC wishes to supply a credential. As noted above, multiple credentials in a request SHOULD be differentiated by the "realm" parameter.
+
+### [1817] prose  (section: 22.3 Proxy-to-User Authentication)
+It is possible for multiple challenges associated with the same realm to appear in the same 401 (Unauthorized) or 407 (Proxy Authentication Required).  This can occur, for example, when multiple proxies within the same administrative domain, which use a common realm, are reached by a forking request.  When it retries a request, a UAC MAY therefore supply multiple credentials in Authorization or Proxy-Authorization header fields with the same "realm" parameter value.  The same credentials SHOULD be used for the same realm.
+
+### [1818] heading  (section: 22.4 The Digest Authentication Scheme)
+The Digest Authentication Scheme
+
+### [1819] prose  (section: 22.4 The Digest Authentication Scheme)
+This section describes the modifications and clarifications required to apply the HTTP Digest authentication scheme to SIP.  The SIP scheme usage is almost completely identical to that for HTTP [17].
+
+### [1820] prose  (section: 22.4 The Digest Authentication Scheme)
+Since RFC 2543 is based on HTTP Digest as defined in RFC 2069 [39], SIP servers supporting RFC 2617 MUST ensure they are backwards compatible with RFC 2069.  Procedures for this backwards compatibility are specified in RFC 2617.  Note, however, that SIP servers MUST NOT accept or request Basic authentication.
+
+### [1821] prose  (section: 22.4 The Digest Authentication Scheme)
+The rules for Digest authentication follow those defined in [17], with "HTTP/1.1" replaced by "SIP/2.0" in addition to the following differences:
+
+### [1822] list  (section: 22.4 The Digest Authentication Scheme)
+      1.  The URI included in the challenge has the following BNF:
+
+### [1824] list  (section: 22.4 The Digest Authentication Scheme)
+      2.  The BNF in RFC 2617 has an error in that the 'uri' parameter
+          of the Authorization header field for HTTP Digest
+
+### [1826] list  (section: 22.4 The Digest Authentication Scheme)
+      3.  The BNF for digest-uri-value is:
+
+### [1828] list  (section: 22.4 The Digest Authentication Scheme)
+      4.  The example procedure for choosing a nonce based on Etag does
+          not work for SIP.
+
+### [1829] list  (section: 22.4 The Digest Authentication Scheme)
+      5.  The text in RFC 2617 [17] regarding cache operation does not
+          apply to SIP.
+
+### [1830] list  (section: 22.4 The Digest Authentication Scheme)
+      6.  RFC 2617 [17] requires that a server check that the URI in the
+          request line and the URI included in the Authorization header
+          field point to the same resource.  In a SIP context, these two
+          URIs may refer to different users, due to forwarding at some
+          proxy.  Therefore, in SIP, a server MAY check that the
+          Request-URI in the Authorization header field value
+          corresponds to a user for whom the server is willing to accept
+          forwarded or direct requests, but it is not necessarily a
+          failure if the two fields are not equivalent.
+
+### [1831] list  (section: 22.4 The Digest Authentication Scheme)
+      7.  As a clarification to the calculation of the A2 value for
+          message integrity assurance in the Digest authentication
+          scheme, implementers should assume, when the entity-body is
+          empty (that is, when SIP messages have no body) that the hash
+          of the entity-body resolves to the MD5 hash of an empty
+          string, or:
+
+### [1833] list  (section: 22.4 The Digest Authentication Scheme)
+      8.  RFC 2617 notes that a cnonce value MUST NOT be sent in an
+          Authorization (and by extension Proxy-Authorization) header
+          field if no qop directive has been sent.  Therefore, any
+          algorithms that have a dependency on the cnonce (including
+          "MD5-Sess") require that the qop directive be sent.  Use of
+          the "qop" parameter is optional in RFC 2617 for the purposes
+          of backwards compatibility with RFC 2069; since RFC 2543 was
+          based on RFC 2069, the "qop" parameter must unfortunately
+          remain optional for clients and servers to receive.  However,
+          servers MUST always send a "qop" parameter in WWW-Authenticate
+          and Proxy-Authenticate header field values.  If a client
+          receives a "qop" parameter in a challenge header field, it
+          MUST send the "qop" parameter in any resulting authorization
+          header field.
+
+### [1834] prose  (section: 22.4 The Digest Authentication Scheme)
+RFC 2543 did not allow usage of the Authentication-Info header field (it effectively used RFC 2069).  However, we now allow usage of this header field, since it provides integrity checks over the bodies and provides mutual authentication.  RFC 2617 [17] defines mechanisms for backwards compatibility using the qop attribute in the request. These mechanisms MUST be used by a server to determine if the client supports the new mechanisms in RFC 2617 that were not specified in RFC 2069.
+
+### [1836] heading  (section: 23 S/MIME)
+S/MIME
+
+### [1837] prose  (section: 23 S/MIME)
+SIP messages carry MIME bodies and the MIME standard includes mechanisms for securing MIME contents to ensure both integrity and confidentiality (including the 'multipart/signed' and 'application/pkcs7-mime' MIME types, see RFC 1847 [22], RFC 2630 [23] and RFC 2633 [24]).  Implementers should note, however, that there may be rare network intermediaries (not typical proxy servers) that rely on viewing or modifying the bodies of SIP messages (especially SDP), and that secure MIME may prevent these sorts of intermediaries from functioning.
+
+### [1838] prose  (section: 23 S/MIME)
+This applies particularly to certain types of firewalls.
+
+### [1839] prose  (section: 23 S/MIME)
+The PGP mechanism for encrypting the header fields and bodies of SIP messages described in RFC 2543 has been deprecated.
+
+### [1840] heading  (section: 23.1 S/MIME Certificates)
+S/MIME Certificates

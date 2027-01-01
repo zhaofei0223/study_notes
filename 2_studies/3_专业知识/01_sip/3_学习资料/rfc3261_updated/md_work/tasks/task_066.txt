@@ -1,0 +1,53 @@
+### [1794] prose  (section: 22.2 User-to-User Authentication)
+When the originating UAC receives the 401 (Unauthorized), it SHOULD, if it is able, re-originate the request with the proper credentials. The UAC may require input from the originating user before proceeding.  Once authentication credentials have been supplied (either directly by the user, or discovered in an internal keyring), UAs SHOULD cache the credentials for a given value of the To header field and "realm" and attempt to re-use these values on the next request for that destination.  UAs MAY cache credentials in any way they would like.
+
+### [1795] prose  (section: 22.2 User-to-User Authentication)
+If no credentials for a realm can be located, UACs MAY attempt to retry the request with a username of "anonymous" and no password (a password of "").
+
+### [1796] prose  (section: 22.2 User-to-User Authentication)
+Once credentials have been located, any UA that wishes to authenticate itself with a UAS or registrar -- usually, but not necessarily, after receiving a 401 (Unauthorized) response -- MAY do so by including an Authorization header field with the request.  The Authorization field value consists of credentials containing the authentication information of the UA for the realm of the resource being requested as well as parameters required in support of authentication and replay protection.
+
+### [1797] prose  (section: 22.2 User-to-User Authentication)
+An example of the Authorization header field is:
+
+### [1799] prose  (section: 22.2 User-to-User Authentication)
+When a UAC resubmits a request with its credentials after receiving a 401 (Unauthorized) or 407 (Proxy Authentication Required) response, it MUST increment the CSeq header field value as it would normally when sending an updated request.
+
+### [1802] heading  (section: 22.3 Proxy-to-User Authentication)
+Proxy-to-User Authentication
+
+### [1803] prose  (section: 22.3 Proxy-to-User Authentication)
+Similarly, when a UAC sends a request to a proxy server, the proxy server MAY authenticate the originator before the request is processed.  If no credentials (in the Proxy-Authorization header field) are provided in the request, the proxy can challenge the originator to provide credentials by rejecting the request with a 407 (Proxy Authentication Required) status code.  The proxy MUST populate the 407 (Proxy Authentication Required) message with a Proxy-Authenticate header field value applicable to the proxy for the requested resource.
+
+### [1804] prose  (section: 22.3 Proxy-to-User Authentication)
+The use of Proxy-Authenticate and Proxy-Authorization parallel that described in [17], with one difference.  Proxies MUST NOT add values to the Proxy-Authorization header field.  All 407 (Proxy Authentication Required) responses MUST be forwarded upstream toward the UAC following the procedures for any other response.  It is the UAC's responsibility to add the Proxy-Authorization header field value containing credentials for the realm of the proxy that has asked for authentication.
+
+### [1805] prose  (section: 22.3 Proxy-to-User Authentication)
+If a proxy were to resubmit a request adding a Proxy-Authorization header field value, it would need to increment the CSeq in the new request.  However, this would cause the UAC that submitted the original request to discard a response from the UAS, as the CSeq value would be different.
+
+### [1806] prose  (section: 22.3 Proxy-to-User Authentication)
+When the originating UAC receives the 407 (Proxy Authentication Required) it SHOULD, if it is able, re-originate the request with the proper credentials.  It should follow the same procedures for the display of the "realm" parameter that are given above for responding to 401.
+
+### [1807] prose  (section: 22.3 Proxy-to-User Authentication)
+If no credentials for a realm can be located, UACs MAY attempt to retry the request with a username of "anonymous" and no password (a password of "").
+
+### [1808] prose  (section: 22.3 Proxy-to-User Authentication)
+The UAC SHOULD also cache the credentials used in the re-originated request.
+
+### [1809] prose  (section: 22.3 Proxy-to-User Authentication)
+The following rule is RECOMMENDED for proxy credential caching:
+
+### [1810] prose  (section: 22.3 Proxy-to-User Authentication)
+If a UA receives a Proxy-Authenticate header field value in a 401/407 response to a request with a particular Call-ID, it should incorporate credentials for that realm in all subsequent requests that contain the same Call-ID.  These credentials MUST NOT be cached across dialogs; however, if a UA is configured with the realm of its local outbound proxy, when one exists, then the UA MAY cache credentials for that realm across dialogs.  Note that this does mean a future request in a dialog could contain credentials that are not needed by any proxy along the Route header path.
+
+### [1811] prose  (section: 22.3 Proxy-to-User Authentication)
+Any UA that wishes to authenticate itself to a proxy server --usually, but not necessarily, after receiving a 407 (Proxy Authentication Required) response -- MAY do so by including a Proxy-Authorization header field value with the request.  The Proxy-Authorization request-header field allows the client to identify itself (or its user) to a proxy that requires authentication.  The Proxy-Authorization header field value consists of credentials containing the authentication information of the UA for the proxy and/or realm of the resource being requested.
+
+### [1812] prose  (section: 22.3 Proxy-to-User Authentication)
+A Proxy-Authorization header field value applies only to the proxy whose realm is identified in the "realm" parameter (this proxy may previously have demanded authentication using the Proxy-Authenticate field).  When multiple proxies are used in a chain, a Proxy-Authorization header field value MUST NOT be consumed by any proxy whose realm does not match the "realm" parameter specified in that value.
+
+### [1813] prose  (section: 22.3 Proxy-to-User Authentication)
+Note that if an authentication scheme that does not support realms is used in the Proxy-Authorization header field, a proxy server MUST attempt to parse all Proxy-Authorization header field values to determine whether one of them has what the proxy server considers to be valid credentials.  Because this is potentially very time-consuming in large networks, proxy servers SHOULD use an authentication scheme that supports realms in the Proxy-Authorization header field.
+
+### [1814] prose  (section: 22.3 Proxy-to-User Authentication)
+If a request is forked (as described in Section 16.7), various proxy servers and/or UAs may wish to challenge the UAC.  In this case, the forking proxy server is responsible for aggregating these challenges into a single response.  Each WWW-Authenticate and Proxy-Authenticate value received in responses to the forked request MUST be placed into the single response that is sent by the forking proxy to the UA; the ordering of these header field values is not significant.

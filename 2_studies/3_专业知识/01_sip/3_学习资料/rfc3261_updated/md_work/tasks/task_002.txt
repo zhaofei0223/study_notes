@@ -1,0 +1,56 @@
+### [50] prose  (section: 4 Overview of Operation)
+Contact contains a SIP or SIPS URI that represents a direct route to contact Alice, usually composed of a username at a fully qualified domain name (FQDN).  While an FQDN is preferred, many end systems do not have registered domain names, so IP addresses are permitted. While the Via header field tells other elements where to send the response, the Contact header field tells other elements where to send future requests.
+
+### [51] prose  (section: 4 Overview of Operation)
+Max-Forwards serves to limit the number of hops a request can make on the way to its destination.  It consists of an integer that is decremented by one at each hop.
+
+### [52] prose  (section: 4 Overview of Operation)
+Content-Type contains a description of the message body (not shown).
+
+### [53] prose  (section: 4 Overview of Operation)
+Content-Length contains an octet (byte) count of the message body.
+
+### [54] prose  (section: 4 Overview of Operation)
+The complete set of SIP header fields is defined in Section 20.
+
+### [55] prose  (section: 4 Overview of Operation)
+The details of the session, such as the type of media, codec, or sampling rate, are not described using SIP.  Rather, the body of a SIP message contains a description of the session, encoded in some other protocol format.  One such format is the Session Description Protocol (SDP) (RFC 2327 [1]).  This SDP message (not shown in the example) is carried by the SIP message in a way that is analogous to a document attachment being carried by an email message, or a web page being carried in an HTTP message.
+
+### [56] prose  (section: 4 Overview of Operation)
+Since the softphone does not know the location of Bob or the SIP server in the biloxi.com domain, the softphone sends the INVITE to the SIP server that serves Alice's domain, atlanta.com.  The address of the atlanta.com SIP server could have been configured in Alice's softphone, or it could have been discovered by DHCP, for example.
+
+### [57] prose  (section: 4 Overview of Operation)
+The atlanta.com SIP server is a type of SIP server known as a proxy server.  A proxy server receives SIP requests and forwards them on behalf of the requestor.  In this example, the proxy server receives the INVITE request and sends a 100 (Trying) response back to Alice's softphone.  The 100 (Trying) response indicates that the INVITE has been received and that the proxy is working on her behalf to route the INVITE to the destination.  Responses in SIP use a three-digit code followed by a descriptive phrase.  This response contains the same To, From, Call-ID, CSeq and branch parameter in the Via as the INVITE, which allows Alice's softphone to correlate this response to the sent INVITE.  The atlanta.com proxy server locates the proxy server at biloxi.com, possibly by performing a particular type of DNS (Domain Name Service) lookup to find the SIP server that serves the biloxi.com domain.  This is described in [4].  As a result, it obtains the IP address of the biloxi.com proxy server and forwards, or proxies, the INVITE request there.  Before forwarding the request, the atlanta.com proxy server adds an additional Via header field value that contains its own address (the INVITE already contains Alice's address in the first Via).  The biloxi.com proxy server receives the INVITE and responds with a 100 (Trying) response back to the atlanta.com proxy server to indicate that it has received the INVITE and is processing the request.  The proxy server consults a database, generically called a location service, that contains the current IP address of Bob.  (We shall see in the next section how this database can be populated.)  The biloxi.com proxy server adds another Via header field value with its own address to the INVITE and proxies it to Bob's SIP phone.
+
+### [58] prose  (section: 4 Overview of Operation)
+Bob's SIP phone receives the INVITE and alerts Bob to the incoming call from Alice so that Bob can decide whether to answer the call, that is, Bob's phone rings.  Bob's SIP phone indicates this in a 180 (Ringing) response, which is routed back through the two proxies in the reverse direction.  Each proxy uses the Via header field to determine where to send the response and removes its own address from the top.  As a result, although DNS and location service lookups were required to route the initial INVITE, the 180 (Ringing) response can be returned to the caller without lookups or without state being maintained in the proxies.  This also has the desirable property that each proxy that sees the INVITE will also see all responses to the INVITE.
+
+### [59] prose  (section: 4 Overview of Operation)
+When Alice's softphone receives the 180 (Ringing) response, it passes this information to Alice, perhaps using an audio ringback tone or by displaying a message on Alice's screen.
+
+### [60] prose  (section: 4 Overview of Operation)
+In this example, Bob decides to answer the call.  When he picks up the handset, his SIP phone sends a 200 (OK) response to indicate that the call has been answered.  The 200 (OK) contains a message body with the SDP media description of the type of session that Bob is willing to establish with Alice.  As a result, there is a two-phase exchange of SDP messages: Alice sent one to Bob, and Bob sent one back to Alice.  This two-phase exchange provides basic negotiation capabilities and is based on a simple offer/answer model of SDP exchange.  If Bob did not wish to answer the call or was busy on another call, an error response would have been sent instead of the 200 (OK), which would have resulted in no media session being established.  The complete list of SIP response codes is in Section 21.  The 200 (OK) (message F9 in Figure 1) might look like this as Bob sends it out:
+
+### [62] prose  (section: 4 Overview of Operation)
+(Bob's SDP not shown)
+
+### [63] prose  (section: 4 Overview of Operation)
+The first line of the response contains the response code (200) and the reason phrase (OK).  The remaining lines contain header fields. The Via, To, From, Call-ID, and CSeq header fields are copied from the INVITE request.  (There are three Via header field values - one added by Alice's SIP phone, one added by the atlanta.com proxy, and one added by the biloxi.com proxy.)  Bob's SIP phone has added a tag parameter to the To header field.  This tag will be incorporated by both endpoints into the dialog and will be included in all future requests and responses in this call.  The Contact header field contains a URI at which Bob can be directly reached at his SIP phone. The Content-Type and Content-Length refer to the message body (not shown) that contains Bob's SDP media information.
+
+### [64] prose  (section: 4 Overview of Operation)
+In addition to DNS and location service lookups shown in this example, proxy servers can make flexible "routing decisions" to decide where to send a request.  For example, if Bob's SIP phone returned a 486 (Busy Here) response, the biloxi.com proxy server could proxy the INVITE to Bob's voicemail server.  A proxy server can also send an INVITE to a number of locations at the same time.  This type of parallel search is known as forking.
+
+### [65] prose  (section: 4 Overview of Operation)
+In this case, the 200 (OK) is routed back through the two proxies and is received by Alice's softphone, which then stops the ringback tone and indicates that the call has been answered.  Finally, Alice's softphone sends an acknowledgement message, ACK, to Bob's SIP phone to confirm the reception of the final response (200 (OK)).  In this example, the ACK is sent directly from Alice's softphone to Bob's SIP phone, bypassing the two proxies.  This occurs because the endpoints have learned each other's address from the Contact header fields through the INVITE/200 (OK) exchange, which was not known when the initial INVITE was sent.  The lookups performed by the two proxies are no longer needed, so the proxies drop out of the call flow.  This completes the INVITE/200/ACK three-way handshake used to establish SIP sessions.  Full details on session setup are in Section 13.
+
+### [66] prose  (section: 4 Overview of Operation)
+Alice and Bob's media session has now begun, and they send media packets using the format to which they agreed in the exchange of SDP. In general, the end-to-end media packets take a different path from the SIP signaling messages.
+
+### [67] prose  (section: 4 Overview of Operation)
+During the session, either Alice or Bob may decide to change the characteristics of the media session.  This is accomplished by sending a re-INVITE containing a new media description.  This re-INVITE references the existing dialog so that the other party knows that it is to modify an existing session instead of establishing a new session.  The other party sends a 200 (OK) to accept the change. The requestor responds to the 200 (OK) with an ACK.  If the other party does not accept the change, he sends an error response such as 488 (Not Acceptable Here), which also receives an ACK.  However, the failure of the re-INVITE does not cause the existing call to fail - the session continues using the previously negotiated characteristics.  Full details on session modification are in Section 14.
+
+### [68] prose  (section: 4 Overview of Operation)
+At the end of the call, Bob disconnects (hangs up) first and generates a BYE message.  This BYE is routed directly to Alice's softphone, again bypassing the proxies.  Alice confirms receipt of the BYE with a 200 (OK) response, which terminates the session and the BYE transaction.  No ACK is sent - an ACK is only sent in response to a response to an INVITE request.  The reasons for this special handling for INVITE will be discussed later, but relate to the reliability mechanisms in SIP, the length of time it can take for a ringing phone to be answered, and forking.  For this reason, request handling in SIP is often classified as either INVITE or non-INVITE, referring to all other methods besides INVITE.  Full details on session termination are in Section 15.
+
+### [69] prose  (section: 4 Overview of Operation)
+Section 24.2 describes the messages shown in Figure 1 in full.

@@ -1,0 +1,164 @@
+### [1541] prose  (section: 20.32 Require)
+The Require header field contains a list of option tags, described in Section 19.2.  Each option tag defines a SIP extension that MUST be understood to process the request.  Frequently, this is used to indicate that a specific set of extension header fields need to be understood.  A UAC compliant to this specification MUST only include option tags corresponding to standards-track RFCs.
+
+### [1542] prose  (section: 20.32 Require)
+Example:
+
+### [1543] prose  (section: 20.32 Require)
+Require: 100rel
+
+### [1544] heading  (section: 20.33 Retry-After)
+Retry-After
+
+### [1545] prose  (section: 20.33 Retry-After)
+The Retry-After header field can be used with a 500 (Server Internal Error) or 503 (Service Unavailable) response to indicate how long the service is expected to be unavailable to the requesting client and with a 404 (Not Found), 413 (Request Entity Too Large), 480 (Temporarily Unavailable), 486 (Busy Here), 600 (Busy), or 603 (Decline) response to indicate when the called party anticipates being available again.  The value of this field is a positive integer number of seconds (in decimal) after the time of the response.
+
+### [1546] prose  (section: 20.33 Retry-After)
+An optional comment can be used to indicate additional information about the time of callback.  An optional "duration" parameter indicates how long the called party will be reachable starting at the initial time of availability.  If no duration parameter is given, the service is assumed to be available indefinitely.
+
+### [1547] prose  (section: 20.33 Retry-After)
+Examples:
+
+### [1549] heading  (section: 20.34 Route)
+Route
+
+### [1550] prose  (section: 20.34 Route)
+The Route header field is used to force routing for a request through the listed set of proxies.  Examples of the use of the Route header field are in Section 16.12.1.
+
+### [1551] prose  (section: 20.34 Route)
+Example:
+
+### [1553] heading  (section: 20.35 Server)
+Server
+
+### [1554] prose  (section: 20.35 Server)
+The Server header field contains information about the software used by the UAS to handle the request.
+
+### [1555] prose  (section: 20.35 Server)
+Revealing the specific software version of the server might allow the server to become more vulnerable to attacks against software that is known to contain security holes.  Implementers SHOULD make the Server header field a configurable option.
+
+### [1556] prose  (section: 20.35 Server)
+Example:
+
+### [1557] prose  (section: 20.35 Server)
+Server: HomeServer v2
+
+### [1558] heading  (section: 20.36 Subject)
+Subject
+
+### [1559] prose  (section: 20.36 Subject)
+The Subject header field provides a summary or indicates the nature of the call, allowing call filtering without having to parse the session description.  The session description does not have to use the same subject indication as the invitation.
+
+### [1560] prose  (section: 20.36 Subject)
+The compact form of the Subject header field is s.
+
+### [1561] prose  (section: 20.36 Subject)
+Example:
+
+### [1562] prose  (section: 20.36 Subject)
+Subject: Need more boxes s: Tech Support
+
+### [1563] heading  (section: 20.37 Supported)
+Supported
+
+### [1564] prose  (section: 20.37 Supported)
+The Supported header field enumerates all the extensions supported by the UAC or UAS.
+
+### [1565] prose  (section: 20.37 Supported)
+The Supported header field contains a list of option tags, described in Section 19.2, that are understood by the UAC or UAS.  A UA compliant to this specification MUST only include option tags corresponding to standards-track RFCs.  If empty, it means that no extensions are supported.
+
+### [1566] prose  (section: 20.37 Supported)
+The compact form of the Supported header field is k.
+
+### [1567] prose  (section: 20.37 Supported)
+Example:
+
+### [1568] prose  (section: 20.37 Supported)
+Supported: 100rel
+
+### [1569] heading  (section: 20.38 Timestamp)
+Timestamp
+
+### [1570] prose  (section: 20.38 Timestamp)
+The Timestamp header field describes when the UAC sent the request to the UAS.
+
+### [1571] prose  (section: 20.38 Timestamp)
+See Section 8.2.6 for details on how to generate a response to a request that contains the header field.  Although there is no normative behavior defined here that makes use of the header, it allows for extensions or SIP applications to obtain RTT estimates.
+
+### [1572] prose  (section: 20.38 Timestamp)
+Example:
+
+### [1573] prose  (section: 20.38 Timestamp)
+Timestamp: 54
+
+### [1574] heading  (section: 20.39 To)
+To
+
+### [1575] prose  (section: 20.39 To)
+The To header field specifies the logical recipient of the request.
+
+### [1576] prose  (section: 20.39 To)
+The optional "display-name" is meant to be rendered by a human-user interface.  The "tag" parameter serves as a general mechanism for dialog identification.
+
+### [1577] prose  (section: 20.39 To)
+See Section 19.3 for details of the "tag" parameter.
+
+### [1578] prose  (section: 20.39 To)
+Comparison of To header fields for equality is identical to comparison of From header fields.  See Section 20.10 for the rules for parsing a display name, URI and URI parameters, and header field parameters.
+
+### [1579] prose  (section: 20.39 To)
+The compact form of the To header field is t.
+
+### [1580] prose  (section: 20.39 To)
+The following are examples of valid To header fields:
+
+### [1581] prose  (section: 20.39 To)
+To: The Operator <sip:operator@cs.columbia.edu>;tag=287447 t: sip:+12125551212@server.phone2net.com
+
+### [1582] heading  (section: 20.40 Unsupported)
+Unsupported
+
+### [1583] prose  (section: 20.40 Unsupported)
+The Unsupported header field lists the features not supported by the UAS.  See Section 20.32 for motivation.
+
+### [1584] prose  (section: 20.40 Unsupported)
+Example:
+
+### [1585] prose  (section: 20.40 Unsupported)
+Unsupported: foo
+
+### [1586] heading  (section: 20.41 User-Agent)
+User-Agent
+
+### [1587] prose  (section: 20.41 User-Agent)
+The User-Agent header field contains information about the UAC originating the request.  The semantics of this header field are defined in [H14.43].
+
+### [1588] prose  (section: 20.41 User-Agent)
+Revealing the specific software version of the user agent might allow the user agent to become more vulnerable to attacks against software that is known to contain security holes.  Implementers SHOULD make the User-Agent header field a configurable option.
+
+### [1589] prose  (section: 20.41 User-Agent)
+Example:
+
+### [1590] prose  (section: 20.41 User-Agent)
+User-Agent: Softphone Beta1.5
+
+### [1591] heading  (section: 20.42 Via)
+Via
+
+### [1592] prose  (section: 20.42 Via)
+The Via header field indicates the path taken by the request so far and indicates the path that should be followed in routing responses. The branch ID parameter in the Via header field values serves as a transaction identifier, and is used by proxies to detect loops.
+
+### [1593] prose  (section: 20.42 Via)
+A Via header field value contains the transport protocol used to send the message, the client's host name or network address, and possibly the port number at which it wishes to receive responses.  A Via header field value can also contain parameters such as "maddr", "ttl", "received", and "branch", whose meaning and use are described in other sections.  For implementations compliant to this specification, the value of the branch parameter MUST start with the magic cookie "z9hG4bK", as discussed in Section 8.1.1.7.
+
+### [1594] prose  (section: 20.42 Via)
+Transport protocols defined here are "UDP", "TCP", "TLS", and "SCTP". "TLS" means TLS over TCP.  When a request is sent to a SIPS URI, the protocol still indicates "SIP", and the transport protocol is TLS.
+
+### [1596] prose  (section: 20.42 Via)
+The compact form of the Via header field is v.
+
+### [1597] prose  (section: 20.42 Via)
+In this example, the message originated from a multi-homed host with two addresses, 192.0.2.1 and 192.0.2.207.  The sender guessed wrong as to which network interface would be used.  Erlang.bell-telephone.com noticed the mismatch and added a parameter to the previous hop's Via header field value, containing the address that the packet actually came from.
+
+### [1598] prose  (section: 20.42 Via)
+The host or network address and port number are not required to follow the SIP URI syntax.  Specifically, LWS on either side of the ":" or "/" is allowed, as shown here:

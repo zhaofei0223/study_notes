@@ -1,0 +1,149 @@
+@@434 prose
+Request-URI：Request-URI 给出注册所针对的位置服务所在域的名字（例如 "sip:chicago.com"）。SIP URI 中的 "userinfo" 部分和 "@" 部分 MUST NOT 出现。
+
+@@435 prose
+To：To 头域包含要创建、查询或修改的注册所对应的地址记录。To 头域与 Request-URI 字段通常不同，因为前者包含用户名。该地址记录 MUST 是一个 SIP URI 或 SIPS URI。
+
+@@436 prose
+From：From 头域包含负责本次注册者的地址记录。除非该请求是第三方注册，否则其取值与 To 头域相同。
+
+@@437 prose
+Call-ID：对发往某个特定注册服务器的注册，来自某个 UAC 的所有注册 SHOULD 使用相同的 Call-ID 头域值。
+
+@@439 prose
+CSeq：CSeq 取值保证 REGISTER 请求的正确排序。对具有相同 Call-ID 的每一个 REGISTER 请求，UA MUST 把 CSeq 取值加一。
+
+@@440 prose
+Contact：REGISTER 请求 MAY 包含一个 Contact 头域，其中带有零个或多个取值为地址绑定的值。
+
+@@441 prose
+在收到注册服务器对前一个注册的最终响应之前，或者前一个 REGISTER 请求超时之前，UA MUST NOT 发送新的注册（即包含新的 Contact 头域值，而非重传）。
+
+@@444 prose
+以下 Contact 头部参数在 REGISTER 请求中具有特殊含义：
+
+@@445 prose
+action：来自 RFC 2543 的 "action" 参数已被废弃。UAC SHOULD NOT 使用 "action" 参数。
+
+@@446 prose
+expires："expires" 参数指明 UA 希望该绑定有效多长时间，其取值是一个以秒计的数字。如果未提供该参数，则改用 Expires 头域的取值。实现 MAY 把大于 2**32-1（4294967295 秒，约 136 年）的取值视为等同于 2**32-1。畸形的取值 SHOULD 按等同于 3600 处理。
+
+@@447 heading
+添加绑定
+
+@@448 prose
+发往注册服务器的 REGISTER 请求包含联系地址，即对该地址记录的 SIP 请求应被转发到的地址。地址记录包含在 REGISTER 请求的 To 头域中。
+
+@@449 prose
+请求的 Contact 头域值通常由标识具体 SIP 端点的 SIP 或 SIPS URI 组成（例如 "sip:carol@cube2214a.chicago.com"），但它们 MAY 使用任何 URI 方案。例如，SIP UA 可以选择把电话号码（使用 tel URL，RFC 2806 [9]）或电子邮件地址（使用 mailto URL，RFC 2368 [32]）注册为某个地址记录的 Contact。
+
+@@450 prose
+例如，地址记录为 "sip:carol@chicago.com" 的 Carol 会向 chicago.com 域的 SIP 注册服务器注册。随后，chicago.com 域的代理服务器就会使用她的注册信息，把对 Carol 地址记录的请求路由到她的 SIP 端点。
+
+@@451 prose
+客户端在某注册服务器上建立绑定后，MAY 根据需要在后续注册中发送新的绑定或对已有绑定的修改。对 REGISTER 请求的 2xx 响应会在 Contact 头域中给出该注册服务器上为该地址记录注册过的绑定的完整列表。
+
+@@452 prose
+如果 REGISTER 请求中 To 头域里的地址记录是 SIPS URI，则请求中的任何 Contact 头域值 SHOULD 也是 SIPS URI。只有当联系地址所代表的资源的安全性由其他方式保证时，客户端才应在 SIPS 地址记录下注册非 SIPS URI。这可能适用于调用 SIP 以外协议的 URI，或由 TLS 以外协议保护的 SIP 设备。
+
+@@455 prose
+注册不需要更新所有绑定。通常，UA 只更新自己的联系地址。
+
+@@456 heading
+设置联系地址的过期时间间隔
+
+@@457 prose
+客户端发送 REGISTER 请求时，MAY 建议一个过期时间间隔，表示客户端希望该注册有效多长时间。（如第 10.3 节所述，注册服务器根据其本地策略选择实际的时间间隔。）
+
+@@458 prose
+客户端可以通过两种方式为绑定建议过期时间间隔：一是通过 Expires 头域，二是通过 "expires" Contact 头部参数。当单个 REGISTER 请求中给出多于一个绑定时，后者允许按绑定逐一建议过期时间间隔；而前者为所有不含 "expires" 参数的 Contact 头域值建议一个统一的过期时间间隔。
+
+@@459 prose
+如果 REGISTER 中上述两种表达建议过期时间的方式都不存在，则客户端是在表示希望由服务器来选择。
+
+@@460 heading
+联系地址之间的优先级
+
+@@461 prose
+如果 REGISTER 请求中发送了多于一个 Contact，则注册的 UA 意图是把这些 Contact 头域值中的所有 URI 与 To 字段中给出的地址记录关联起来。这个列表可以用 Contact 头域中的 "q" 参数来划分优先级。"q" 参数表示某个特定 Contact 头域值相对于该地址记录的其他绑定而言的相对优先级。第 16.6 节描述代理服务器如何使用这一优先级指示。
+
+@@462 heading
+移除绑定
+
+@@463 prose
+注册是软状态，若不刷新就会过期，但也可以显式移除。客户端可以按第 10.2.1 节所述设法影响注册服务器所选择的过期时间间隔。UA 在 REGISTER 请求中为该联系地址指定过期时间间隔为 "0"，即可请求立即移除该绑定。UA SHOULD 支持这种机制，以便在其过期时间间隔结束之前移除绑定。
+
+@@464 prose
+REGISTER 专用的 Contact 头域值 "*" 适用于所有注册，但除非同时给出取值为 "0" 的 Expires 头域，否则 MUST NOT 使用。
+
+@@465 prose
+使用 "*" 这个 Contact 头域值，注册的 UA 无需知道各绑定的具体取值，就可以移除与某个地址记录关联的所有绑定。
+
+@@466 heading
+获取绑定
+
+@@467 prose
+对任何 REGISTER 请求的成功响应都包含现有绑定的完整列表，无论该请求是否包含 Contact 头域。如果 REGISTER 请求中没有 Contact 头域，则绑定列表保持不变。
+
+@@468 heading
+刷新绑定
+
+@@469 prose
+每个 UA 负责刷新它先前建立的绑定。UA SHOULD NOT 刷新由其他 UA 建立的绑定。
+
+@@470 prose
+注册服务器的 200 (OK) 响应包含一组 Contact 字段，列出当前所有绑定。UA 使用第 19.1.4 节的比较规则逐一比对每个联系地址，判断该联系地址是否由自己创建。若是，则按 expires 参数（若不存在则按 Expires 字段取值）更新该绑定的过期时间间隔。随后，UA 在其过期时间间隔结束之前，为它的每个绑定发出 REGISTER 请求。它 MAY 把若干次更新合并到一个 REGISTER 请求中。
+
+@@471 prose
+在一次启动周期（boot cycle）内，UA SHOULD 为其所有注册使用相同的 Call-ID。除非被重定向，注册刷新 SHOULD 被发送到与最初注册相同的网络地址。
+
+@@472 heading
+设置内部时钟
+
+@@473 prose
+如果 REGISTER 请求的响应包含 Date 头域，客户端 MAY 利用该头域获知当前时间，用以设置其内部时钟。
+
+@@474 heading
+发现注册服务器
+
+@@475 prose
+UA 可以用三种方式确定把注册发送到哪个地址：通过配置、使用地址记录，以及多播。UA 可以通过超出本规范范围的方式被配置一个注册服务器地址。如果没有已配置的注册服务器地址，UA SHOULD 把地址记录的主机部分用作 Request-URI，并使用常规的 SIP 服务器位置机制 [4] 把请求发往那里。例如，用户 "sip:carol@chicago.com" 的 UA 把 REGISTER 请求发往 "sip:chicago.com"。
+
+@@476 prose
+最后，UA 还可以被配置为使用多播。多播注册发往众所周知的“所有 SIP 服务器”多播地址 "sip.mcast.net"（IPv4 下为 224.0.1.75）。目前还没有分配众所周知的 IPv6 多播地址；需要时会另行记录这样的分配。SIP UA MAY 监听该地址，借此获知其他本地用户的位置（见 [33]）；不过，它们不会响应该请求。
+
+@@477 prose
+在某些环境中多播注册可能并不合适，例如多个企业共享同一个局域网时。
+
+@@478 heading
+发送请求
+
+@@479 prose
+REGISTER 方法构造完毕、消息的目的地确定之后，UAC 按第 8.1.2 节所述过程把 REGISTER 交给事务层。
+
+@@480 prose
+如果由于 REGISTER 没有任何响应而由事务层返回超时错误，UAC SHOULD NOT 立即向同一注册服务器重新尝试注册。
+
+@@481 prose
+立即重试也很可能再次超时。等待一段时间，让导致超时的条件得到纠正，可以减少网络上的不必要负载。本规范不规定具体的时间间隔。
+
+@@482 heading
+错误响应
+
+@@483 prose
+如果 UA 收到 423 (Interval Too Brief) 响应，它 MAY 在把 REGISTER 请求中所有联系地址的过期时间间隔改为大于或等于该 423 (Interval Too Brief) 响应中 Min-Expires 头域内的过期时间间隔之后，重试该注册。
+
+@@484 heading
+处理 REGISTER 请求
+
+@@485 prose
+注册服务器是一种 UAS，它应答 REGISTER 请求，并维护一张可被其管理域内的代理服务器和重定向服务器访问的绑定列表。注册服务器按第 8.2 节和第 17.2 节处理请求，但它只接受 REGISTER 请求。注册服务器 MUST NOT 生成 6xx 响应。
+
+@@486 prose
+注册服务器 MAY 酌情重定向 REGISTER 请求。一种常见的用法是：监听多播接口的注册服务器用 302 (Moved Temporarily) 响应把多播 REGISTER 请求重定向到它自己的单播接口。
+
+@@487 prose
+注册服务器 MUST 忽略 REGISTER 请求中包含的 Record-Route 头域。注册服务器 MUST NOT 在对 REGISTER 请求的任何响应中包含 Record-Route 头域。
+
+@@488 prose
+注册服务器可能收到一个经过了某个代理的请求，而该代理把 REGISTER 当作未知请求处理，并添加了一个 Record-Route 头域值。

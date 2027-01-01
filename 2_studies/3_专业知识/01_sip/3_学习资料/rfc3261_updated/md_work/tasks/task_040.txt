@@ -1,0 +1,132 @@
+### [1857] prose  (section: 23.2 S/MIME Key Exchange)
+A 493 (Undecipherable) sent without any certificate indicates that the respondent cannot or will not utilize S/MIME encrypted messages, though they may still support S/MIME signatures.
+
+### [1858] prose  (section: 23.2 S/MIME Key Exchange)
+Note that a user agent that receives a request containing an S/MIME body that is not optional (with a Content-Disposition header "handling" parameter of "required") MUST reject the request with a 415 Unsupported Media Type response if the MIME type is not understood.  A user agent that receives such a response when S/MIME is sent SHOULD notify its user that the remote device does not support S/MIME, and it MAY subsequently resend the request without S/MIME, if appropriate; however, this 415 response may constitute a downgrade attack.
+
+### [1859] prose  (section: 23.2 S/MIME Key Exchange)
+If a user agent sends an S/MIME body in a request, but receives a response that contains a MIME body that is not secured, the UAC SHOULD notify its user that the session could not be secured. However, if a user agent that supports S/MIME receives a request with an unsecured body, it SHOULD NOT respond with a secured body, but if it expects S/MIME from the sender (for example, because the sender's From header field value corresponds to an identity on its keychain), the UAS SHOULD notify its user that the session could not be secured.
+
+### [1860] prose  (section: 23.2 S/MIME Key Exchange)
+A number of conditions that arise in the previous text call for the notification of the user when an anomalous certificate-management event occurs.  Users might well ask what they should do under these circumstances.  First and foremost, an unexpected change in a certificate, or an absence of security when security is expected, are causes for caution but not necessarily indications that an attack is in progress.  Users might abort any connection attempt or refuse a connection request they have received; in telephony parlance, they could hang up and call back.  Users may wish to find an alternate means to contact the other party and confirm that their key has legitimately changed.  Note that users are sometimes compelled to change their certificates, for example when they suspect that the secrecy of their private key has been compromised.  When their private key is no longer private, users must legitimately generate a new key and re-establish trust with any users that held their old key.
+
+### [1861] prose  (section: 23.2 S/MIME Key Exchange)
+Finally, if during the course of a dialog a UA receives a certificate in a CMS SignedData message that does not correspond with the certificates previously exchanged during a dialog, the UA MUST notify its user of the change, preferably in terms that indicate that this is a potential security breach.
+
+### [1862] heading  (section: 23.3 Securing MIME bodies)
+Securing MIME bodies
+
+### [1863] prose  (section: 23.3 Securing MIME bodies)
+There are two types of secure MIME bodies that are of interest to SIP: use of these bodies should follow the S/MIME specification [24] with a few variations.
+
+### [1864] list  (section: 23.3 Securing MIME bodies)
+      o  "multipart/signed" MUST be used only with CMS detached
+         signatures.
+
+### [1865] prose  (section: 23.3 Securing MIME bodies)
+This allows backwards compatibility with non-S/MIME-compliant recipients.
+
+### [1866] list  (section: 23.3 Securing MIME bodies)
+      o  S/MIME bodies SHOULD have a Content-Disposition header field,
+         and the value of the "handling" parameter SHOULD be "required."
+
+### [1867] list  (section: 23.3 Securing MIME bodies)
+      o  If a UAC has no certificate on its keyring associated with the
+         address-of-record to which it wants to send a request, it
+         cannot send an encrypted "application/pkcs7-mime" MIME message.
+         UACs MAY send an initial request such as an OPTIONS message
+         with a CMS detached signature in order to solicit the
+         certificate of the remote side (the signature SHOULD be over a
+         "message/sip" body of the type described in Section 23.4).
+
+### [1868] prose  (section: 23.3 Securing MIME bodies)
+Note that future standardization work on S/MIME may define non-certificate based keys.
+
+### [1869] list  (section: 23.3 Securing MIME bodies)
+      o  Senders of S/MIME bodies SHOULD use the "SMIMECapabilities"
+         (see Section 2.5.2 of [24]) attribute to express their
+         capabilities and preferences for further communications.  Note
+         especially that senders MAY use the "preferSignedData"
+         capability to encourage receivers to respond with CMS
+         SignedData messages (for example, when sending an OPTIONS
+         request as described above).
+
+### [1870] list  (section: 23.3 Securing MIME bodies)
+      o  S/MIME implementations MUST at a minimum support SHA1 as a
+         digital signature algorithm, and 3DES as an encryption
+         algorithm.  All other signature and encryption algorithms MAY
+         be supported.  Implementations can negotiate support for these
+         algorithms with the "SMIMECapabilities" attribute.
+
+### [1872] list  (section: 23.3 Securing MIME bodies)
+      o  Each S/MIME body in a SIP message SHOULD be signed with only
+         one certificate.  If a UA receives a message with multiple
+         signatures, the outermost signature should be treated as the
+         single certificate for this body.  Parallel signatures SHOULD
+         NOT be used.
+
+### [1873] prose  (section: 23.3 Securing MIME bodies)
+The following is an example of an encrypted S/MIME SDP body within a SIP message:
+
+### [1876] heading  (section: 23.4 SIP Header Privacy and Integrity using S/MIME: Tunneling SIP)
+SIP Header Privacy and Integrity using S/MIME: Tunneling SIP
+
+### [1877] prose  (section: 23.4 SIP Header Privacy and Integrity using S/MIME: Tunneling SIP)
+As a means of providing some degree of end-to-end authentication, integrity or confidentiality for SIP header fields, S/MIME can encapsulate entire SIP messages within MIME bodies of type "message/sip" and then apply MIME security to these bodies in the same manner as typical SIP bodies.  These encapsulated SIP requests and responses do not constitute a separate dialog or transaction, they are a copy of the "outer" message that is used to verify integrity or to supply additional information.
+
+### [1878] prose  (section: 23.4 SIP Header Privacy and Integrity using S/MIME: Tunneling SIP)
+If a UAS receives a request that contains a tunneled "message/sip" S/MIME body, it SHOULD include a tunneled "message/sip" body in the response with the same smime-type.
+
+### [1879] prose  (section: 23.4 SIP Header Privacy and Integrity using S/MIME: Tunneling SIP)
+Any traditional MIME bodies (such as SDP) SHOULD be attached to the "inner" message so that they can also benefit from S/MIME security. Note that "message/sip" bodies can be sent as a part of a MIME "multipart/mixed" body if any unsecured MIME types should also be transmitted in a request.
+
+### [1880] heading  (section: 23.4.1 Integrity and Confidentiality Properties of SIP Headers)
+Integrity and Confidentiality Properties of SIP Headers
+
+### [1881] prose  (section: 23.4.1 Integrity and Confidentiality Properties of SIP Headers)
+When the S/MIME integrity or confidentiality mechanisms are used, there may be discrepancies between the values in the "inner" message and values in the "outer" message.  The rules for handling any such differences for all of the header fields described in this document are given in this section.
+
+### [1882] prose  (section: 23.4.1 Integrity and Confidentiality Properties of SIP Headers)
+Note that for the purposes of loose timestamping, all SIP messages that tunnel "message/sip" SHOULD contain a Date header in both the "inner" and "outer" headers.
+
+### [1883] heading  (section: 23.4.1.1 Integrity)
+Integrity
+
+### [1884] prose  (section: 23.4.1.1 Integrity)
+Whenever integrity checks are performed, the integrity of a header field should be determined by matching the value of the header field in the signed body with that in the "outer" messages using the comparison rules of SIP as described in 20.
+
+### [1885] prose  (section: 23.4.1.1 Integrity)
+Header fields that can be legitimately modified by proxy servers are: Request-URI, Via, Record-Route, Route, Max-Forwards, and Proxy-Authorization.  If these header fields are not intact end-to-end, implementations SHOULD NOT consider this a breach of security. Changes to any other header fields defined in this document constitute an integrity violation; users MUST be notified of a discrepancy.
+
+### [1886] heading  (section: 23.4.1.2 Confidentiality)
+Confidentiality
+
+### [1887] prose  (section: 23.4.1.2 Confidentiality)
+When messages are encrypted, header fields may be included in the encrypted body that are not present in the "outer" message.
+
+### [1888] prose  (section: 23.4.1.2 Confidentiality)
+Some header fields must always have a plaintext version because they are required header fields in requests and responses - these include:
+
+### [1889] prose  (section: 23.4.1.2 Confidentiality)
+To, From, Call-ID, CSeq, Contact.  While it is probably not useful to provide an encrypted alternative for the Call-ID, CSeq, or Contact, providing an alternative to the information in the "outer" To or From is permitted.  Note that the values in an encrypted body are not used for the purposes of identifying transactions or dialogs - they are merely informational.  If the From header field in an encrypted body differs from the value in the "outer" message, the value within the encrypted body SHOULD be displayed to the user, but MUST NOT be used in the "outer" header fields of any future messages.
+
+### [1890] prose  (section: 23.4.1.2 Confidentiality)
+Primarily, a user agent will want to encrypt header fields that have an end-to-end semantic, including: Subject, Reply-To, Organization, Accept, Accept-Encoding, Accept-Language, Alert-Info, Error-Info, Authentication-Info, Expires, In-Reply-To, Require, Supported, Unsupported, Retry-After, User-Agent, Server, and Warning.  If any of these header fields are present in an encrypted body, they should be used instead of any "outer" header fields, whether this entails displaying the header field values to users or setting internal states in the UA.  They SHOULD NOT however be used in the "outer" headers of any future messages.
+
+### [1891] prose  (section: 23.4.1.2 Confidentiality)
+If present, the Date header field MUST always be the same in the "inner" and "outer" headers.
+
+### [1892] prose  (section: 23.4.1.2 Confidentiality)
+Since MIME bodies are attached to the "inner" message, implementations will usually encrypt MIME-specific header fields, including: MIME-Version, Content-Type, Content-Length, Content-Language, Content-Encoding and Content-Disposition.  The "outer" message will have the proper MIME header fields for S/MIME bodies. These header fields (and any MIME bodies they preface) should be treated as normal MIME header fields and bodies received in a SIP message.
+
+### [1893] prose  (section: 23.4.1.2 Confidentiality)
+It is not particularly useful to encrypt the following header fields: Min-Expires, Timestamp, Authorization, Priority, and WWW-Authenticate.  This category also includes those header fields that can be changed by proxy servers (described in the preceding section). UAs SHOULD never include these in an "inner" message if they are not included in the "outer" message.  UAs that receive any of these header fields in an encrypted body SHOULD ignore the encrypted values.
+
+### [1894] prose  (section: 23.4.1.2 Confidentiality)
+Note that extensions to SIP may define additional header fields; the authors of these extensions should describe the integrity and confidentiality properties of such header fields.  If a SIP UA encounters an unknown header field with an integrity violation, it MUST ignore the header field.
+
+### [1895] heading  (section: 23.4.2 Tunneling Integrity and Authentication)
+Tunneling Integrity and Authentication
+
+### [1896] prose  (section: 23.4.2 Tunneling Integrity and Authentication)
+Tunneling SIP messages within S/MIME bodies can provide integrity for SIP header fields if the header fields that the sender wishes to secure are replicated in a "message/sip" MIME body signed with a CMS detached signature.

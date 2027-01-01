@@ -1,0 +1,218 @@
+@@2307 prose
+[3]  Resnick, P., "Internet Message Format", RFC 2822, April 2001.
+
+@@2308 prose
+[4]  Rosenberg, J. and H. Schulzrinne, "SIP: Locating SIP Servers", RFC 3263, June 2002.
+
+@@2309 prose
+[5]  Berners-Lee, T., Fielding, R. and L. Masinter, "Uniform Resource Identifiers (URI): Generic Syntax", RFC 2396, August 1998.
+
+@@2310 prose
+[6]  Chown, P., "Advanced Encryption Standard (AES) Ciphersuites for Transport Layer Security (TLS)", RFC 3268, June 2002.
+
+@@2311 prose
+[7]  Yergeau, F., "UTF-8, a transformation format of ISO 10646", RFC 2279, January 1998.
+
+@@2312 prose
+[8]  Fielding, R., Gettys, J., Mogul, J., Frystyk, H., Masinter, L., Leach, P. and T. Berners-Lee, "Hypertext Transfer Protocol --HTTP/1.1", RFC 2616, June 1999.
+
+@@2313 prose
+[9]  Vaha-Sipila, A., "URLs for Telephone Calls", RFC 2806, April 2000.
+
+@@2314 prose
+[10] Crocker, D. and P. Overell, "Augmented BNF for Syntax Specifications: ABNF", RFC 2234, November 1997.
+
+@@2315 prose
+[11] Freed, F. and N. Borenstein, "Multipurpose Internet Mail Extensions (MIME) Part Two: Media Types", RFC 2046, November 1996.
+
+@@2316 prose
+[12] Eastlake, D., Crocker, S. and J. Schiller, "Randomness Recommendations for Security", RFC 1750, December 1994.
+
+@@2317 prose
+[13] Rosenberg, J. and H. Schulzrinne, "An Offer/Answer Model with SDP", RFC 3264, June 2002.
+
+@@2318 prose
+[14] Postel, J., "User Datagram Protocol", STD 6, RFC 768, August 1980.
+
+@@2319 prose
+[15] Postel, J., "DoD Standard Transmission Control Protocol", RFC 761, January 1980.
+
+@@2320 prose
+[16] Stewart, R., Xie, Q., Morneault, K., Sharp, C., Schwarzbauer, H., Taylor, T., Rytina, I., Kalla, M., Zhang, L. and V. Paxson, "Stream Control Transmission Protocol", RFC 2960, October 2000.
+
+@@2321 prose
+[17] Franks, J., Hallam-Baker, P., Hostetler, J., Lawrence, S., Leach, P., Luotonen, A. and L. Stewart, "HTTP authentication: Basic and Digest Access Authentication", RFC 2617, June 1999.
+
+@@2322 prose
+[18] Troost, R., Dorner, S. and K. Moore, "Communicating Presentation Information in Internet Messages: The Content-Disposition Header Field", RFC 2183, August 1997.
+
+@@2323 prose
+[19] Zimmerer, E., Peterson, J., Vemuri, A., Ong, L., Audet, F., Watson, M. and M. Zonoun, "MIME media types for ISUP and QSIG Objects", RFC 3204, December 2001.
+
+@@2324 prose
+[20] Braden, R., "Requirements for Internet Hosts - Application and Support", STD 3, RFC 1123, October 1989.
+
+@@2325 prose
+[21] Alvestrand, H., "IETF Policy on Character Sets and Languages", BCP 18, RFC 2277, January 1998.
+
+@@2326 prose
+[22] Galvin, J., Murphy, S., Crocker, S. and N. Freed, "Security Multiparts for MIME: Multipart/Signed and Multipart/Encrypted", RFC 1847, October 1995.
+
+@@2327 prose
+[23] Housley, R., "Cryptographic Message Syntax", RFC 2630, June 1999.
+
+@@2328 prose
+[24] Ramsdell B., "S/MIME Version 3 Message Specification", RFC 2633, June 1999.
+
+@@2329 prose
+[25] Dierks, T. and C. Allen, "The TLS Protocol Version 1.0", RFC 2246, January 1999.
+
+@@2330 prose
+[26] Kent, S. and R. Atkinson, "Security Architecture for the Internet Protocol", RFC 2401, November 1998.
+
+@@2331 heading
+参考性引用
+
+@@2332 prose
+[27] R. Pandya, "Emerging mobile and personal communication systems," IEEE Communications Magazine, Vol. 33, pp. 44--52, June 1995.
+
+@@2333 prose
+[28] Schulzrinne, H., Casner, S., Frederick, R. and V. Jacobson, "RTP:  A Transport Protocol for Real-Time Applications", RFC 1889, January 1996.
+
+@@2334 prose
+[29] Schulzrinne, H., Rao, R. and R. Lanphier, "Real Time Streaming Protocol (RTSP)", RFC 2326, April 1998.
+
+@@2335 prose
+[30] Cuervo, F., Greene, N., Rayhan, A., Huitema, C., Rosen, B. and J. Segers, "Megaco Protocol Version 1.0", RFC 3015, November 2000.
+
+@@2336 prose
+[31] Handley, M., Schulzrinne, H., Schooler, E. and J. Rosenberg, "SIP: Session Initiation Protocol", RFC 2543, March 1999.
+
+@@2337 prose
+[32] Hoffman, P., Masinter, L. and J. Zawinski, "The mailto URL scheme", RFC 2368, July 1998.
+
+@@2338 prose
+[33] E. M. Schooler, "A multicast user directory service for synchronous rendezvous," Master's Thesis CS-TR-96-18, Department of Computer Science, California Institute of Technology, Pasadena, California, Aug. 1996.
+
+@@2339 prose
+[34] Donovan, S., "The SIP INFO Method", RFC 2976, October 2000.
+
+@@2340 prose
+[35] Rivest, R., "The MD5 Message-Digest Algorithm", RFC 1321, April 1992.
+
+@@2341 prose
+[36] Dawson, F. and T. Howes, "vCard MIME Directory Profile", RFC 2426, September 1998.
+
+@@2342 prose
+[37] Good, G., "The LDAP Data Interchange Format (LDIF) - Technical Specification", RFC 2849, June 2000.
+
+@@2343 prose
+[38] Palme, J., "Common Internet Message Headers",  RFC 2076, February 1997.
+
+@@2344 prose
+[39] Franks, J., Hallam-Baker, P., Hostetler, J., Leach, P., Luotonen, A., Sink, E. and L. Stewart, "An Extension to HTTP: Digest Access Authentication", RFC 2069, January 1997.
+
+@@2345 prose
+[40] Johnston, A., Donovan, S., Sparks, R., Cunningham, C., Willis, D., Rosenberg, J., Summers, K. and H. Schulzrinne, "SIP Call Flow Examples", Work in Progress.
+
+@@2346 prose
+[41] E. M. Schooler, "Case study: multimedia conference control in a packet-switched teleconferencing system," Journal of Internetworking:  Research and Experience, Vol. 4, pp. 99--120, June 1993.  ISI reprint series ISI/RS-93-359.
+
+@@2347 prose
+[42] H. Schulzrinne, "Personal mobility for multimedia services in the Internet," in European Workshop on Interactive Distributed Multimedia Systems and Services (IDMS), (Berlin, Germany), Mar. 1996.
+
+@@2348 prose
+[43] Floyd, S., "Congestion Control Principles", RFC 2914, September 2000.
+
+@@2349 heading
+定时器取值表
+
+@@2350 prose
+表 4 概括了本规范所使用的各种定时器的含义与默认值。
+
+@@2354 heading
+致谢
+
+@@2355 prose
+我们希望感谢 IETF MMUSIC 和 SIP 工作组的成员提出的评论与建议。提供详细评论的有：Ofir Arkin、Brian Bidulock、Jim Buller、Neil Deason、Dave Devanathan、Keith Drage、Bill Fenner、Cedric Fluckiger、Yaron Goland、John Hearty、Bernie Hoeneisen、Jo Hornsby、Phil Hoffer、Christian Huitema、Hisham Khartabil、Jean Jervis、Gadi Karmi、Peter Kjellerstedt、Anders Kristensen、Jonathan Lennox、Gethin Liddell、Allison Mankin、William Marshall、Rohan Mahy、Keith Moore、Vern Paxson、Bob Penfield、Moshe J. Sambol、Chip Sharp、Igor Slepchin、Eric Tremblay 和 Rick Workman。
+
+@@2356 prose
+Brian Rosen 提供了汇编的 BNF。
+
+@@2357 prose
+Jean Mahoney 提供了技术写作协助。
+
+@@2358 prose
+本工作除其他外基于 [41,42]。
+
+@@2359 heading
+作者地址
+
+@@2360 prose
+作者地址按编辑、撰写者、以及 RFC 2543 原作者的顺序按字母排序列出。所有列出的作者都对本文件贡献了大量文本。
+
+@@2361 prose
+Jonathan Rosenberg dynamicsoft 72 Eagle Rock Ave East Hanover, NJ 07936 USA
+
+@@2362 prose
+EMail:  jdrosen@dynamicsoft.com
+
+@@2363 prose
+Henning Schulzrinne Dept. of Computer Science Columbia University 1214 Amsterdam Avenue New York, NY 10027 USA
+
+@@2364 prose
+EMail:  schulzrinne@cs.columbia.edu
+
+@@2365 prose
+Gonzalo Camarillo Ericsson Advanced Signalling Research Lab. FIN-02420 Jorvas Finland
+
+@@2366 prose
+EMail:  Gonzalo.Camarillo@ericsson.com
+
+@@2367 prose
+Alan Johnston WorldCom 100 South 4th Street St. Louis, MO 63102 USA
+
+@@2368 prose
+EMail:  alan.johnston@wcom.com Jon Peterson NeuStar, Inc 1800 Sutter Street, Suite 570 Concord, CA 94520 USA
+
+@@2369 prose
+EMail:  jon.peterson@neustar.com
+
+@@2370 prose
+Robert Sparks dynamicsoft, Inc. 5100 Tennyson Parkway Suite 1200 Plano, Texas 75024 USA
+
+@@2371 prose
+EMail:  rsparks@dynamicsoft.com
+
+@@2372 prose
+Mark Handley International Computer Science Institute 1947 Center St, Suite 600 Berkeley, CA 94704 USA
+
+@@2373 prose
+EMail:  mjh@icir.org
+
+@@2374 prose
+Eve Schooler AT&T Labs-Research 75 Willow Road Menlo Park, CA 94025 USA
+
+@@2375 prose
+EMail: schooler@research.att.com
+
+@@2376 heading
+完整版权声明
+
+@@2377 prose
+Copyright (C) The Internet Society (2002).  All Rights Reserved.
+
+@@2378 prose
+本文件及其译文可以被复制并提供给他人；可以准备、复制、发布和分发对本文件作评论或以其他方式解释它、或协助其实施的衍生作品，全部或部分，不受任何形式的限制，条件是上述版权声明和本段被包含在所有此类副本和衍生作品中。然而，本文件本身不得以任何方式被修改，例如删除版权声明或对 Internet Society 或其他 Internet 组织的引用，除非是为开发 Internet 标准之目的所必需（在此情形下必须遵循 Internet 标准过程中定义的版权程序），或者是按要求将其翻译为英语之外的语言。
+
+@@2379 prose
+上述授予的有限许可为永久性的，且不会被 Internet Society 或其继承者或受让人撤销。
+
+@@2380 prose
+本文件及其所含信息以"按现状（AS IS）"为基础提供，THE INTERNET SOCIETY AND THE INTERNET ENGINEERING TASK FORCE 不承担所有明示或暗示的保证，包括但不限于对使用本文件中的信息不侵犯任何权利的任何保证，以及对适销性或特定用途适用性的任何暗示保证。
+
+@@2381 heading
+致谢（Acknowledgement）
+
+@@2382 prose
+RFC Editor 职能的经费目前由 Internet Society 提供。

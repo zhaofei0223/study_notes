@@ -1,0 +1,130 @@
+### [1240] prose  (section: 19.1.2 Character Escaping Requirements)
+The telephone-subscriber subset of the user component has special escaping considerations.  The set of characters not reserved in the RFC 2806 [9] description of telephone-subscriber contains a number of characters in various syntax elements that need to be escaped when used in SIP URIs.  Any characters occurring in a telephone-subscriber that do not appear in an expansion of the BNF for the user rule MUST be escaped.
+
+### [1241] prose  (section: 19.1.2 Character Escaping Requirements)
+Note that character escaping is not allowed in the host component of a SIP or SIPS URI (the % character is not valid in its expansion). This is likely to change in the future as requirements for Internationalized Domain Names are finalized.  Current implementations MUST NOT attempt to improve robustness by treating received escaped characters in the host component as literally equivalent to their unescaped counterpart.  The behavior required to meet the requirements of IDN may be significantly different.
+
+### [1242] heading  (section: 19.1.3 Example SIP and SIPS URIs)
+Example SIP and SIPS URIs
+
+### [1243] prose  (section: 19.1.3 Example SIP and SIPS URIs)
+sip:alice@atlanta.com sip:alice:secretword@atlanta.com;transport=tcp sips:alice@atlanta.com?subject=project%20x&priority=urgent sip:+1-212-555-1212:1234@gateway.com;user=phone sips:1212@gateway.com sip:alice@192.0.2.4 sip:atlanta.com;method=REGISTER?to=alice%40atlanta.com sip:alice;day=tuesday@atlanta.com
+
+### [1244] prose  (section: 19.1.3 Example SIP and SIPS URIs)
+The last sample URI above has a user field value of "alice;day=tuesday".  The escaping rules defined above allow a semicolon to appear unescaped in this field.  For the purposes of this protocol, the field is opaque.  The structure of that value is only useful to the SIP element responsible for the resource.
+
+### [1245] heading  (section: 19.1.4 URI Comparison)
+URI Comparison
+
+### [1246] prose  (section: 19.1.4 URI Comparison)
+Some operations in this specification require determining whether two SIP or SIPS URIs are equivalent.  In this specification, registrars need to compare bindings in Contact URIs in REGISTER requests (see Section 10.3.).  SIP and SIPS URIs are compared for equality according to the following rules:
+
+### [1247] list  (section: 19.1.4 URI Comparison)
+      o  A SIP and SIPS URI are never equivalent.
+
+### [1248] list  (section: 19.1.4 URI Comparison)
+      o  Comparison of the userinfo of SIP and SIPS URIs is case-
+         sensitive.  This includes userinfo containing passwords or
+         formatted as telephone-subscribers.  Comparison of all other
+         components of the URI is case-insensitive unless explicitly
+         defined otherwise.
+
+### [1249] list  (section: 19.1.4 URI Comparison)
+      o  The ordering of parameters and header fields is not significant
+         in comparing SIP and SIPS URIs.
+
+### [1250] list  (section: 19.1.4 URI Comparison)
+      o  Characters other than those in the "reserved" set (see RFC 2396
+         [5]) are equivalent to their ""%" HEX HEX" encoding.
+
+### [1251] list  (section: 19.1.4 URI Comparison)
+      o  An IP address that is the result of a DNS lookup of a host name
+         does not match that host name.
+
+### [1252] list  (section: 19.1.4 URI Comparison)
+      o  For two URIs to be equal, the user, password, host, and port
+         components must match.
+
+### [1254] prose  (section: 19.1.4 URI Comparison)
+A URI omitting the user component will not match a URI that includes one.  A URI omitting the password component will not match a URI that includes one.
+
+### [1255] prose  (section: 19.1.4 URI Comparison)
+A URI omitting any component with a default value will not match a URI explicitly containing that component with its default value.  For instance, a URI omitting the optional port component will not match a URI explicitly declaring port 5060. The same is true for the transport-parameter, ttl-parameter, user-parameter, and method components.
+
+### [1256] prose  (section: 19.1.4 URI Comparison)
+Defining sip:user@host to not be equivalent to sip:user@host:5060 is a change from RFC 2543.  When deriving addresses from URIs, equivalent addresses are expected from equivalent URIs.  The URI sip:user@host:5060 will always resolve to port 5060.  The URI sip:user@host may resolve to other ports through the DNS SRV mechanisms detailed in [4].
+
+### [1257] list  (section: 19.1.4 URI Comparison)
+      o  URI uri-parameter components are compared as follows:
+
+### [1258] prose  (section: 19.1.4 URI Comparison)
+-  Any uri-parameter appearing in both URIs must match.
+
+### [1262] list  (section: 19.1.4 URI Comparison)
+      o  URI header components are never ignored.  Any present header
+         component MUST be present in both URIs and match for the URIs
+         to match.  The matching rules are defined for each header field
+         in Section 20.
+
+### [1263] prose  (section: 19.1.4 URI Comparison)
+The URIs within each of the following sets are equivalent:
+
+### [1264] prose  (section: 19.1.4 URI Comparison)
+sip:%61lice@atlanta.com;transport=TCP sip:alice@AtLanTa.CoM;Transport=tcp
+
+### [1265] prose  (section: 19.1.4 URI Comparison)
+sip:carol@chicago.com sip:carol@chicago.com;newparam=5 sip:carol@chicago.com;security=on
+
+### [1266] prose  (section: 19.1.4 URI Comparison)
+sip:biloxi.com;transport=tcp;method=REGISTER?to=sip:bob%40biloxi.com sip:biloxi.com;method=REGISTER;transport=tcp?to=sip:bob%40biloxi.com
+
+### [1267] prose  (section: 19.1.4 URI Comparison)
+sip:alice@atlanta.com?subject=project%20x&priority=urgent sip:alice@atlanta.com?priority=urgent&subject=project%20x
+
+### [1268] prose  (section: 19.1.4 URI Comparison)
+The URIs within each of the following sets are not equivalent:
+
+### [1275] prose  (section: 19.1.4 URI Comparison)
+Note that equality is not transitive:
+
+### [1276] list  (section: 19.1.4 URI Comparison)
+      o  sip:carol@chicago.com and sip:carol@chicago.com;security=on are
+         equivalent
+
+### [1277] list  (section: 19.1.4 URI Comparison)
+      o  sip:carol@chicago.com and sip:carol@chicago.com;security=off
+         are equivalent
+
+### [1278] list  (section: 19.1.4 URI Comparison)
+      o  sip:carol@chicago.com;security=on and
+         sip:carol@chicago.com;security=off are not equivalent
+
+### [1279] heading  (section: 19.1.5 Forming Requests from a URI)
+Forming Requests from a URI
+
+### [1280] prose  (section: 19.1.5 Forming Requests from a URI)
+An implementation needs to take care when forming requests directly from a URI.  URIs from business cards, web pages, and even from sources inside the protocol such as registered contacts may contain inappropriate header fields or body parts.
+
+### [1281] prose  (section: 19.1.5 Forming Requests from a URI)
+An implementation MUST include any provided transport, maddr, ttl, or user parameter in the Request-URI of the formed request.  If the URI contains a method parameter, its value MUST be used as the method of the request.  The method parameter MUST NOT be placed in the Request-URI.  Unknown URI parameters MUST be placed in the message's Request-URI.
+
+### [1282] prose  (section: 19.1.5 Forming Requests from a URI)
+An implementation SHOULD treat the presence of any headers or body parts in the URI as a desire to include them in the message, and choose to honor the request on a per-component basis.
+
+### [1283] prose  (section: 19.1.5 Forming Requests from a URI)
+An implementation SHOULD NOT honor these obviously dangerous header fields: From, Call-ID, CSeq, Via, and Record-Route.
+
+### [1284] prose  (section: 19.1.5 Forming Requests from a URI)
+An implementation SHOULD NOT honor any requested Route header field values in order to not be used as an unwitting agent in malicious attacks.
+
+### [1285] prose  (section: 19.1.5 Forming Requests from a URI)
+An implementation SHOULD NOT honor requests to include header fields that may cause it to falsely advertise its location or capabilities. These include: Accept, Accept-Encoding, Accept-Language, Allow, Contact (in its dialog usage), Organization, Supported, and User-Agent.
+
+### [1286] prose  (section: 19.1.5 Forming Requests from a URI)
+An implementation SHOULD verify the accuracy of any requested descriptive header fields, including: Content-Disposition, Content-Encoding, Content-Language, Content-Length, Content-Type, Date, Mime-Version, and Timestamp.
+
+### [1287] prose  (section: 19.1.5 Forming Requests from a URI)
+If the request formed from constructing a message from a given URI is not a valid SIP request, the URI is invalid.  An implementation MUST NOT proceed with transmitting the request.  It should instead pursue the course of action due an invalid URI in the context it occurs.
+
+### [1288] prose  (section: 19.1.5 Forming Requests from a URI)
+The constructed request can be invalid in many ways.  These include, but are not limited to, syntax error in header fields, invalid combinations of URI parameters, or an incorrect description of the message body.

@@ -1,0 +1,50 @@
+### [1130] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+The sent-by value is used as part of the matching process because there could be accidental or malicious duplication of branch parameters from different clients.
+
+### [1131] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+If the branch parameter in the top Via header field is not present, or does not contain the magic cookie, the following procedures are used.  These exist to handle backwards compatibility with RFC 2543 compliant implementations.
+
+### [1132] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+The INVITE request matches a transaction if the Request-URI, To tag, From tag, Call-ID, CSeq, and top Via header field match those of the INVITE request which created the transaction.  In this case, the INVITE is a retransmission of the original one that created the transaction.  The ACK request matches a transaction if the Request-URI, From tag, Call-ID, CSeq number (not the method), and top Via header field match those of the INVITE request which created the transaction, and the To tag of the ACK matches the To tag of the response sent by the server transaction.  Matching is done based on the matching rules defined for each of those header fields. Inclusion of the tag in the To header field in the ACK matching process helps disambiguate ACK for 2xx from ACK for other responses at a proxy, which may have forwarded both responses (This can occur in unusual conditions.  Specifically, when a proxy forked a request, and then crashes, the responses may be delivered to another proxy, which might end up forwarding multiple responses upstream).  An ACK request that matches an INVITE transaction matched by a previous ACK is considered a retransmission of that previous ACK.
+
+### [1135] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+For all other request methods, a request is matched to a transaction if the Request-URI, To tag, From tag, Call-ID, CSeq (including the method), and top Via header field match those of the request that created the transaction.  Matching is done based on the matching rules defined for each of those header fields.  When a non-INVITE request matches an existing transaction, it is a retransmission of the request that created that transaction.
+
+### [1136] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+Because the matching rules include the Request-URI, the server cannot match a response to a transaction.  When the TU passes a response to the server transaction, it must pass it to the specific server transaction for which the response is targeted.
+
+### [1137] heading  (section: 17.2.4 Handling Transport Errors)
+Handling Transport Errors
+
+### [1138] prose  (section: 17.2.4 Handling Transport Errors)
+When the server transaction sends a response to the transport layer to be sent, the following procedures are followed if the transport layer indicates a failure.
+
+### [1139] prose  (section: 17.2.4 Handling Transport Errors)
+First, the procedures in [4] are followed, which attempt to deliver the response to a backup.  If those should all fail, based on the definition of failure in [4], the server transaction SHOULD inform the TU that a failure has occurred, and SHOULD transition to the terminated state.
+
+### [1141] heading  (section: 18 Transport)
+Transport
+
+### [1142] prose  (section: 18 Transport)
+The transport layer is responsible for the actual transmission of requests and responses over network transports.  This includes determination of the connection to use for a request or response in the case of connection-oriented transports.
+
+### [1143] prose  (section: 18 Transport)
+The transport layer is responsible for managing persistent connections for transport protocols like TCP and SCTP, or TLS over those, including ones opened to the transport layer.  This includes connections opened by the client or server transports, so that connections are shared between client and server transport functions. These connections are indexed by the tuple formed from the address, port, and transport protocol at the far end of the connection.  When a connection is opened by the transport layer, this index is set to the destination IP, port and transport.  When the connection is accepted by the transport layer, this index is set to the source IP address, port number, and transport.  Note that, because the source port is often ephemeral, but it cannot be known whether it is ephemeral or selected through procedures in [4], connections accepted by the transport layer will frequently not be reused.  The result is that two proxies in a "peering" relationship using a connection-oriented transport frequently will have two connections in use, one for transactions initiated in each direction.
+
+### [1144] prose  (section: 18 Transport)
+It is RECOMMENDED that connections be kept open for some implementation-defined duration after the last message was sent or received over that connection.  This duration SHOULD at least equal the longest amount of time the element would need in order to bring a transaction from instantiation to the terminated state.  This is to make it likely that transactions are completed over the same connection on which they are initiated (for example, request, response, and in the case of INVITE, ACK for non-2xx responses). This usually means at least 64*T1 (see Section 17.1.1.1 for a definition of T1).  However, it could be larger in an element that has a TU using a large value for timer C (bullet 11 of Section 16.6), for example.
+
+### [1145] prose  (section: 18 Transport)
+All SIP elements MUST implement UDP and TCP.  SIP elements MAY implement other protocols.
+
+### [1146] prose  (section: 18 Transport)
+Making TCP mandatory for the UA is a substantial change from RFC 2543.  It has arisen out of the need to handle larger messages, which MUST use TCP, as discussed below.  Thus, even if an element never sends large messages, it may receive one and needs to be able to handle them.
+
+### [1147] heading  (section: 18.1 Clients)
+Clients
+
+### [1148] heading  (section: 18.1.1 Sending Requests)
+Sending Requests
+
+### [1149] prose  (section: 18.1.1 Sending Requests)
+The client side of the transport layer is responsible for sending the request and receiving responses.  The user of the transport layer passes the client transport the request, an IP address, port, transport, and possibly TTL for multicast destinations.

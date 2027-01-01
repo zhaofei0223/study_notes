@@ -1,0 +1,290 @@
+### [1463] prose  (section: 20.18 Error-Info)
+SIP UACs have user interface capabilities ranging from pop-up windows and audio on PC softclients to audio-only on "black" phones or endpoints connected via gateways.  Rather than forcing a server generating an error to choose between sending an error status code with a detailed reason phrase and playing an audio recording, the Error-Info header field allows both to be sent. The UAC then has the choice of which error indicator to render to the caller.
+
+### [1464] prose  (section: 20.18 Error-Info)
+A UAC MAY treat a SIP or SIPS URI in an Error-Info header field as if it were a Contact in a redirect and generate a new INVITE, resulting in a recorded announcement session being established.  A non-SIP URI MAY be rendered to the user.
+
+### [1465] prose  (section: 20.18 Error-Info)
+Examples:
+
+### [1467] heading  (section: 20.19 Expires)
+Expires
+
+### [1468] prose  (section: 20.19 Expires)
+The Expires header field gives the relative time after which the message (or content) expires.
+
+### [1469] prose  (section: 20.19 Expires)
+The precise meaning of this is method dependent.
+
+### [1470] prose  (section: 20.19 Expires)
+The expiration time in an INVITE does not affect the duration of the actual session that may result from the invitation.  Session description protocols may offer the ability to express time limits on the session duration, however.
+
+### [1471] prose  (section: 20.19 Expires)
+The value of this field is an integral number of seconds (in decimal) between 0 and (2**32)-1, measured from the receipt of the request.
+
+### [1472] prose  (section: 20.19 Expires)
+Example:
+
+### [1473] prose  (section: 20.19 Expires)
+Expires: 5
+
+### [1474] heading  (section: 20.20 From)
+From
+
+### [1475] prose  (section: 20.20 From)
+The From header field indicates the initiator of the request.  This may be different from the initiator of the dialog.  Requests sent by the callee to the caller use the callee's address in the From header field.
+
+### [1476] prose  (section: 20.20 From)
+The optional "display-name" is meant to be rendered by a human user interface.  A system SHOULD use the display name "Anonymous" if the identity of the client is to remain hidden.  Even if the "display-name" is empty, the "name-addr" form MUST be used if the "addr-spec" contains a comma, question mark, or semicolon.  Syntax issues are discussed in Section 7.3.1.
+
+### [1477] prose  (section: 20.20 From)
+Two From header fields are equivalent if their URIs match, and their parameters match. Extension parameters in one header field, not present in the other are ignored for the purposes of comparison. This means that the display name and presence or absence of angle brackets do not affect matching.
+
+### [1478] prose  (section: 20.20 From)
+See Section 20.10 for the rules for parsing a display name, URI and URI parameters, and header field parameters.
+
+### [1479] prose  (section: 20.20 From)
+The compact form of the From header field is f.
+
+### [1480] prose  (section: 20.20 From)
+Examples:
+
+### [1482] heading  (section: 20.21 In-Reply-To)
+In-Reply-To
+
+### [1483] prose  (section: 20.21 In-Reply-To)
+The In-Reply-To header field enumerates the Call-IDs that this call references or returns.  These Call-IDs may have been cached by the client then included in this header field in a return call.
+
+### [1484] prose  (section: 20.21 In-Reply-To)
+This allows automatic call distribution systems to route return calls to the originator of the first call.  This also allows callees to filter calls, so that only return calls for calls they originated will be accepted.  This field is not a substitute for request authentication.
+
+### [1485] prose  (section: 20.21 In-Reply-To)
+Example:
+
+### [1486] prose  (section: 20.21 In-Reply-To)
+In-Reply-To: 70710@saturn.bell-tel.com, 17320@saturn.bell-tel.com
+
+### [1487] heading  (section: 20.22 Max-Forwards)
+Max-Forwards
+
+### [1488] prose  (section: 20.22 Max-Forwards)
+The Max-Forwards header field must be used with any SIP method to limit the number of proxies or gateways that can forward the request to the next downstream server.  This can also be useful when the client is attempting to trace a request chain that appears to be failing or looping in mid-chain.
+
+### [1489] prose  (section: 20.22 Max-Forwards)
+The Max-Forwards value is an integer in the range 0-255 indicating the remaining number of times this request message is allowed to be forwarded.  This count is decremented by each server that forwards the request.  The recommended initial value is 70.
+
+### [1490] prose  (section: 20.22 Max-Forwards)
+This header field should be inserted by elements that can not otherwise guarantee loop detection.  For example, a B2BUA should insert a Max-Forwards header field.
+
+### [1491] prose  (section: 20.22 Max-Forwards)
+Example:
+
+### [1492] prose  (section: 20.22 Max-Forwards)
+Max-Forwards: 6
+
+### [1493] heading  (section: 20.23 Min-Expires)
+Min-Expires
+
+### [1494] prose  (section: 20.23 Min-Expires)
+The Min-Expires header field conveys the minimum refresh interval supported for soft-state elements managed by that server.  This includes Contact header fields that are stored by a registrar.  The header field contains a decimal integer number of seconds from 0 to (2**32)-1.  The use of the header field in a 423 (Interval Too Brief) response is described in Sections 10.2.8, 10.3, and 21.4.17.
+
+### [1495] prose  (section: 20.23 Min-Expires)
+Example:
+
+### [1496] prose  (section: 20.23 Min-Expires)
+Min-Expires: 60
+
+### [1497] heading  (section: 20.24 MIME-Version)
+MIME-Version
+
+### [1498] prose  (section: 20.24 MIME-Version)
+See [H19.4.1].
+
+### [1499] prose  (section: 20.24 MIME-Version)
+Example:
+
+### [1500] prose  (section: 20.24 MIME-Version)
+MIME-Version: 1.0
+
+### [1501] heading  (section: 20.25 Organization)
+Organization
+
+### [1502] prose  (section: 20.25 Organization)
+The Organization header field conveys the name of the organization to which the SIP element issuing the request or response belongs.
+
+### [1503] prose  (section: 20.25 Organization)
+The field MAY be used by client software to filter calls.
+
+### [1504] prose  (section: 20.25 Organization)
+Example:
+
+### [1505] prose  (section: 20.25 Organization)
+Organization: Boxes by Bob
+
+### [1506] heading  (section: 20.26 Priority)
+Priority
+
+### [1507] prose  (section: 20.26 Priority)
+The Priority header field indicates the urgency of the request as perceived by the client.  The Priority header field describes the priority that the SIP request should have to the receiving human or its agent.  For example, it may be factored into decisions about call routing and acceptance.  For these decisions, a message containing no Priority header field SHOULD be treated as if it specified a Priority of "normal".  The Priority header field does not influence the use of communications resources such as packet forwarding priority in routers or access to circuits in PSTN gateways.  The header field can have the values "non-urgent", "normal", "urgent", and "emergency", but additional values can be defined elsewhere.  It is RECOMMENDED that the value of "emergency" only be used when life, limb, or property are in imminent danger.  Otherwise, there are no semantics defined for this header field.
+
+### [1508] prose  (section: 20.26 Priority)
+These are the values of RFC 2076 [38], with the addition of "emergency".
+
+### [1509] prose  (section: 20.26 Priority)
+Examples:
+
+### [1512] prose  (section: 20.26 Priority)
+or
+
+### [1514] heading  (section: 20.27 Proxy-Authenticate)
+Proxy-Authenticate
+
+### [1515] prose  (section: 20.27 Proxy-Authenticate)
+A Proxy-Authenticate header field value contains an authentication challenge.
+
+### [1516] prose  (section: 20.27 Proxy-Authenticate)
+The use of this header field is defined in [H14.33].  See Section 22.3 for further details on its usage.
+
+### [1517] prose  (section: 20.27 Proxy-Authenticate)
+Example:
+
+### [1519] heading  (section: 20.28 Proxy-Authorization)
+Proxy-Authorization
+
+### [1520] prose  (section: 20.28 Proxy-Authorization)
+The Proxy-Authorization header field allows the client to identify itself (or its user) to a proxy that requires authentication.  A Proxy-Authorization field value consists of credentials containing the authentication information of the user agent for the proxy and/or realm of the resource being requested.
+
+### [1521] prose  (section: 20.28 Proxy-Authorization)
+See Section 22.3 for a definition of the usage of this header field.
+
+### [1522] prose  (section: 20.28 Proxy-Authorization)
+This header field, along with Authorization, breaks the general rules about multiple header field names.  Although not a comma-separated list, this header field name may be present multiple times, and MUST NOT be combined into a single header line using the usual rules described in Section 7.3.1.
+
+### [1523] prose  (section: 20.28 Proxy-Authorization)
+Example:
+
+### [1525] heading  (section: 20.29 Proxy-Require)
+Proxy-Require
+
+### [1526] prose  (section: 20.29 Proxy-Require)
+The Proxy-Require header field is used to indicate proxy-sensitive features that must be supported by the proxy.  See Section 20.32 for more details on the mechanics of this message and a usage example.
+
+### [1527] prose  (section: 20.29 Proxy-Require)
+Example:
+
+### [1528] prose  (section: 20.29 Proxy-Require)
+Proxy-Require: foo
+
+### [1529] heading  (section: 20.30 Record-Route)
+Record-Route
+
+### [1530] prose  (section: 20.30 Record-Route)
+The Record-Route header field is inserted by proxies in a request to force future requests in the dialog to be routed through the proxy.
+
+### [1531] prose  (section: 20.30 Record-Route)
+Examples of its use with the Route header field are described in Sections 16.12.1.
+
+### [1532] prose  (section: 20.30 Record-Route)
+Example:
+
+### [1534] heading  (section: 20.31 Reply-To)
+Reply-To
+
+### [1535] prose  (section: 20.31 Reply-To)
+The Reply-To header field contains a logical return URI that may be different from the From header field.  For example, the URI MAY be used to return missed calls or unestablished sessions.  If the user wished to remain anonymous, the header field SHOULD either be omitted from the request or populated in such a way that does not reveal any private information.
+
+### [1536] prose  (section: 20.31 Reply-To)
+Even if the "display-name" is empty, the "name-addr" form MUST be used if the "addr-spec" contains a comma, question mark, or semicolon.  Syntax issues are discussed in Section 7.3.1.
+
+### [1537] prose  (section: 20.31 Reply-To)
+Example:
+
+### [1538] prose  (section: 20.31 Reply-To)
+Reply-To: Bob <sip:bob@biloxi.com>
+
+### [1539] heading  (section: 20.32 Require)
+Require
+
+### [1540] prose  (section: 20.32 Require)
+The Require header field is used by UACs to tell UASs about options that the UAC expects the UAS to support in order to process the request.  Although an optional header field, the Require MUST NOT be ignored if it is present.
+
+### [1541] prose  (section: 20.32 Require)
+The Require header field contains a list of option tags, described in Section 19.2.  Each option tag defines a SIP extension that MUST be understood to process the request.  Frequently, this is used to indicate that a specific set of extension header fields need to be understood.  A UAC compliant to this specification MUST only include option tags corresponding to standards-track RFCs.
+
+### [1542] prose  (section: 20.32 Require)
+Example:
+
+### [1543] prose  (section: 20.32 Require)
+Require: 100rel
+
+### [1544] heading  (section: 20.33 Retry-After)
+Retry-After
+
+### [1545] prose  (section: 20.33 Retry-After)
+The Retry-After header field can be used with a 500 (Server Internal Error) or 503 (Service Unavailable) response to indicate how long the service is expected to be unavailable to the requesting client and with a 404 (Not Found), 413 (Request Entity Too Large), 480 (Temporarily Unavailable), 486 (Busy Here), 600 (Busy), or 603 (Decline) response to indicate when the called party anticipates being available again.  The value of this field is a positive integer number of seconds (in decimal) after the time of the response.
+
+### [1546] prose  (section: 20.33 Retry-After)
+An optional comment can be used to indicate additional information about the time of callback.  An optional "duration" parameter indicates how long the called party will be reachable starting at the initial time of availability.  If no duration parameter is given, the service is assumed to be available indefinitely.
+
+### [1547] prose  (section: 20.33 Retry-After)
+Examples:
+
+### [1549] heading  (section: 20.34 Route)
+Route
+
+### [1550] prose  (section: 20.34 Route)
+The Route header field is used to force routing for a request through the listed set of proxies.  Examples of the use of the Route header field are in Section 16.12.1.
+
+### [1551] prose  (section: 20.34 Route)
+Example:
+
+### [1553] heading  (section: 20.35 Server)
+Server
+
+### [1554] prose  (section: 20.35 Server)
+The Server header field contains information about the software used by the UAS to handle the request.
+
+### [1555] prose  (section: 20.35 Server)
+Revealing the specific software version of the server might allow the server to become more vulnerable to attacks against software that is known to contain security holes.  Implementers SHOULD make the Server header field a configurable option.
+
+### [1556] prose  (section: 20.35 Server)
+Example:
+
+### [1557] prose  (section: 20.35 Server)
+Server: HomeServer v2
+
+### [1558] heading  (section: 20.36 Subject)
+Subject
+
+### [1559] prose  (section: 20.36 Subject)
+The Subject header field provides a summary or indicates the nature of the call, allowing call filtering without having to parse the session description.  The session description does not have to use the same subject indication as the invitation.
+
+### [1560] prose  (section: 20.36 Subject)
+The compact form of the Subject header field is s.
+
+### [1561] prose  (section: 20.36 Subject)
+Example:
+
+### [1562] prose  (section: 20.36 Subject)
+Subject: Need more boxes s: Tech Support
+
+### [1563] heading  (section: 20.37 Supported)
+Supported
+
+### [1564] prose  (section: 20.37 Supported)
+The Supported header field enumerates all the extensions supported by the UAC or UAS.
+
+### [1565] prose  (section: 20.37 Supported)
+The Supported header field contains a list of option tags, described in Section 19.2, that are understood by the UAC or UAS.  A UA compliant to this specification MUST only include option tags corresponding to standards-track RFCs.  If empty, it means that no extensions are supported.
+
+### [1566] prose  (section: 20.37 Supported)
+The compact form of the Supported header field is k.
+
+### [1567] prose  (section: 20.37 Supported)
+Example:
+
+### [1568] prose  (section: 20.37 Supported)
+Supported: 100rel
+
+### [1569] heading  (section: 20.38 Timestamp)
+Timestamp

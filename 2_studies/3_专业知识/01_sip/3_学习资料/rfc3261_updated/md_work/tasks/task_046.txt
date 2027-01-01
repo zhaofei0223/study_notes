@@ -1,0 +1,173 @@
+### [2201] prose  (section: 26.4.4 SIPS URIs)
+To address these concerns, it is RECOMMENDED that recipients of a request whose Request-URI contains a SIP or SIPS URI inspect the To header field value to see if it contains a SIPS URI (though note that it does not constitute a breach of security if this URI has the same scheme but is not equivalent to the URI in the To header field). Although clients may choose to populate the Request-URI and To header field of a request differently, when SIPS is used this disparity could be interpreted as a possible security violation, and the request could consequently be rejected by its recipient.  Recipients MAY also inspect the Via header chain in order to double-check whether or not TLS was used for the entire request path until the local administrative domain was reached.  S/MIME may also be used by the originating UAC to help ensure that the original form of the To header field is carried end-to-end.
+
+### [2202] prose  (section: 26.4.4 SIPS URIs)
+If the UAS has reason to believe that the scheme of the Request-URI has been improperly modified in transit, the UA SHOULD notify its user of a potential security breach.
+
+### [2203] prose  (section: 26.4.4 SIPS URIs)
+As a further measure to prevent downgrade attacks, entities that accept only SIPS requests MAY also refuse connections on insecure ports.
+
+### [2204] prose  (section: 26.4.4 SIPS URIs)
+End users will undoubtedly discern the difference between SIPS and SIP URIs, and they may manually edit them in response to stimuli. This can either benefit or degrade security.  For example, if an attacker corrupts a DNS cache, inserting a fake record set that effectively removes all SIPS records for a proxy server, then any SIPS requests that traverse this proxy server may fail.  When a user, however, sees that repeated calls to a SIPS AOR are failing, they could on some devices manually convert the scheme from SIPS to SIP and retry.  Of course, there are some safeguards against this (if the destination UA is truly paranoid it could refuse all non-SIPS requests), but it is a limitation worth noting.  On the bright side, users might also divine that 'SIPS' would be valid even when they are presented only with a SIP URI.
+
+### [2205] heading  (section: 26.5 Privacy)
+Privacy
+
+### [2206] prose  (section: 26.5 Privacy)
+SIP messages frequently contain sensitive information about their senders - not just what they have to say, but with whom they communicate, when they communicate and for how long, and from where they participate in sessions.  Many applications and their users require that this sort of private information be hidden from any parties that do not need to know it.
+
+### [2207] prose  (section: 26.5 Privacy)
+Note that there are also less direct ways in which private information can be divulged.  If a user or service chooses to be reachable at an address that is guessable from the person's name and organizational affiliation (which describes most addresses-of-record), the traditional method of ensuring privacy by having an unlisted "phone number" is compromised.  A user location service can infringe on the privacy of the recipient of a session invitation by divulging their specific whereabouts to the caller; an implementation consequently SHOULD be able to restrict, on a per-user basis, what kind of location and availability information is given out to certain classes of callers.  This is a whole class of problem that is expected to be studied further in ongoing SIP work.
+
+### [2208] prose  (section: 26.5 Privacy)
+In some cases, users may want to conceal personal information in header fields that convey identity.  This can apply not only to the From and related headers representing the originator of the request, but also the To - it may not be appropriate to convey to the final destination a speed-dialing nickname, or an unexpanded identifier for a group of targets, either of which would be removed from the Request-URI as the request is routed, but not changed in the To header field if the two were initially identical.  Thus it MAY be desirable for privacy reasons to create a To header field that differs from the Request-URI.
+
+### [2210] heading  (section: 27 IANA Considerations)
+IANA Considerations
+
+### [2211] prose  (section: 27 IANA Considerations)
+All method names, header field names, status codes, and option tags used in SIP applications are registered with IANA through instructions in an IANA Considerations section in an RFC.
+
+### [2212] prose  (section: 27 IANA Considerations)
+The specification instructs the IANA to create four new sub-registries under http://www.iana.org/assignments/sip-parameters: Option Tags, Warning Codes (warn-codes), Methods and Response Codes, added to the sub-registry of Header Fields that is already present there.
+
+### [2213] heading  (section: 27.1 Option Tags)
+Option Tags
+
+### [2214] prose  (section: 27.1 Option Tags)
+This specification establishes the Option Tags sub-registry under http://www.iana.org/assignments/sip-parameters.
+
+### [2215] prose  (section: 27.1 Option Tags)
+Option tags are used in header fields such as Require, Supported, Proxy-Require, and Unsupported in support of SIP compatibility mechanisms for extensions (Section 19.2).  The option tag itself is a string that is associated with a particular SIP option (that is, an extension).  It identifies the option to SIP endpoints.
+
+### [2216] prose  (section: 27.1 Option Tags)
+Option tags are registered by the IANA when they are published in standards track RFCs.  The IANA Considerations section of the RFC must include the following information, which appears in the IANA registry along with the RFC number of the publication.
+
+### [2217] list  (section: 27.1 Option Tags)
+      o  Name of the option tag.  The name MAY be of any length, but
+         SHOULD be no more than twenty characters long.  The name MUST
+         consist of alphanum (Section 25) characters only.
+
+### [2218] list  (section: 27.1 Option Tags)
+      o  Descriptive text that describes the extension.
+
+### [2219] heading  (section: 27.2 Warn-Codes)
+Warn-Codes
+
+### [2220] prose  (section: 27.2 Warn-Codes)
+This specification establishes the Warn-codes sub-registry under http://www.iana.org/assignments/sip-parameters and initiates its population with the warn-codes listed in Section 20.43.  Additional warn-codes are registered by RFC publication.
+
+### [2221] prose  (section: 27.2 Warn-Codes)
+The descriptive text for the table of warn-codes is:
+
+### [2222] prose  (section: 27.2 Warn-Codes)
+Warning codes provide information supplemental to the status code in SIP response messages when the failure of the transaction results from a Session Description Protocol (SDP) (RFC 2327 [1]) problem.
+
+### [2223] prose  (section: 27.2 Warn-Codes)
+The "warn-code" consists of three digits.  A first digit of "3" indicates warnings specific to SIP.  Until a future specification describes uses of warn-codes other than 3xx, only 3xx warn-codes may be registered.
+
+### [2224] prose  (section: 27.2 Warn-Codes)
+Warnings 300 through 329 are reserved for indicating problems with keywords in the session description, 330 through 339 are warnings related to basic network services requested in the session description, 370 through 379 are warnings related to quantitative QoS parameters requested in the session description, and 390 through 399 are miscellaneous warnings that do not fall into one of the above categories.
+
+### [2226] heading  (section: 27.3 Header Field Names)
+Header Field Names
+
+### [2227] prose  (section: 27.3 Header Field Names)
+This obsoletes the IANA instructions about the header sub-registry under http://www.iana.org/assignments/sip-parameters.
+
+### [2228] prose  (section: 27.3 Header Field Names)
+The following information needs to be provided in an RFC publication in order to register a new header field name:
+
+### [2229] list  (section: 27.3 Header Field Names)
+      o  The RFC number in which the header is registered;
+
+### [2230] list  (section: 27.3 Header Field Names)
+      o  the name of the header field being registered;
+
+### [2231] list  (section: 27.3 Header Field Names)
+      o  a compact form version for that header field, if one is
+         defined;
+
+### [2232] prose  (section: 27.3 Header Field Names)
+Some common and widely used header fields MAY be assigned one-letter compact forms (Section 7.3.3).  Compact forms can only be assigned after SIP working group review, followed by RFC publication.
+
+### [2233] heading  (section: 27.4 Method and Response Codes)
+Method and Response Codes
+
+### [2234] prose  (section: 27.4 Method and Response Codes)
+This specification establishes the Method and Response-Code sub-registries under http://www.iana.org/assignments/sip-parameters and initiates their population as follows.  The initial Methods table is:
+
+### [2236] prose  (section: 27.4 Method and Response Codes)
+The response code table is initially populated from Section 21, the portions labeled Informational, Success, Redirection, Client-Error, Server-Error, and Global-Failure.  The table has the following format:
+
+### [2238] prose  (section: 27.4 Method and Response Codes)
+The following information needs to be provided in an RFC publication in order to register a new response code or method:
+
+### [2239] list  (section: 27.4 Method and Response Codes)
+      o  The RFC number in which the method or response code is
+         registered;
+
+### [2240] list  (section: 27.4 Method and Response Codes)
+      o  the number of the response code or name of the method being
+         registered;
+
+### [2241] list  (section: 27.4 Method and Response Codes)
+      o  the default reason phrase for that response code, if
+         applicable;
+
+### [2242] heading  (section: 27.5 The "message/sip" MIME type.)
+The "message/sip" MIME type.
+
+### [2243] prose  (section: 27.5 The "message/sip" MIME type.)
+This document registers the "message/sip" MIME media type in order to allow SIP messages to be tunneled as bodies within SIP, primarily for end-to-end security purposes.  This media type is defined by the following information:
+
+### [2244] prose  (section: 27.5 The "message/sip" MIME type.)
+Media type name: message Media subtype name: sip Required parameters: none
+
+### [2245] prose  (section: 27.5 The "message/sip" MIME type.)
+Optional parameters: version version: The SIP-Version number of the enclosed message (e.g., "2.0").  If not present, the version defaults to "2.0". Encoding scheme: SIP messages consist of an 8-bit header optionally followed by a binary MIME data object.  As such, SIP messages must be treated as binary.  Under normal circumstances SIP messages are transported over binary-capable transports, no special encodings are needed.
+
+### [2246] prose  (section: 27.5 The "message/sip" MIME type.)
+Security considerations: see below Motivation and examples of this usage as a security mechanism in concert with S/MIME are given in 23.4.
+
+### [2247] heading  (section: 27.6 New Content-Disposition Parameter Registrations)
+New Content-Disposition Parameter Registrations
+
+### [2248] prose  (section: 27.6 New Content-Disposition Parameter Registrations)
+This document also registers four new Content-Disposition header "disposition-types": alert, icon, session and render.  The authors request that these values be recorded in the IANA registry for Content-Dispositions.
+
+### [2249] prose  (section: 27.6 New Content-Disposition Parameter Registrations)
+Descriptions of these "disposition-types", including motivation and examples, are given in Section 20.11.
+
+### [2250] prose  (section: 27.6 New Content-Disposition Parameter Registrations)
+Short descriptions suitable for the IANA registry are:
+
+### [2252] heading  (section: 28 Changes From RFC 2543)
+Changes From RFC 2543
+
+### [2253] prose  (section: 28 Changes From RFC 2543)
+This RFC revises RFC 2543.  It is mostly backwards compatible with RFC 2543.  The changes described here fix many errors discovered in RFC 2543 and provide information on scenarios not detailed in RFC 2543.  The protocol has been presented in a more cleanly layered model here.
+
+### [2254] prose  (section: 28 Changes From RFC 2543)
+We break the differences into functional behavior that is a substantial change from RFC 2543, which has impact on interoperability or correct operation in some cases, and functional behavior that is different from RFC 2543 but not a potential source of interoperability problems.  There have been countless clarifications as well, which are not documented here.
+
+### [2255] heading  (section: 28.1 Major Functional Changes)
+Major Functional Changes
+
+### [2256] list  (section: 28.1 Major Functional Changes)
+   o  When a UAC wishes to terminate a call before it has been answered,
+      it sends CANCEL.  If the original INVITE still returns a 2xx, the
+      UAC then sends BYE.  BYE can only be sent on an existing call leg
+      (now called a dialog in this RFC), whereas it could be sent at any
+      time in RFC 2543.
+
+### [2257] list  (section: 28.1 Major Functional Changes)
+   o  The SIP BNF was converted to be RFC 2234 compliant.
+
+### [2258] list  (section: 28.1 Major Functional Changes)
+   o  SIP URL BNF was made more general, allowing a greater set of
+      characters in the user part.  Furthermore, comparison rules were
+      simplified to be primarily case-insensitive, and detailed handling
+      of comparison in the presence of parameters was described.  The
+      most substantial change is that a URI with a parameter with the
+      default value does not match a URI without that parameter.

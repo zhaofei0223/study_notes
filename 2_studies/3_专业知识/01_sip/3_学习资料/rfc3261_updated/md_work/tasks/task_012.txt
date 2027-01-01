@@ -1,0 +1,149 @@
+### [434] prose  (section: 10.2 Constructing the REGISTER Request)
+Request-URI: The Request-URI names the domain of the location service for which the registration is meant (for example, "sip:chicago.com").  The "userinfo" and "@" components of the SIP URI MUST NOT be present.
+
+### [435] prose  (section: 10.2 Constructing the REGISTER Request)
+To: The To header field contains the address of record whose registration is to be created, queried, or modified.  The To header field and the Request-URI field typically differ, as the former contains a user name.  This address-of-record MUST be a SIP URI or SIPS URI.
+
+### [436] prose  (section: 10.2 Constructing the REGISTER Request)
+From: The From header field contains the address-of-record of the person responsible for the registration.  The value is the same as the To header field unless the request is a third-party registration.
+
+### [437] prose  (section: 10.2 Constructing the REGISTER Request)
+Call-ID: All registrations from a UAC SHOULD use the same Call-ID header field value for registrations sent to a particular registrar.
+
+### [439] prose  (section: 10.2 Constructing the REGISTER Request)
+CSeq: The CSeq value guarantees proper ordering of REGISTER requests.  A UA MUST increment the CSeq value by one for each REGISTER request with the same Call-ID.
+
+### [440] prose  (section: 10.2 Constructing the REGISTER Request)
+Contact: REGISTER requests MAY contain a Contact header field with zero or more values containing address bindings.
+
+### [441] prose  (section: 10.2 Constructing the REGISTER Request)
+UAs MUST NOT send a new registration (that is, containing new Contact header field values, as opposed to a retransmission) until they have received a final response from the registrar for the previous one or the previous REGISTER request has timed out.
+
+### [444] prose  (section: 10.2 Constructing the REGISTER Request)
+The following Contact header parameters have a special meaning in REGISTER requests:
+
+### [445] prose  (section: 10.2 Constructing the REGISTER Request)
+action: The "action" parameter from RFC 2543 has been deprecated. UACs SHOULD NOT use the "action" parameter.
+
+### [446] prose  (section: 10.2 Constructing the REGISTER Request)
+expires: The "expires" parameter indicates how long the UA would like the binding to be valid.  The value is a number indicating seconds.  If this parameter is not provided, the value of the Expires header field is used instead. Implementations MAY treat values larger than 2**32-1 (4294967295 seconds or 136 years) as equivalent to 2**32-1. Malformed values SHOULD be treated as equivalent to 3600.
+
+### [447] heading  (section: 10.2.1 Adding Bindings)
+Adding Bindings
+
+### [448] prose  (section: 10.2.1 Adding Bindings)
+The REGISTER request sent to a registrar includes the contact address(es) to which SIP requests for the address-of-record should be forwarded.  The address-of-record is included in the To header field of the REGISTER request.
+
+### [449] prose  (section: 10.2.1 Adding Bindings)
+The Contact header field values of the request typically consist of SIP or SIPS URIs that identify particular SIP endpoints (for example, "sip:carol@cube2214a.chicago.com"), but they MAY use any URI scheme. A SIP UA can choose to register telephone numbers (with the tel URL, RFC 2806 [9]) or email addresses (with a mailto URL, RFC 2368 [32]) as Contacts for an address-of-record, for example.
+
+### [450] prose  (section: 10.2.1 Adding Bindings)
+For example, Carol, with address-of-record "sip:carol@chicago.com", would register with the SIP registrar of the domain chicago.com.  Her registrations would then be used by a proxy server in the chicago.com domain to route requests for Carol's address-of-record to her SIP endpoint.
+
+### [451] prose  (section: 10.2.1 Adding Bindings)
+Once a client has established bindings at a registrar, it MAY send subsequent registrations containing new bindings or modifications to existing bindings as necessary.  The 2xx response to the REGISTER request will contain, in a Contact header field, a complete list of bindings that have been registered for this address-of-record at this registrar.
+
+### [452] prose  (section: 10.2.1 Adding Bindings)
+If the address-of-record in the To header field of a REGISTER request is a SIPS URI, then any Contact header field values in the request SHOULD also be SIPS URIs.  Clients should only register non-SIPS URIs under a SIPS address-of-record when the security of the resource represented by the contact address is guaranteed by other means. This may be applicable to URIs that invoke protocols other than SIP, or SIP devices secured by protocols other than TLS.
+
+### [455] prose  (section: 10.2.1 Adding Bindings)
+Registrations do not need to update all bindings.  Typically, a UA only updates its own contact addresses.
+
+### [456] heading  (section: 10.2.1.1 Setting the Expiration Interval of Contact Addresses)
+Setting the Expiration Interval of Contact Addresses
+
+### [457] prose  (section: 10.2.1.1 Setting the Expiration Interval of Contact Addresses)
+When a client sends a REGISTER request, it MAY suggest an expiration interval that indicates how long the client would like the registration to be valid.  (As described in Section 10.3, the registrar selects the actual time interval based on its local policy.)
+
+### [458] prose  (section: 10.2.1.1 Setting the Expiration Interval of Contact Addresses)
+There are two ways in which a client can suggest an expiration interval for a binding: through an Expires header field or an "expires" Contact header parameter.  The latter allows expiration intervals to be suggested on a per-binding basis when more than one binding is given in a single REGISTER request, whereas the former suggests an expiration interval for all Contact header field values that do not contain the "expires" parameter.
+
+### [459] prose  (section: 10.2.1.1 Setting the Expiration Interval of Contact Addresses)
+If neither mechanism for expressing a suggested expiration time is present in a REGISTER, the client is indicating its desire for the server to choose.
+
+### [460] heading  (section: 10.2.1.2 Preferences among Contact Addresses)
+Preferences among Contact Addresses
+
+### [461] prose  (section: 10.2.1.2 Preferences among Contact Addresses)
+If more than one Contact is sent in a REGISTER request, the registering UA intends to associate all of the URIs in these Contact header field values with the address-of-record present in the To field.  This list can be prioritized with the "q" parameter in the Contact header field.  The "q" parameter indicates a relative preference for the particular Contact header field value compared to other bindings for this address-of-record.  Section 16.6 describes how a proxy server uses this preference indication.
+
+### [462] heading  (section: 10.2.2 Removing Bindings)
+Removing Bindings
+
+### [463] prose  (section: 10.2.2 Removing Bindings)
+Registrations are soft state and expire unless refreshed, but can also be explicitly removed.  A client can attempt to influence the expiration interval selected by the registrar as described in Section 10.2.1.  A UA requests the immediate removal of a binding by specifying an expiration interval of "0" for that contact address in a REGISTER request.  UAs SHOULD support this mechanism so that bindings can be removed before their expiration interval has passed.
+
+### [464] prose  (section: 10.2.2 Removing Bindings)
+The REGISTER-specific Contact header field value of "*" applies to all registrations, but it MUST NOT be used unless the Expires header field is present with a value of "0".
+
+### [465] prose  (section: 10.2.2 Removing Bindings)
+Use of the "*" Contact header field value allows a registering UA to remove all bindings associated with an address-of-record without knowing their precise values.
+
+### [466] heading  (section: 10.2.3 Fetching Bindings)
+Fetching Bindings
+
+### [467] prose  (section: 10.2.3 Fetching Bindings)
+A success response to any REGISTER request contains the complete list of existing bindings, regardless of whether the request contained a Contact header field.  If no Contact header field is present in a REGISTER request, the list of bindings is left unchanged.
+
+### [468] heading  (section: 10.2.4 Refreshing Bindings)
+Refreshing Bindings
+
+### [469] prose  (section: 10.2.4 Refreshing Bindings)
+Each UA is responsible for refreshing the bindings that it has previously established.  A UA SHOULD NOT refresh bindings set up by other UAs.
+
+### [470] prose  (section: 10.2.4 Refreshing Bindings)
+The 200 (OK) response from the registrar contains a list of Contact fields enumerating all current bindings.  The UA compares each contact address to see if it created the contact address, using comparison rules in Section 19.1.4.  If so, it updates the expiration time interval according to the expires parameter or, if absent, the Expires field value.  The UA then issues a REGISTER request for each of its bindings before the expiration interval has elapsed.  It MAY combine several updates into one REGISTER request.
+
+### [471] prose  (section: 10.2.4 Refreshing Bindings)
+A UA SHOULD use the same Call-ID for all registrations during a single boot cycle.  Registration refreshes SHOULD be sent to the same network address as the original registration, unless redirected.
+
+### [472] heading  (section: 10.2.5 Setting the Internal Clock)
+Setting the Internal Clock
+
+### [473] prose  (section: 10.2.5 Setting the Internal Clock)
+If the response for a REGISTER request contains a Date header field, the client MAY use this header field to learn the current time in order to set any internal clocks.
+
+### [474] heading  (section: 10.2.6 Discovering a Registrar)
+Discovering a Registrar
+
+### [475] prose  (section: 10.2.6 Discovering a Registrar)
+UAs can use three ways to determine the address to which to send registrations:  by configuration, using the address-of-record, and multicast.  A UA can be configured, in ways beyond the scope of this specification, with a registrar address.  If there is no configured registrar address, the UA SHOULD use the host part of the address-of-record as the Request-URI and address the request there, using the normal SIP server location mechanisms [4].  For example, the UA for the user "sip:carol@chicago.com" addresses the REGISTER request to "sip:chicago.com".
+
+### [476] prose  (section: 10.2.6 Discovering a Registrar)
+Finally, a UA can be configured to use multicast.  Multicast registrations are addressed to the well-known "all SIP servers" multicast address "sip.mcast.net" (224.0.1.75 for IPv4).  No well-known IPv6 multicast address has been allocated; such an allocation will be documented separately when needed.  SIP UAs MAY listen to that address and use it to become aware of the location of other local users (see [33]); however, they do not respond to the request.
+
+### [477] prose  (section: 10.2.6 Discovering a Registrar)
+Multicast registration may be inappropriate in some environments, for example, if multiple businesses share the same local area network.
+
+### [478] heading  (section: 10.2.7 Transmitting a Request)
+Transmitting a Request
+
+### [479] prose  (section: 10.2.7 Transmitting a Request)
+Once the REGISTER method has been constructed, and the destination of the message identified, UACs follow the procedures described in Section 8.1.2 to hand off the REGISTER to the transaction layer.
+
+### [480] prose  (section: 10.2.7 Transmitting a Request)
+If the transaction layer returns a timeout error because the REGISTER yielded no response, the UAC SHOULD NOT immediately re-attempt a registration to the same registrar.
+
+### [481] prose  (section: 10.2.7 Transmitting a Request)
+An immediate re-attempt is likely to also timeout.  Waiting some reasonable time interval for the conditions causing the timeout to be corrected reduces unnecessary load on the network.  No specific interval is mandated.
+
+### [482] heading  (section: 10.2.8 Error Responses)
+Error Responses
+
+### [483] prose  (section: 10.2.8 Error Responses)
+If a UA receives a 423 (Interval Too Brief) response, it MAY retry the registration after making the expiration interval of all contact addresses in the REGISTER request equal to or greater than the expiration interval within the Min-Expires header field of the 423 (Interval Too Brief) response.
+
+### [484] heading  (section: 10.3 Processing REGISTER Requests)
+Processing REGISTER Requests
+
+### [485] prose  (section: 10.3 Processing REGISTER Requests)
+A registrar is a UAS that responds to REGISTER requests and maintains a list of bindings that are accessible to proxy servers and redirect servers within its administrative domain.  A registrar handles requests according to Section 8.2 and Section 17.2, but it accepts only REGISTER requests.  A registrar MUST not generate 6xx responses.
+
+### [486] prose  (section: 10.3 Processing REGISTER Requests)
+A registrar MAY redirect REGISTER requests as appropriate.  One common usage would be for a registrar listening on a multicast interface to redirect multicast REGISTER requests to its own unicast interface with a 302 (Moved Temporarily) response.
+
+### [487] prose  (section: 10.3 Processing REGISTER Requests)
+Registrars MUST ignore the Record-Route header field if it is included in a REGISTER request.  Registrars MUST NOT include a Record-Route header field in any response to a REGISTER request.
+
+### [488] prose  (section: 10.3 Processing REGISTER Requests)
+A registrar might receive a request that traversed a proxy which treats REGISTER as an unknown request and which added a Record-Route header field value.

@@ -1,0 +1,53 @@
+### [2168] prose  (section: 26.3.2.3 Peer-to-Peer Requests)
+Alternatively, consider a UA asserting the identity "carol@chicago.com" that has no local outbound proxy.  When Carol wishes to send an INVITE to "bob@biloxi.com", her UA SHOULD initiate a TLS connection with the biloxi proxy directly (using the mechanism described in [4] to determine how to best to reach the given Request-URI).  When her UA receives a certificate from the biloxi proxy, it SHOULD be verified normally before she passes her INVITE across the TLS connection.  However, Carol has no means of proving her identity to the biloxi proxy, but she does have a CMS-detached signature over a "message/sip" body in the INVITE.  It is unlikely in this instance that Carol would have any credentials in the biloxi.com realm, since she has no formal association with biloxi.com.  The biloxi proxy MAY also have a strict policy that precludes it from even bothering to challenge requests that do not have biloxi.com in the "domainname" portion of the From header field - it treats these users as unauthenticated.
+
+### [2169] prose  (section: 26.3.2.3 Peer-to-Peer Requests)
+The biloxi proxy has a policy for Bob that all non-authenticated requests should be redirected to the appropriate contact address registered against 'bob@biloxi.com', namely <sip:bob@192.0.2.4>. Carol receives the redirection response over the TLS connection she established with the biloxi proxy, so she trusts the veracity of the contact address.
+
+### [2170] prose  (section: 26.3.2.3 Peer-to-Peer Requests)
+Carol SHOULD then establish a TCP connection with the designated address and send a new INVITE with a Request-URI containing the received contact address (recomputing the signature in the body as the request is readied).  Bob receives this INVITE on an insecure interface, but his UA inspects and, in this instance, recognizes the From header field of the request and subsequently matches a locally cached certificate with the one presented in the signature of the body of the INVITE.  He replies in similar fashion, authenticating himself to Carol, and a secure dialog begins.
+
+### [2171] prose  (section: 26.3.2.3 Peer-to-Peer Requests)
+Sometimes firewalls or NATs in an administrative domain could preclude the establishment of a direct TCP connection to a UA.  In these cases, proxy servers could also potentially relay requests to UAs in a way that has no trust implications (for example, forgoing an existing TLS connection and forwarding the request over cleartext TCP) as local policy dictates.
+
+### [2172] heading  (section: 26.3.2.4 DoS Protection)
+DoS Protection
+
+### [2173] prose  (section: 26.3.2.4 DoS Protection)
+In order to minimize the risk of a denial-of-service attack against architectures using these security solutions, implementers should take note of the following guidelines.
+
+### [2174] prose  (section: 26.3.2.4 DoS Protection)
+When the host on which a SIP proxy server is operating is routable from the public Internet, it SHOULD be deployed in an administrative domain with defensive operational policies (blocking source-routed traffic, preferably filtering ping traffic).  Both TLS and IPSec can also make use of bastion hosts at the edges of administrative domains that participate in the security associations to aggregate secure tunnels and sockets.  These bastion hosts can also take the brunt of denial-of-service attacks, ensuring that SIP hosts within the administrative domain are not encumbered with superfluous messaging.
+
+### [2175] prose  (section: 26.3.2.4 DoS Protection)
+No matter what security solutions are deployed, floods of messages directed at proxy servers can lock up proxy server resources and prevent desirable traffic from reaching its destination.  There is a computational expense associated with processing a SIP transaction at a proxy server, and that expense is greater for stateful proxy servers than it is for stateless proxy servers.  Therefore, stateful proxies are more susceptible to flooding than stateless proxy servers.
+
+### [2176] prose  (section: 26.3.2.4 DoS Protection)
+UAs and proxy servers SHOULD challenge questionable requests with only a single 401 (Unauthorized) or 407 (Proxy Authentication Required), forgoing the normal response retransmission algorithm, and thus behaving statelessly towards unauthenticated requests.
+
+### [2177] prose  (section: 26.3.2.4 DoS Protection)
+Retransmitting the 401 (Unauthorized) or 407 (Proxy Authentication Required) status response amplifies the problem of an attacker using a falsified header field value (such as Via) to direct traffic to a third party.
+
+### [2178] prose  (section: 26.3.2.4 DoS Protection)
+In summary, the mutual authentication of proxy servers through mechanisms such as TLS significantly reduces the potential for rogue intermediaries to introduce falsified requests or responses that can deny service.  This commensurately makes it harder for attackers to make innocent SIP nodes into agents of amplification.
+
+### [2179] heading  (section: 26.4 Limitations)
+Limitations
+
+### [2180] prose  (section: 26.4 Limitations)
+Although these security mechanisms, when applied in a judicious manner, can thwart many threats, there are limitations in the scope of the mechanisms that must be understood by implementers and network operators.
+
+### [2181] heading  (section: 26.4.1 HTTP Digest)
+HTTP Digest
+
+### [2182] prose  (section: 26.4.1 HTTP Digest)
+One of the primary limitations of using HTTP Digest in SIP is that the integrity mechanisms in Digest do not work very well for SIP. Specifically, they offer protection of the Request-URI and the method of a message, but not for any of the header fields that UAs would most likely wish to secure.
+
+### [2183] prose  (section: 26.4.1 HTTP Digest)
+The existing replay protection mechanisms described in RFC 2617 also have some limitations for SIP.  The next-nonce mechanism, for example, does not support pipelined requests.  The nonce-count mechanism should be used for replay protection.
+
+### [2184] prose  (section: 26.4.1 HTTP Digest)
+Another limitation of HTTP Digest is the scope of realms.  Digest is valuable when a user wants to authenticate themselves to a resource with which they have a pre-existing association, like a service provider of which the user is a customer (which is quite a common scenario and thus Digest provides an extremely useful function).  By way of contrast, the scope of TLS is interdomain or multirealm, since certificates are often globally verifiable, so that the UA can authenticate the server with no pre-existing association.
+
+### [2185] heading  (section: 26.4.2 S/MIME)
+S/MIME

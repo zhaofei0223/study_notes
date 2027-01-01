@@ -1,0 +1,97 @@
+### [1108] prose  (section: 17.2.1 INVITE Server Transaction)
+When the "Completed" state is entered, timer H MUST be set to fire in 64*T1 seconds for all transports.  Timer H determines when the server transaction abandons retransmitting the response.  Its value is chosen to equal Timer B, the amount of time a client transaction will continue to retry sending a request.  If timer G fires, the response is passed to the transport layer once more for retransmission, and timer G is set to fire in MIN(2*T1, T2) seconds.  From then on, when timer G fires, the response is passed to the transport again for transmission, and timer G is reset with a value that doubles, unless that value exceeds T2, in which case it is reset with the value of T2.  This is identical to the retransmit behavior for requests in the "Trying" state of the non-INVITE client transaction.  Furthermore, while in the "Completed" state, if a request retransmission is received, the server SHOULD pass the response to the transport for retransmission.
+
+### [1109] prose  (section: 17.2.1 INVITE Server Transaction)
+If an ACK is received while the server transaction is in the "Completed" state, the server transaction MUST transition to the "Confirmed" state.  As Timer G is ignored in this state, any retransmissions of the response will cease.
+
+### [1110] prose  (section: 17.2.1 INVITE Server Transaction)
+If timer H fires while in the "Completed" state, it implies that the ACK was never received.  In this case, the server transaction MUST transition to the "Terminated" state, and MUST indicate to the TU that a transaction failure has occurred.
+
+### [1113] prose  (section: 17.2.1 INVITE Server Transaction)
+The purpose of the "Confirmed" state is to absorb any additional ACK messages that arrive, triggered from retransmissions of the final response.  When this state is entered, timer I is set to fire in T4 seconds for unreliable transports, and zero seconds for reliable transports.  Once timer I fires, the server MUST transition to the "Terminated" state.
+
+### [1114] prose  (section: 17.2.1 INVITE Server Transaction)
+Once the transaction is in the "Terminated" state, it MUST be destroyed immediately.  As with client transactions, this is needed to ensure reliability of the 2xx responses to INVITE.
+
+### [1116] heading  (section: 17.2.2 Non-INVITE Server Transaction)
+Non-INVITE Server Transaction
+
+### [1117] prose  (section: 17.2.2 Non-INVITE Server Transaction)
+The state machine for the non-INVITE server transaction is shown in Figure 8.
+
+### [1118] prose  (section: 17.2.2 Non-INVITE Server Transaction)
+The state machine is initialized in the "Trying" state and is passed a request other than INVITE or ACK when initialized.  This request is passed up to the TU.  Once in the "Trying" state, any further request retransmissions are discarded.  A request is a retransmission if it matches the same server transaction, using the rules specified in Section 17.2.3.
+
+### [1119] prose  (section: 17.2.2 Non-INVITE Server Transaction)
+While in the "Trying" state, if the TU passes a provisional response to the server transaction, the server transaction MUST enter the "Proceeding" state.  The response MUST be passed to the transport layer for transmission.  Any further provisional responses that are received from the TU while in the "Proceeding" state MUST be passed to the transport layer for transmission.  If a retransmission of the request is received while in the "Proceeding" state, the most recently sent provisional response MUST be passed to the transport layer for retransmission.  If the TU passes a final response (status codes 200-699) to the server while in the "Proceeding" state, the transaction MUST enter the "Completed" state, and the response MUST be passed to the transport layer for transmission.
+
+### [1120] prose  (section: 17.2.2 Non-INVITE Server Transaction)
+When the server transaction enters the "Completed" state, it MUST set Timer J to fire in 64*T1 seconds for unreliable transports, and zero seconds for reliable transports.  While in the "Completed" state, the server transaction MUST pass the final response to the transport layer for retransmission whenever a retransmission of the request is received.  Any other final responses passed by the TU to the server transaction MUST be discarded while in the "Completed" state.  The server transaction remains in this state until Timer J fires, at which point it MUST transition to the "Terminated" state.
+
+### [1121] prose  (section: 17.2.2 Non-INVITE Server Transaction)
+The server transaction MUST be destroyed the instant it enters the "Terminated" state.
+
+### [1123] heading  (section: 17.2.3 Matching Requests to Server Transactions)
+Matching Requests to Server Transactions
+
+### [1124] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+When a request is received from the network by the server, it has to be matched to an existing transaction.  This is accomplished in the following manner.
+
+### [1125] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+The branch parameter in the topmost Via header field of the request is examined.  If it is present and begins with the magic cookie "z9hG4bK", the request was generated by a client transaction compliant to this specification.  Therefore, the branch parameter will be unique across all transactions sent by that client.  The request matches a transaction if:
+
+### [1126] list  (section: 17.2.3 Matching Requests to Server Transactions)
+      1. the branch parameter in the request is equal to the one in the
+         top Via header field of the request that created the
+         transaction, and
+
+### [1127] list  (section: 17.2.3 Matching Requests to Server Transactions)
+      2. the sent-by value in the top Via of the request is equal to the
+         one in the request that created the transaction, and
+
+### [1128] list  (section: 17.2.3 Matching Requests to Server Transactions)
+      3. the method of the request matches the one that created the
+         transaction, except for ACK, where the method of the request
+         that created the transaction is INVITE.
+
+### [1129] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+This matching rule applies to both INVITE and non-INVITE transactions alike.
+
+### [1130] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+The sent-by value is used as part of the matching process because there could be accidental or malicious duplication of branch parameters from different clients.
+
+### [1131] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+If the branch parameter in the top Via header field is not present, or does not contain the magic cookie, the following procedures are used.  These exist to handle backwards compatibility with RFC 2543 compliant implementations.
+
+### [1132] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+The INVITE request matches a transaction if the Request-URI, To tag, From tag, Call-ID, CSeq, and top Via header field match those of the INVITE request which created the transaction.  In this case, the INVITE is a retransmission of the original one that created the transaction.  The ACK request matches a transaction if the Request-URI, From tag, Call-ID, CSeq number (not the method), and top Via header field match those of the INVITE request which created the transaction, and the To tag of the ACK matches the To tag of the response sent by the server transaction.  Matching is done based on the matching rules defined for each of those header fields. Inclusion of the tag in the To header field in the ACK matching process helps disambiguate ACK for 2xx from ACK for other responses at a proxy, which may have forwarded both responses (This can occur in unusual conditions.  Specifically, when a proxy forked a request, and then crashes, the responses may be delivered to another proxy, which might end up forwarding multiple responses upstream).  An ACK request that matches an INVITE transaction matched by a previous ACK is considered a retransmission of that previous ACK.
+
+### [1135] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+For all other request methods, a request is matched to a transaction if the Request-URI, To tag, From tag, Call-ID, CSeq (including the method), and top Via header field match those of the request that created the transaction.  Matching is done based on the matching rules defined for each of those header fields.  When a non-INVITE request matches an existing transaction, it is a retransmission of the request that created that transaction.
+
+### [1136] prose  (section: 17.2.3 Matching Requests to Server Transactions)
+Because the matching rules include the Request-URI, the server cannot match a response to a transaction.  When the TU passes a response to the server transaction, it must pass it to the specific server transaction for which the response is targeted.
+
+### [1137] heading  (section: 17.2.4 Handling Transport Errors)
+Handling Transport Errors
+
+### [1138] prose  (section: 17.2.4 Handling Transport Errors)
+When the server transaction sends a response to the transport layer to be sent, the following procedures are followed if the transport layer indicates a failure.
+
+### [1139] prose  (section: 17.2.4 Handling Transport Errors)
+First, the procedures in [4] are followed, which attempt to deliver the response to a backup.  If those should all fail, based on the definition of failure in [4], the server transaction SHOULD inform the TU that a failure has occurred, and SHOULD transition to the terminated state.
+
+### [1141] heading  (section: 18 Transport)
+Transport
+
+### [1142] prose  (section: 18 Transport)
+The transport layer is responsible for the actual transmission of requests and responses over network transports.  This includes determination of the connection to use for a request or response in the case of connection-oriented transports.
+
+### [1143] prose  (section: 18 Transport)
+The transport layer is responsible for managing persistent connections for transport protocols like TCP and SCTP, or TLS over those, including ones opened to the transport layer.  This includes connections opened by the client or server transports, so that connections are shared between client and server transport functions. These connections are indexed by the tuple formed from the address, port, and transport protocol at the far end of the connection.  When a connection is opened by the transport layer, this index is set to the destination IP, port and transport.  When the connection is accepted by the transport layer, this index is set to the source IP address, port number, and transport.  Note that, because the source port is often ephemeral, but it cannot be known whether it is ephemeral or selected through procedures in [4], connections accepted by the transport layer will frequently not be reused.  The result is that two proxies in a "peering" relationship using a connection-oriented transport frequently will have two connections in use, one for transactions initiated in each direction.
+
+### [1144] prose  (section: 18 Transport)
+It is RECOMMENDED that connections be kept open for some implementation-defined duration after the last message was sent or received over that connection.  This duration SHOULD at least equal the longest amount of time the element would need in order to bring a transaction from instantiation to the terminated state.  This is to make it likely that transactions are completed over the same connection on which they are initiated (for example, request, response, and in the case of INVITE, ACK for non-2xx responses). This usually means at least 64*T1 (see Section 17.1.1.1 for a definition of T1).  However, it could be larger in an element that has a TU using a large value for timer C (bullet 11 of Section 16.6), for example.
+
+### [1145] prose  (section: 18 Transport)
+All SIP elements MUST implement UDP and TCP.  SIP elements MAY implement other protocols.

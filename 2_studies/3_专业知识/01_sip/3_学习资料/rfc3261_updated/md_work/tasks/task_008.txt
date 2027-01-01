@@ -1,0 +1,95 @@
+### [290] prose  (section: 8.1.1.9 Supported and Require)
+The option tags listed MUST only refer to extensions defined in standards-track RFCs.  This is to prevent servers from insisting that clients implement non-standard, vendor-defined features in order to receive service.  Extensions defined by experimental and informational RFCs are explicitly excluded from usage with the Supported header field in a request, since they too are often used to document vendor-defined extensions.
+
+### [291] prose  (section: 8.1.1.9 Supported and Require)
+If the UAC wishes to insist that a UAS understand an extension that the UAC will apply to the request in order to process the request, it MUST insert a Require header field into the request listing the option tag for that extension.  If the UAC wishes to apply an extension to the request and insist that any proxies that are traversed understand that extension, it MUST insert a Proxy-Require header field into the request listing the option tag for that extension.
+
+### [292] prose  (section: 8.1.1.9 Supported and Require)
+As with the Supported header field, the option tags in the Require and Proxy-Require header fields MUST only refer to extensions defined in standards-track RFCs.
+
+### [293] heading  (section: 8.1.1.10 Additional Message Components)
+Additional Message Components
+
+### [294] prose  (section: 8.1.1.10 Additional Message Components)
+After a new request has been created, and the header fields described above have been properly constructed, any additional optional header fields are added, as are any header fields specific to the method.
+
+### [295] prose  (section: 8.1.1.10 Additional Message Components)
+SIP requests MAY contain a MIME-encoded message-body.  Regardless of the type of body that a request contains, certain header fields must be formulated to characterize the contents of the body.  For further information on these header fields, see Sections 20.11 through 20.15.
+
+### [296] heading  (section: 8.1.2 Sending the Request)
+Sending the Request
+
+### [297] prose  (section: 8.1.2 Sending the Request)
+The destination for the request is then computed.  Unless there is local policy specifying otherwise, the destination MUST be determined by applying the DNS procedures described in [4] as follows.  If the first element in the route set indicated a strict router (resulting in forming the request as described in Section 12.2.1.1), the procedures MUST be applied to the Request-URI of the request. Otherwise, the procedures are applied to the first Route header field value in the request (if one exists), or to the request's Request-URI if there is no Route header field present.  These procedures yield an ordered set of address, port, and transports to attempt.  Independent of which URI is used as input to the procedures of [4], if the Request-URI specifies a SIPS resource, the UAC MUST follow the procedures of [4] as if the input URI were a SIPS URI.
+
+### [298] prose  (section: 8.1.2 Sending the Request)
+Local policy MAY specify an alternate set of destinations to attempt. If the Request-URI contains a SIPS URI, any alternate destinations MUST be contacted with TLS.  Beyond that, there are no restrictions on the alternate destinations if the request contains no Route header field.  This provides a simple alternative to a pre-existing route set as a way to specify an outbound proxy.  However, that approach for configuring an outbound proxy is NOT RECOMMENDED; a pre-existing route set with a single URI SHOULD be used instead.  If the request contains a Route header field, the request SHOULD be sent to the locations derived from its topmost value, but MAY be sent to any server that the UA is certain will honor the Route and Request-URI policies specified in this document (as opposed to those in RFC 2543).  In particular, a UAC configured with an outbound proxy SHOULD attempt to send the request to the location indicated in the first Route header field value instead of adopting the policy of sending all messages to the outbound proxy.
+
+### [299] prose  (section: 8.1.2 Sending the Request)
+This ensures that outbound proxies that do not add Record-Route header field values will drop out of the path of subsequent requests.  It allows endpoints that cannot resolve the first Route URI to delegate that task to an outbound proxy.
+
+### [300] prose  (section: 8.1.2 Sending the Request)
+The UAC SHOULD follow the procedures defined in [4] for stateful elements, trying each address until a server is contacted.  Each try constitutes a new transaction, and therefore each carries a different topmost Via header field value with a new branch parameter. Furthermore, the transport value in the Via header field is set to whatever transport was determined for the target server.
+
+### [301] heading  (section: 8.1.3 Processing Responses)
+Processing Responses
+
+### [302] prose  (section: 8.1.3 Processing Responses)
+Responses are first processed by the transport layer and then passed up to the transaction layer.  The transaction layer performs its processing and then passes the response up to the TU.  The majority of response processing in the TU is method specific.  However, there are some general behaviors independent of the method.
+
+### [303] heading  (section: 8.1.3.1 Transaction Layer Errors)
+Transaction Layer Errors
+
+### [304] prose  (section: 8.1.3.1 Transaction Layer Errors)
+In some cases, the response returned by the transaction layer will not be a SIP message, but rather a transaction layer error.  When a timeout error is received from the transaction layer, it MUST be treated as if a 408 (Request Timeout) status code has been received. If a fatal transport error is reported by the transport layer (generally, due to fatal ICMP errors in UDP or connection failures in TCP), the condition MUST be treated as a 503 (Service Unavailable) status code.
+
+### [305] heading  (section: 8.1.3.2 Unrecognized Responses)
+Unrecognized Responses
+
+### [306] prose  (section: 8.1.3.2 Unrecognized Responses)
+A UAC MUST treat any final response it does not recognize as being equivalent to the x00 response code of that class, and MUST be able to process the x00 response code for all classes.  For example, if a UAC receives an unrecognized response code of 431, it can safely assume that there was something wrong with its request and treat the response as if it had received a 400 (Bad Request) response code.  A UAC MUST treat any provisional response different than 100 that it does not recognize as 183 (Session Progress).  A UAC MUST be able to process 100 and 183 responses.
+
+### [307] heading  (section: 8.1.3.3 Vias)
+Vias
+
+### [308] prose  (section: 8.1.3.3 Vias)
+If more than one Via header field value is present in a response, the UAC SHOULD discard the message.
+
+### [309] prose  (section: 8.1.3.3 Vias)
+The presence of additional Via header field values that precede the originator of the request suggests that the message was misrouted or possibly corrupted.
+
+### [310] heading  (section: 8.1.3.4 Processing 3xx Responses)
+Processing 3xx Responses
+
+### [311] prose  (section: 8.1.3.4 Processing 3xx Responses)
+Upon receipt of a redirection response (for example, a 301 response status code), clients SHOULD use the URI(s) in the Contact header field to formulate one or more new requests based on the redirected request.  This process is similar to that of a proxy recursing on a 3xx class response as detailed in Sections 16.5 and 16.6.  A client starts with an initial target set containing exactly one URI, the Request-URI of the original request.  If a client wishes to formulate new requests based on a 3xx class response to that request, it places the URIs to try into the target set.  Subject to the restrictions in this specification, a client can choose which Contact URIs it places into the target set.  As with proxy recursion, a client processing 3xx class responses MUST NOT add any given URI to the target set more than once.  If the original request had a SIPS URI in the Request-URI, the client MAY choose to recurse to a non-SIPS URI, but SHOULD inform the user of the redirection to an insecure URI.
+
+### [312] prose  (section: 8.1.3.4 Processing 3xx Responses)
+Any new request may receive 3xx responses themselves containing the original URI as a contact.  Two locations can be configured to redirect to each other.  Placing any given URI in the target set only once prevents infinite redirection loops.
+
+### [313] prose  (section: 8.1.3.4 Processing 3xx Responses)
+As the target set grows, the client MAY generate new requests to the URIs in any order.  A common mechanism is to order the set by the "q" parameter value from the Contact header field value.  Requests to the URIs MAY be generated serially or in parallel.  One approach is to process groups of decreasing q-values serially and process the URIs in each q-value group in parallel.  Another is to perform only serial processing in decreasing q-value order, arbitrarily choosing between contacts of equal q-value.
+
+### [314] prose  (section: 8.1.3.4 Processing 3xx Responses)
+If contacting an address in the list results in a failure, as defined in the next paragraph, the element moves to the next address in the list, until the list is exhausted.  If the list is exhausted, then the request has failed.
+
+### [315] prose  (section: 8.1.3.4 Processing 3xx Responses)
+Failures SHOULD be detected through failure response codes (codes greater than 399); for network errors the client transaction will report any transport layer failures to the transaction user.  Note that some response codes (detailed in 8.1.3.5) indicate that the request can be retried; requests that are reattempted should not be considered failures.
+
+### [316] prose  (section: 8.1.3.4 Processing 3xx Responses)
+When a failure for a particular contact address is received, the client SHOULD try the next contact address.  This will involve creating a new client transaction to deliver a new request.
+
+### [317] prose  (section: 8.1.3.4 Processing 3xx Responses)
+In order to create a request based on a contact address in a 3xx response, a UAC MUST copy the entire URI from the target set into the Request-URI, except for the "method-param" and "header" URI parameters (see Section 19.1.1 for a definition of these parameters). It uses the "header" parameters to create header field values for the new request, overwriting header field values associated with the redirected request in accordance with the guidelines in Section 19.1.5.
+
+### [318] prose  (section: 8.1.3.4 Processing 3xx Responses)
+Note that in some instances, header fields that have been communicated in the contact address may instead append to existing request header fields in the original redirected request.  As a general rule, if the header field can accept a comma-separated list of values, then the new header field value MAY be appended to any existing values in the original redirected request.  If the header field does not accept multiple values, the value in the original redirected request MAY be overwritten by the header field value communicated in the contact address.  For example, if a contact address is returned with the following value:
+
+### [319] prose  (section: 8.1.3.4 Processing 3xx Responses)
+sip:user@host?Subject=foo&Call-Info=<http://www.foo.com>
+
+### [320] prose  (section: 8.1.3.4 Processing 3xx Responses)
+Then any Subject header field in the original redirected request is overwritten, but the HTTP URL is merely appended to any existing Call-Info header field values.
+
+### [321] prose  (section: 8.1.3.4 Processing 3xx Responses)
+It is RECOMMENDED that the UAC reuse the same To, From, and Call-ID used in the original redirected request, but the UAC MAY also choose to update the Call-ID header field value for new requests, for example.

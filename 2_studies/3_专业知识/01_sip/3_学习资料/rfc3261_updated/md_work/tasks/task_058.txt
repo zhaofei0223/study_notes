@@ -1,0 +1,134 @@
+### [1431] prose  (section: 20.12 Content-Encoding)
+The Content-Encoding header field is used as a modifier to the "media-type".  When present, its value indicates what additional content codings have been applied to the entity-body, and thus what decoding mechanisms MUST be applied in order to obtain the media-type referenced by the Content-Type header field.  Content-Encoding is primarily used to allow a body to be compressed without losing the identity of its underlying media type.
+
+### [1432] prose  (section: 20.12 Content-Encoding)
+If multiple encodings have been applied to an entity-body, the content codings MUST be listed in the order in which they were applied.
+
+### [1433] prose  (section: 20.12 Content-Encoding)
+All content-coding values are case-insensitive.  IANA acts as a registry for content-coding value tokens.  See [H3.5] for a definition of the syntax for content-coding.
+
+### [1434] prose  (section: 20.12 Content-Encoding)
+Clients MAY apply content encodings to the body in requests.  A server MAY apply content encodings to the bodies in responses.  The server MUST only use encodings listed in the Accept-Encoding header field in the request.
+
+### [1435] prose  (section: 20.12 Content-Encoding)
+The compact form of the Content-Encoding header field is e. Examples:
+
+### [1436] prose  (section: 20.12 Content-Encoding)
+Content-Encoding: gzip e: tar
+
+### [1437] heading  (section: 20.13 Content-Language)
+Content-Language
+
+### [1438] prose  (section: 20.13 Content-Language)
+See [H14.12]. Example:
+
+### [1439] prose  (section: 20.13 Content-Language)
+Content-Language: fr
+
+### [1440] heading  (section: 20.14 Content-Length)
+Content-Length
+
+### [1441] prose  (section: 20.14 Content-Length)
+The Content-Length header field indicates the size of the message-body, in decimal number of octets, sent to the recipient. Applications SHOULD use this field to indicate the size of the message-body to be transferred, regardless of the media type of the entity.  If a stream-based protocol (such as TCP) is used as transport, the header field MUST be used.
+
+### [1442] prose  (section: 20.14 Content-Length)
+The size of the message-body does not include the CRLF separating header fields and body.  Any Content-Length greater than or equal to zero is a valid value.  If no body is present in a message, then the Content-Length header field value MUST be set to zero.
+
+### [1443] prose  (section: 20.14 Content-Length)
+The ability to omit Content-Length simplifies the creation of cgi-like scripts that dynamically generate responses.
+
+### [1444] prose  (section: 20.14 Content-Length)
+The compact form of the header field is l.
+
+### [1445] prose  (section: 20.14 Content-Length)
+Examples:
+
+### [1446] prose  (section: 20.14 Content-Length)
+Content-Length: 349 l: 173
+
+### [1447] heading  (section: 20.15 Content-Type)
+Content-Type
+
+### [1448] prose  (section: 20.15 Content-Type)
+The Content-Type header field indicates the media type of the message-body sent to the recipient.  The "media-type" element is defined in [H3.7].  The Content-Type header field MUST be present if the body is not empty.  If the body is empty, and a Content-Type header field is present, it indicates that the body of the specific type has zero length (for example, an empty audio file).
+
+### [1449] prose  (section: 20.15 Content-Type)
+The compact form of the header field is c.
+
+### [1450] prose  (section: 20.15 Content-Type)
+Examples:
+
+### [1451] prose  (section: 20.15 Content-Type)
+Content-Type: application/sdp c: text/html; charset=ISO-8859-4
+
+### [1452] heading  (section: 20.16 CSeq)
+CSeq
+
+### [1453] prose  (section: 20.16 CSeq)
+A CSeq header field in a request contains a single decimal sequence number and the request method.  The sequence number MUST be expressible as a 32-bit unsigned integer.  The method part of CSeq is case-sensitive.  The CSeq header field serves to order transactions within a dialog, to provide a means to uniquely identify transactions, and to differentiate between new requests and request retransmissions.  Two CSeq header fields are considered equal if the sequence number and the request method are identical.  Example:
+
+### [1454] prose  (section: 20.16 CSeq)
+CSeq: 4711 INVITE
+
+### [1455] heading  (section: 20.17 Date)
+Date
+
+### [1456] prose  (section: 20.17 Date)
+The Date header field contains the date and time.  Unlike HTTP/1.1, SIP only supports the most recent RFC 1123 [20] format for dates.  As in [H3.3], SIP restricts the time zone in SIP-date to "GMT", while RFC 1123 allows any time zone.  An RFC 1123 date is case-sensitive.
+
+### [1457] prose  (section: 20.17 Date)
+The Date header field reflects the time when the request or response is first sent.
+
+### [1458] prose  (section: 20.17 Date)
+The Date header field can be used by simple end systems without a battery-backed clock to acquire a notion of current time. However, in its GMT form, it requires clients to know their offset from GMT.
+
+### [1459] prose  (section: 20.17 Date)
+Example:
+
+### [1460] prose  (section: 20.17 Date)
+Date: Sat, 13 Nov 2010 23:29:00 GMT
+
+### [1461] heading  (section: 20.18 Error-Info)
+Error-Info
+
+### [1462] prose  (section: 20.18 Error-Info)
+The Error-Info header field provides a pointer to additional information about the error status response.
+
+### [1463] prose  (section: 20.18 Error-Info)
+SIP UACs have user interface capabilities ranging from pop-up windows and audio on PC softclients to audio-only on "black" phones or endpoints connected via gateways.  Rather than forcing a server generating an error to choose between sending an error status code with a detailed reason phrase and playing an audio recording, the Error-Info header field allows both to be sent. The UAC then has the choice of which error indicator to render to the caller.
+
+### [1464] prose  (section: 20.18 Error-Info)
+A UAC MAY treat a SIP or SIPS URI in an Error-Info header field as if it were a Contact in a redirect and generate a new INVITE, resulting in a recorded announcement session being established.  A non-SIP URI MAY be rendered to the user.
+
+### [1465] prose  (section: 20.18 Error-Info)
+Examples:
+
+### [1467] heading  (section: 20.19 Expires)
+Expires
+
+### [1468] prose  (section: 20.19 Expires)
+The Expires header field gives the relative time after which the message (or content) expires.
+
+### [1469] prose  (section: 20.19 Expires)
+The precise meaning of this is method dependent.
+
+### [1470] prose  (section: 20.19 Expires)
+The expiration time in an INVITE does not affect the duration of the actual session that may result from the invitation.  Session description protocols may offer the ability to express time limits on the session duration, however.
+
+### [1471] prose  (section: 20.19 Expires)
+The value of this field is an integral number of seconds (in decimal) between 0 and (2**32)-1, measured from the receipt of the request.
+
+### [1472] prose  (section: 20.19 Expires)
+Example:
+
+### [1473] prose  (section: 20.19 Expires)
+Expires: 5
+
+### [1474] heading  (section: 20.20 From)
+From
+
+### [1475] prose  (section: 20.20 From)
+The From header field indicates the initiator of the request.  This may be different from the initiator of the dialog.  Requests sent by the callee to the caller use the callee's address in the From header field.
+
+### [1476] prose  (section: 20.20 From)
+The optional "display-name" is meant to be rendered by a human user interface.  A system SHOULD use the display name "Anonymous" if the identity of the client is to remain hidden.  Even if the "display-name" is empty, the "name-addr" form MUST be used if the "addr-spec" contains a comma, question mark, or semicolon.  Syntax issues are discussed in Section 7.3.1.

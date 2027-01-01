@@ -1,0 +1,113 @@
+@@560 prose
+对话内的请求 MAY 包含 Record-Route 与 Contact 头域。不过，这些请求不会导致对话的路由集被修改，尽管它们可以修改远端目标 URI。具体来说，不是目标刷新请求的请求不修改对话的远端目标 URI，而目标刷新请求则会修改它。对于用 INVITE 建立的对话，所定义的目标刷新请求只有 re-INVITE（见第 14 节）。其他扩展可以为以其他方式建立的对话定义不同的目标刷新请求。
+
+@@561 prose
+注意，ACK 不是目标刷新请求。
+
+@@562 prose
+目标刷新请求只更新对话的远端目标 URI，而不更新由 Record-Route 形成的路由集。更新后者会带来与符合 RFC 2543 的系统的严重向后兼容问题。
+
+@@563 heading
+UAC 行为
+
+@@564 heading
+生成请求
+
+@@565 prose
+对话内的请求，是利用作为对话状态存储的许多组成部分构造的。
+
+@@566 prose
+请求 To 字段中的 URI MUST 设为对话状态中的远端 URI。请求 To 头域中的 tag MUST 设为对话 ID 的远端 tag。请求的 From URI MUST 设为对话状态中的本地 URI。请求 From 头域中的 tag MUST 设为对话 ID 的本地 tag。如果远端或本地 tag 的取值为 null，则 MUST 分别从 To 或 From 头域中省略该 tag 参数。
+
+@@567 prose
+在后续请求中继续使用原请求 To 与 From 字段中的 URI，是为了与 RFC 2543 向后兼容，后者用 URI 进行对话标识。在本规范中，只有 tag 用于对话标识。预计在以后对本规范的修订中，将会弃用“在对话中请求里强制回射原始 To 与 From URI”的要求。
+
+@@569 prose
+请求的 Call-ID MUST 设为该对话的 Call-ID。对话内的请求在每个方向上 MUST 包含严格单调递增且连续的 CSeq 序号（逐个加一），当然 ACK 和 CANCEL 除外——它们的序号等同于其所确认或取消的请求。因此，如果本地序号非空，本地序号的取值 MUST 加一，且该取值 MUST 被放入 CSeq 头域。如果本地序号为空，则 MUST 按第 8.1.1.5 节的准则选择一个初始值。CSeq 头域值中的方法字段 MUST 与请求的方法一致。
+
+@@570 prose
+由于长度为 32 位，客户端在单次呼叫中可以每秒产生一个请求，持续约 136 年才会回绕。序号的初始值的选取应使同一次呼叫内的后续请求不会回绕。非零初始值允许客户端使用基于时间的初始序号。例如，客户端可以取 32 位秒时钟的高 31 位作为初始序号。
+
+@@571 prose
+UAC 使用远端目标和路由集来构造请求的 Request-URI 与 Route 头域。
+
+@@572 prose
+如果路由集为空，UAC MUST 把远端目标 URI 放入 Request-URI。UAC MUST NOT 在请求中添加 Route 头域。
+
+@@573 prose
+如果路由集非空，且路由集中的第一个 URI 含有 lr 参数（见第 19.1.1 节），则 UAC MUST 把远端目标 URI 放入 Request-URI，并且 MUST 按顺序包含一个 Route 头域，其中列出路由集各值（包括所有参数）。
+
+@@574 prose
+如果路由集非空，且其第一个 URI 不含 lr 参数，则 UAC MUST 把路由集中的第一个 URI 放入 Request-URI，并剥离任何不允许出现在 Request-URI 中的参数。UAC MUST 添加一个 Route 头域，按顺序包含路由集其余各值（包括所有参数）。随后 UAC MUST 把远端目标 URI 作为最后一个取值放入该 Route 头域。
+
+@@575 prose
+例如，如果远端目标是 sip:user@remoteua，且路由集包含：
+
+@@576 prose
+<sip:proxy1>,<sip:proxy2>,<sip:proxy3;lr>,<sip:proxy4>
+
+@@577 prose
+则将按如下 Request-URI 与 Route 头域构造请求：
+
+@@578 prose
+METHOD sip:proxy1 Route: <sip:proxy2>,<sip:proxy3;lr>,<sip:proxy4>,<sip:user@remoteua>
+
+@@579 prose
+如果路由集的第一个 URI 不含 lr 参数，则所指示的代理不理解本文档所述的路由机制，将按 RFC 2543 的方式动作：在转发消息时把 Request-URI 替换为它收到的第一个 Route 头域值。把 Request-URI 放到 Route 头域末尾，可以让该 Request-URI 中的信息经过严格路由器而得以保留（当请求到达松散路由器时，它会被还原到 Request-URI 中）。
+
+@@580 prose
+UAC SHOULD 在对话内的任何目标刷新请求中包含 Contact 头域，除非需要改动它，该 URI SHOULD 与此前该对话内请求中所用的相同。如果 "secure" 标志为真，则该 URI MUST 是 SIPS URI。如第 12.2.2 节所述，目标刷新请求中的 Contact 头域会更新远端目标 URI。这使 UA 在其地址在对话期间发生变化时能够提供新的联系地址。
+
+@@581 prose
+不过，不是目标刷新请求的请求不会影响该对话的远端目标 URI。
+
+@@582 prose
+请求的其余部分按第 8.1.1 节所述构造。
+
+@@583 prose
+请求构造完成后，按对话外请求所用的相同过程（第 8.1.2 节）计算服务器地址并发送请求。
+
+@@584 prose
+第 8.1.2 节的过程通常会使请求被发送到最顶层 Route 头域值所指示的地址（若无 Route 头域则发送到 Request-URI）。在一定的限制条件下，这些过程允许把请求发送到另一个地址（例如未在路由集中体现的默认出站代理）。
+
+@@585 heading
+处理响应
+
+@@586 prose
+UAC 将从事务层收到对该请求的响应。如果客户端事务返回超时，则按 408 (Request Timeout) 响应处理。
+
+@@587 prose
+UAC 对在对话内发送的请求收到 3xx 响应时的行为，与对在对话外发送的请求收到 3xx 响应时相同。该行为在第 8.1.3.4 节描述。
+
+@@588 prose
+不过需要注意，当 UAC 尝试备选位置时，它仍使用该对话的路由集来构造请求的 Route 头。
+
+@@589 prose
+当 UAC 收到对目标刷新请求的 2xx 响应时，MUST 用该响应中 Contact 头域里的 URI（若存在）替换该对话的远端目标 URI。
+
+@@591 prose
+如果对话内某个请求的响应是 481 (Call/Transaction Does Not Exist) 或 408 (Request Timeout)，UAC SHOULD 终止该对话。如果该请求完全没有收到任何响应（客户端事务会把超时情况告知 TU），UAC 同样 SHOULD 终止该对话。
+
+@@592 prose
+对于由 INVITE 发起的对话，终止对话就是发送一个 BYE。
+
+@@593 heading
+UAS 行为
+
+@@594 prose
+在对话内发送的请求与任何其他请求一样，是原子的。如果某个请求被 UAS 接受，与它相关的所有状态变化都会被执行；如果请求被拒绝，则不会执行任何状态变化。
+
+@@595 prose
+注意，某些请求（例如 INVITE）会影响到若干项状态。
+
+@@596 prose
+UAS 将从事务层收到请求。如果请求在 To 头域中带有 tag，UAS 核心计算与该请求对应的对话标识符，并与已有对话进行比较。如果匹配，则这是一个对话中的请求。在这种情况下，UAS 首先施以第 8.2 节所讨论的、对对话外请求的相同处理规则。
+
+@@597 prose
+如果请求在 To 头域中带有 tag，但对话标识符与任何已有对话都不匹配，则 UAS 可能崩溃后重启过，或者它收到了发给另一个（可能已失效的）UAS 的请求（UAS 可以构造 To tag，使某个 UAS 能够识别出该 tag 原本属于它为另一 UAS 提供恢复的场合）。另一种可能是入向请求被简单地错误路由了。根据 To tag，UAS MAY 接受或拒绝该请求。对可接受的 To tag 接受请求可以提供健壮性，使对话甚至在崩溃后仍能持续。希望支持这一能力的 UA 必须考虑若干问题，例如即使在重启之后也要选择单调递增的 CSeq 序号、重建路由集，以及接受越界的 RTP 时间戳和序号。
+
+@@598 prose
+如果 UAS 因不愿重建对话而希望拒绝该请求，它 MUST 以 481 (Call/Transaction Does Not Exist) 状态码应答该请求，并将其交给服务器事务。
+
+@@599 prose
+在对话内可能收到完全不改变对话状态的请求（例如 OPTIONS 请求）。这类请求的处理方式与在对话外收到时相同。

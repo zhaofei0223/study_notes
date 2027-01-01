@@ -1,0 +1,95 @@
+### [1897] prose  (section: 23.4.2 Tunneling Integrity and Authentication)
+Provided that the "message/sip" body contains at least the fundamental dialog identifiers (To, From, Call-ID, CSeq), then a signed MIME body can provide limited authentication.  At the very least, if the certificate used to sign the body is unknown to the recipient and cannot be verified, the signature can be used to ascertain that a later request in a dialog was transmitted by the same certificate-holder that initiated the dialog.  If the recipient of the signed MIME body has some stronger incentive to trust the certificate (they were able to validate it, they acquired it from a trusted repository, or they have used it frequently) then the signature can be taken as a stronger assertion of the identity of the subject of the certificate.
+
+### [1898] prose  (section: 23.4.2 Tunneling Integrity and Authentication)
+In order to eliminate possible confusions about the addition or subtraction of entire header fields, senders SHOULD replicate all header fields from the request within the signed body.  Any message bodies that require integrity protection MUST be attached to the "inner" message.
+
+### [1899] prose  (section: 23.4.2 Tunneling Integrity and Authentication)
+If a Date header is present in a message with a signed body, the recipient SHOULD compare the header field value with its own internal clock, if applicable.  If a significant time discrepancy is detected (on the order of an hour or more), the user agent SHOULD alert the user to the anomaly, and note that it is a potential security breach.
+
+### [1900] prose  (section: 23.4.2 Tunneling Integrity and Authentication)
+If an integrity violation in a message is detected by its recipient, the message MAY be rejected with a 403 (Forbidden) response if it is a request, or any existing dialog MAY be terminated.  UAs SHOULD notify users of this circumstance and request explicit guidance on how to proceed.
+
+### [1901] prose  (section: 23.4.2 Tunneling Integrity and Authentication)
+The following is an example of the use of a tunneled "message/sip" body:
+
+### [1903] prose  (section: 23.4.2 Tunneling Integrity and Authentication)
+--boundary42 Content-Type: message/sip
+
+### [1907] prose  (section: 23.4.2 Tunneling Integrity and Authentication)
+ghyHhHUujhJhjH77n8HHGTrfvbnj756tbB9HG4VQpfyF467GhIGfHfYT6 4VQpfyF467GhIGfHfYT6jH77n8HHGghyHhHUujhJh756tbB9HGTrfvbnj n8HHGTrfvhJhjH776tbB9HG4VQbnj7567GhIGfHfYT6ghyHhHUujpfyF4 7GhIGfHfYT64VQbnj756
+
+### [1908] prose  (section: 23.4.2 Tunneling Integrity and Authentication)
+--boundary42-
+
+### [1909] heading  (section: 23.4.3 Tunneling Encryption)
+Tunneling Encryption
+
+### [1910] prose  (section: 23.4.3 Tunneling Encryption)
+It may also be desirable to use this mechanism to encrypt a "message/sip" MIME body within a CMS EnvelopedData message S/MIME body, but in practice, most header fields are of at least some use to the network; the general use of encryption with S/MIME is to secure message bodies like SDP rather than message headers.  Some informational header fields, such as the Subject or Organization could perhaps warrant end-to-end security.  Headers defined by future SIP applications might also require obfuscation.
+
+### [1911] prose  (section: 23.4.3 Tunneling Encryption)
+Another possible application of encrypting header fields is selective anonymity.  A request could be constructed with a From header field that contains no personal information (for example, sip:anonymous@anonymizer.invalid).  However, a second From header field containing the genuine address-of-record of the originator could be encrypted within a "message/sip" MIME body where it will only be visible to the endpoints of a dialog.
+
+### [1912] prose  (section: 23.4.3 Tunneling Encryption)
+Note that if this mechanism is used for anonymity, the From header field will no longer be usable by the recipient of a message as an index to their certificate keychain for retrieving the proper S/MIME key to associated with the sender.  The message must first be decrypted, and the "inner" From header field MUST be used as an index.
+
+### [1913] prose  (section: 23.4.3 Tunneling Encryption)
+In order to provide end-to-end integrity, encrypted "message/sip" MIME bodies SHOULD be signed by the sender.  This creates a "multipart/signed" MIME body that contains an encrypted body and a signature, both of type "application/pkcs7-mime".
+
+### [1914] prose  (section: 23.4.3 Tunneling Encryption)
+In the following example, of an encrypted and signed message, the text boxed in asterisks ("*") is encrypted:
+
+### [1921] heading  (section: 24 Examples)
+Examples
+
+### [1922] prose  (section: 24 Examples)
+In the following examples, we often omit the message body and the corresponding Content-Length and Content-Type header fields for brevity.
+
+### [1923] heading  (section: 24.1 Registration)
+Registration
+
+### [1924] prose  (section: 24.1 Registration)
+Bob registers on start-up.  The message flow is shown in Figure 9. Note that the authentication usually required for registration is not shown for simplicity.
+
+### [1927] prose  (section: 24.1 Registration)
+F1 REGISTER Bob -> Registrar
+
+### [1929] prose  (section: 24.1 Registration)
+The registration expires after two hours.  The registrar responds with a 200 OK:
+
+### [1930] prose  (section: 24.1 Registration)
+F2 200 OK Registrar -> Bob
+
+### [1932] heading  (section: 24.2 Session Setup)
+Session Setup
+
+### [1933] prose  (section: 24.2 Session Setup)
+This example contains the full details of the example session setup in Section 4.  The message flow is shown in Figure 1.  Note that these flows show the minimum required set of header fields - some other header fields such as Allow and Supported would normally be present.
+
+### [1964] prose  (section: 24.2 Session Setup)
+The media session between Alice and Bob is now established.
+
+### [1965] prose  (section: 24.2 Session Setup)
+Bob hangs up first.  Note that Bob's SIP phone maintains its own CSeq numbering space, which, in this example, begins with 231.  Since Bob is making the request, the To and From URIs and tags have been swapped.
+
+### [1970] prose  (section: 24.2 Session Setup)
+The SIP Call Flows document [40] contains further examples of SIP messages.
+
+### [1971] heading  (section: 25 Augmented BNF for the SIP Protocol)
+Augmented BNF for the SIP Protocol
+
+### [1972] prose  (section: 25 Augmented BNF for the SIP Protocol)
+All of the mechanisms specified in this document are described in both prose and an augmented Backus-Naur Form (BNF) defined in RFC 2234 [10].  Section 6.1 of RFC 2234 defines a set of core rules that are used by this specification, and not repeated here.  Implementers need to be familiar with the notation and content of RFC 2234 in order to understand this specification.  Certain basic rules are in uppercase, such as SP, LWS, HTAB, CRLF, DIGIT, ALPHA, etc.  Angle brackets are used within definitions to clarify the use of rule names.
+
+### [1973] prose  (section: 25 Augmented BNF for the SIP Protocol)
+The use of square brackets is redundant syntactically.  It is used as a semantic hint that the specific parameter is optional to use.
+
+### [1974] heading  (section: 25.1 Basic Rules)
+Basic Rules
+
+### [1975] prose  (section: 25.1 Basic Rules)
+The following rules are used throughout this specification to describe basic parsing constructs.  The US-ASCII coded character set is defined by ANSI X3.4-1986.
+
+### [1977] prose  (section: 25.1 Basic Rules)
+Several rules are incorporated from RFC 2396 [5] but are updated to make them compliant with RFC 2234 [10].  These include:

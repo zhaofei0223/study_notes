@@ -1,0 +1,185 @@
+@@1224 prose
+该参数用于实现与实现 RFC 2543 及 rfc2543bis 草案（直到 bis-05）中严格路由机制的系统的向后兼容。准备基于不含此参数的 URI 发送请求的网元，可以假定接收网元实现严格路由，并把消息重新格式化以保留 Request-URI 中的信息。
+
+@@1225 prose
+由于 uri-parameter 机制是可扩展的，SIP 网元 MUST 静默地忽略它们不理解的任何 uri-parameter。
+
+@@1226 prose
+Headers：要包含在由该 URI 构造的请求中的头字段。
+
+@@1227 prose
+SIP 请求中的头字段可以用 URI 内的 "?" 机制来指定。头名称和值被编码为以 & 分隔的 hname = hvalue 对。特殊的 hname "body" 表明所关联的 hvalue 是该 SIP 请求的消息体。
+
+@@1228 prose
+表 1 依据 URI 出现的上下文，概括了 SIP 和 SIPS URI 各组件的使用。external 列描述出现在 SIP 消息之外的任何位置的 URI，例如在网页或名片上。标记为 "m" 的条目是必选的，标记为 "o" 的条目是可选的，标记为 "-" 的条目是不允许的。处理 URI 的网元 SHOULD 忽略任何不允许的组件（如果它们存在）。第二列指明某个可选元素在不存在时的默认值。"--" 表示该元素要么不是可选的，要么没有默认值。
+
+@@1229 prose
+Contact 头字段中的 URI 依据该头字段出现的上下文而有不同的限制。一组适用于建立和维护对话的消息（INVITE 及其 200（OK）响应）。另一组适用于注册和重定向消息（REGISTER、其 200（OK）响应，以及对任何方法的 3xx 类响应）。
+
+@@1230 heading
+字符转义要求
+
+@@1232 prose
+(1)：默认端口值取决于传输和方案。对于使用 UDP、TCP 或 SCTP 的 sip:，默认为 5060。对于在 TCP 之上使用 TLS 的 sip: 以及 TCP 之上的 sips:，默认为 5061。
+
+@@1233 prose
+(2)：默认传输取决于方案。对于 sip:，为 UDP。对于 sips:，为 TCP。
+
+@@1234 prose
+表 1：SIP 头字段值、Request-URI 和引用中 URI 组件的使用与默认值
+
+@@1235 prose
+SIP 在定义 SIP URI 中必须转义的字符集时遵循 RFC 2396 [5] 的要求与指南，并使用其 ""%" HEX HEX" 机制进行转义。引自 RFC 2396 [5]：
+
+@@1236 prose
+在任一给定的 URI 组件中实际保留的字符集由该组件定义。一般而言，如果一个字符被其转义的 US-ASCII 编码替换后 URI 的语义发生变化，则该字符是被保留的（[5]）。被排除的 US-ASCII 字符（RFC 2396 [5]），例如空格和控制字符以及用作 URI 定界符的字符，也 MUST 被转义。URI MUST NOT 含有未转义的空格和控制字符。
+
+@@1237 prose
+对于每个组件，有效的 BNF 展开集精确地定义了哪些字符可以未转义地出现。所有其他字符 MUST 被转义。
+
+@@1238 prose
+例如，"@" 不在 user 组件的字符集中，因此用户 "j@s0n" 必须至少对 @ 符号进行编码，如 "j%40s0n"。
+
+@@1239 prose
+展开第 25 节中的 hname 和 hvalue token 可知，头字段名和值中的所有 URI 保留字符 MUST 被转义。
+
+@@1240 prose
+user 组件中的 telephone-subscriber 子集有特殊的转义考虑。在 RFC 2806 [9] 对 telephone-subscriber 的描述中未被保留的字符集，含有若干在各种语法元素中出现的字符，它们在用于 SIP URI 时需要被转义。任何出现在 telephone-subscriber 中、但未出现在 user 规则 BNF 的某个展开中的字符，MUST 被转义。
+
+@@1241 prose
+请注意，SIP 或 SIPS URI 的 host 组件中不允许字符转义（% 字符在其展开中无效）。随着国际化域名（IDN）要求的最终确定，这一点未来很可能改变。当前实现 MUST NOT 试图通过把 host 组件中收到的转义字符视为与其未转义对应字面等价来提高稳健性。为满足 IDN 要求所需的行为可能显著不同。
+
+@@1242 heading
+SIP 和 SIPS URI 示例
+
+@@1243 prose
+sip:alice@atlanta.com sip:alice:secretword@atlanta.com;transport=tcp sips:alice@atlanta.com?subject=project%20x&priority=urgent sip:+1-212-555-1212:1234@gateway.com;user=phone sips:1212@gateway.com sip:alice@192.0.2.4 sip:atlanta.com;method=REGISTER?to=alice%40atlanta.com sip:alice;day=tuesday@atlanta.com
+
+@@1244 prose
+上面最后一个示例 URI 的 user 字段值为 "alice;day=tuesday"。上文定义的转义规则允许分号在该字段中未转义地出现。就本协议而言，该字段是不透明的。该值的结构仅对负责该资源的 SIP 网元有用。
+
+@@1245 heading
+URI 比较
+
+@@1246 prose
+本规范中的某些操作需要确定两个 SIP 或 SIPS URI 是否等价。在本规范中，注册服务器需要比较 REGISTER 请求中 Contact URI 的绑定（见第 10.3 节）。SIP 和 SIPS URI 依据以下规则比较是否相等：
+
+@@1247 list
+- SIP URI 与 SIPS URI 永不等价。
+
+@@1248 list
+- SIP 和 SIPS URI 的 userinfo 比较是区分大小写的。这包括含有口令的或以 telephone-subscriber 格式化的 userinfo。URI 所有其他组件的比较是不区分大小写的，除非另有明确定义。
+
+@@1249 list
+- 在比较 SIP 和 SIPS URI 时，参数和头字段的顺序不具有意义。
+
+@@1250 list
+- 除 "reserved" 集合中的字符（见 RFC 2396 [5]）之外的字符，与其 ""%" HEX HEX" 编码等价。
+
+@@1251 list
+- 对某个主机名作 DNS 查找所得的 IP 地址与该主机名不匹配。
+
+@@1252 list
+- 要使两个 URI 相等，其 user、password、host 和 port 组件必须匹配。
+
+@@1254 prose
+省略 user 组件的 URI 将不匹配含有该组件的 URI。省略 password 组件的 URI 将不匹配含有该组件的 URI。
+
+@@1255 prose
+省略任何具有默认值的组件的 URI，将不匹配显式含有该组件且取其默认值的 URI。例如，省略可选 port 组件的 URI 将不匹配显式声明端口 5060 的 URI。对于 transport 参数、ttl 参数、user 参数和 method 组件也是如此。
+
+@@1256 prose
+把 sip:user@host 定义为不等价于 sip:user@host:5060 是与 RFC 2543 相比的一处变化。从 URI 推导地址时，期望等价的 URI 产生等价的地址。URI sip:user@host:5060 将总是解析到端口 5060。而 URI sip:user@host 可能通过 [4] 中详述的 DNS SRV 机制解析到其他端口。
+
+@@1257 list
+- URI 的 uri-parameter 组件按如下方式比较：
+
+@@1258 prose
+- 任何同时出现在两个 URI 中的 uri-parameter 必须匹配。
+
+@@1262 list
+- URI 的头组件绝不会被忽略。任何存在的头组件 MUST 在两个 URI 中都存在且匹配，两个 URI 才算匹配。匹配规则在第 20 节中针对每个头字段定义。
+
+@@1263 prose
+以下每组内的 URI 是等价的：
+
+@@1264 prose
+sip:%61lice@atlanta.com;transport=TCP sip:alice@AtLanTa.CoM;Transport=tcp
+
+@@1265 prose
+sip:carol@chicago.com sip:carol@chicago.com;newparam=5 sip:carol@chicago.com;security=on
+
+@@1266 prose
+sip:biloxi.com;transport=tcp;method=REGISTER?to=sip:bob%40biloxi.com sip:biloxi.com;method=REGISTER;transport=tcp?to=sip:bob%40biloxi.com
+
+@@1267 prose
+sip:alice@atlanta.com?subject=project%20x&priority=urgent sip:alice@atlanta.com?priority=urgent&subject=project%20x
+
+@@1268 prose
+以下每组内的 URI 不是等价的：
+
+@@1275 prose
+请注意，相等性不具有传递性：
+
+@@1276 list
+- sip:carol@chicago.com 与 sip:carol@chicago.com;security=on 等价
+
+@@1277 list
+- sip:carol@chicago.com 与 sip:carol@chicago.com;security=off 等价
+
+@@1278 list
+- sip:carol@chicago.com;security=on 与 sip:carol@chicago.com;security=off 不等价
+
+@@1279 heading
+从 URI 构造请求
+
+@@1280 prose
+实现在直接从 URI 构造请求时需要谨慎。来自名片、网页，甚至来自协议内部的来源（如已注册的联系地址）的 URI 可能含有不适当的头字段或消息体部分。
+
+@@1281 prose
+实现 MUST 把所提供的任何 transport、maddr、ttl 或 user 参数包含在所形成的请求的 Request-URI 中。如果该 URI 含有 method 参数，则其值 MUST 被用作该请求的方法。method 参数 MUST NOT 被放入 Request-URI 中。未知的 URI 参数 MUST 被放入该消息的 Request-URI 中。
+
+@@1282 prose
+实现 SHOULD 把 URI 中任何头或消息体部分的存在视为希望把它们包含在消息中，并按逐个组件的方式选择遵从该请求。
+
+@@1283 prose
+实现 SHOULD NOT 遵从这些明显有危险的头字段：From、Call-ID、CSeq、Via 和 Record-Route。
+
+@@1284 prose
+实现 SHOULD NOT 遵从任何所请求的 Route 头字段值，以免被当作不知情的代理而卷入恶意攻击。
+
+@@1285 prose
+实现 SHOULD NOT 遵从那些可能使其虚假宣称其位置或能力的头字段的包含请求。这些包括：Accept、Accept-Encoding、Accept-Language、Allow、Contact（在其对话用途中）、Organization、Supported 和 User-Agent。
+
+@@1286 prose
+实现 SHOULD 核验任何所请求的描述性头字段的准确性，包括：Content-Disposition、Content-Encoding、Content-Language、Content-Length、Content-Type、Date、Mime-Version 和 Timestamp。
+
+@@1287 prose
+如果从给定 URI 构造消息而形成的请求不是有效的 SIP 请求，则该 URI 无效。实现 MUST NOT 继续传输该请求。它应当改为在其出现的上下文中采取对无效 URI 应采取的措施。
+
+@@1288 prose
+所构造的请求可能以多种方式无效。这些包括但不限于：头字段的语法错误、URI 参数的无效组合，或对消息体的错误描述。
+
+@@1289 prose
+发送由给定 URI 形成的请求可能需要该实现不具备的能力。例如，该 URI 可能指示使用一种未实现的传输或扩展。实现 SHOULD 拒绝发送这些请求，而不是修改它们以匹配自己的能力。实现 MUST NOT 发送要求它所不支持的扩展的请求。
+
+@@1290 prose
+例如，此类请求可以通过存在某个 Require 头参数、或存在带有未知或明确不支持取值的 method URI 参数而形成。
+
+@@1291 heading
+SIP URI 与 tel URL 的关系
+
+@@1292 prose
+当 tel URL（RFC 2806 [9]）被转换为 SIP 或 SIPS URI 时，该 tel URL 的整个 telephone-subscriber 部分（包括任何参数）被放入该 SIP 或 SIPS URI 的 userinfo 部分。
+
+@@1293 prose
+因此，tel:+358-555-1234567;postd=pp22 变为
+
+@@1294 prose
+sip:+358-555-1234567;postd=pp22@foo.com;user=phone
+
+@@1297 prose
+或者
+
+@@1298 prose
+sips:+358-555-1234567@foo.com;postd=pp22;user=phone

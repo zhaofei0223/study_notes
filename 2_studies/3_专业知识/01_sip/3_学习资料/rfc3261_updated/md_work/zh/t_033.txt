@@ -1,0 +1,209 @@
+@@1391 prose
+Authentication-Info 头字段提供基于 HTTP Digest 的相互认证。对于使用基于 Authorization 头字段的摘要成功认证过的请求，UAS MAY 在其 2xx 响应中包含该头字段。
+
+@@1392 prose
+其语法和语义遵循 RFC 2617 [17] 所规定的内容。
+
+@@1393 prose
+示例：
+
+@@1394 prose
+Authentication-Info: nextnonce="47364c23432d2e131a5fb210812c"
+
+@@1395 heading
+Authorization
+
+@@1396 prose
+Authorization 头字段含有 UA 的认证凭据。第 22.2 节概述了 Authorization 头字段的使用，第 22.4 节描述了在与 HTTP 认证一起使用时的语法和语义。
+
+@@1397 prose
+该头字段与 Proxy-Authorization 一起，打破了关于多个头字段值的一般规则。尽管不是逗号分隔的列表，该头字段名可以出现多次，并且 MUST NOT 使用第 7.3 节所述的通常规则合并为单个头条。
+
+@@1398 prose
+在下面的示例中，Digest 参数周围没有引号：
+
+@@1400 heading
+Call-ID
+
+@@1401 prose
+Call-ID 头字段唯一标识某个特定的邀请，或某个特定客户端的全部注册。单个多媒体会议可以产生若干个具有不同 Call-ID 的呼叫，例如，当某个用户多次邀请同一个人参加同一个（长时间的）会议时。Call-ID 区分大小写，并且简单地逐字节比较。
+
+@@1402 prose
+Call-ID 头字段的紧凑形式是 i。
+
+@@1403 prose
+示例：
+
+@@1404 prose
+Call-ID: f81d4fae-7dec-11d0-a765-00a0c91e6bf6@biloxi.com i:f81d4fae-7dec-11d0-a765-00a0c91e6bf6@192.0.2.4
+
+@@1405 heading
+Call-Info
+
+@@1406 prose
+Call-Info 头字段提供关于主叫方或被叫方的附加信息，取决于它出现在请求还是响应中。URI 的用途由 "purpose" 参数描述。"icon" 参数指定一幅适合作为主叫方或被叫方图标表示的图像。"info" 参数概括地描述主叫方或被叫方，例如通过一个网页。"card" 参数提供一张名片，例如采用 vCard [36] 或 LDIF [37] 格式。可以使用 IANA 和第 27 节中的过程注册额外的 token。
+
+@@1407 prose
+使用 Call-Info 头字段可能构成安全风险。如果被叫方获取了恶意主叫方提供的 URI，被叫方可能面临显示不适当或具冒犯性的内容、危险或非法内容等风险。因此，推荐（RECOMMENDED）UA 只有在能够验证发起该头字段的网元的真实性并信任该网元时，才呈现 Call-Info 头字段中的信息。该网元不必是对端 UA；代理也可以把该头字段插入请求中。
+
+@@1408 prose
+示例：
+
+@@1410 heading
+Contact
+
+@@1411 prose
+Contact 头字段值提供一个 URI，其含义取决于它所在的请求或响应的类型。
+
+@@1412 prose
+Contact 头字段值可以含有显示名、带 URI 参数的 URI，以及头参数。
+
+@@1413 prose
+本文档定义了 Contact 参数 "q" 和 "expires"。这些参数仅在 Contact 出现在 REGISTER 请求或响应中，或出现在 3xx 响应中时使用。其他规范中可以定义额外的参数。
+
+@@1414 prose
+当该头字段值含有显示名时，包含所有 URI 参数的 URI 被括在 "<" 和 ">" 内。如果没有 "<" 和 ">"，则 URI 之后的所有参数是头参数，而不是 URI 参数。显示名可以是 token，或者在需要更大字符集时是带引号的字符串。
+
+@@1415 prose
+即使 "display-name" 为空，如果 "addr-spec" 含有逗号、分号或问号，也 MUST 使用 "name-addr" 形式。display-name 与 "<" 之间可以有也可以没有 LWS。
+
+@@1416 prose
+这些用于解析显示名、URI 与 URI 参数以及头参数的规则，也适用于头字段 To 和 From。
+
+@@1417 prose
+Contact 头字段的作用类似于 HTTP 中的 Location 头字段。然而，HTTP 头字段只允许一个地址，且不加引号。由于 URI 可以含有作为保留字符的逗号和分号，它们可能分别被误认为头定界符或参数定界符。
+
+@@1418 prose
+Contact 头字段的紧凑形式是 m（表示 "moved"）。
+
+@@1419 prose
+示例：
+
+@@1420 prose
+Contact: "Mr. Watson" <sip:watson@worcester.bell-telephone.com> ;q=0.7; expires=3600, "Mr. Watson" <mailto:watson@bell-telephone.com> ;q=0.1 m: <sips:bob@192.0.2.4>;expires=60
+
+@@1421 heading
+Content-Disposition
+
+@@1422 prose
+Content-Disposition 头字段描述消息体（或对于多部分消息，某个消息体部件）应如何被 UAC 或 UAS 解释。该 SIP 头字段扩展了 MIME Content-Type（RFC 2183 [18]）。
+
+@@1423 prose
+SIP 定义了 Content-Disposition 头的若干新的“disposition-type”。值 "session" 表明该消息体部件描述一个会话，用于呼叫或早期（呼叫前）媒体。值 "render" 表明该消息体部件应被显示或以其他方式呈现给用户。注意使用值 "render" 而非 "inline"，是为了避免“该 MIME 体作为整个消息呈现的一部分被显示”这一含义（因为 SIP 消息的 MIME 体往往并不显示给用户）。为向后兼容，如果 Content-Disposition 头字段缺失，则服务器 SHOULD 假定 Content-Type 为 application/sdp 的消息体的 disposition 为 "session"，而其他内容类型为 "render"。
+
+@@1424 prose
+disposition 类型 "icon" 表明该消息体部件含有一幅适合作为主叫方或被叫方图标表示的图像，它可以由用户代理在收到消息时信息性地呈现，或者在对话进行期间持久地呈现。值 "alert" 表明该消息体部件含有诸如音频片段之类的信息，应由用户代理呈现以试图提醒用户已收到请求（通常是发起对话的请求）；例如，在发送 180 Ringing 临时响应之后，该提醒体可以作为电话呼叫的振铃音来呈现。
+
+@@1425 prose
+任何向用户呈现内容的、带有某 "disposition-type" 的 MIME 体，只应在消息已被正确认证时才被处理。
+
+@@1426 prose
+handling 参数（handling-param）描述当 UAS 收到一个其内容类型或 disposition 类型不被理解的消息体时应如何反应。该参数已定义值为 "optional" 和 "required"。如果 handling 参数缺失，则 SHOULD 假定值为 "required"。handling 参数在 RFC 3204 [19] 中描述。
+
+@@1427 prose
+如果该头字段缺失，则由 MIME 类型决定默认的内容 disposition。如果也没有，则假定为 "render"。
+
+@@1428 prose
+示例：
+
+@@1429 prose
+Content-Disposition: session
+
+@@1430 heading
+Content-Encoding
+
+@@1431 prose
+Content-Encoding 头字段用作 "media-type" 的修饰。当它存在时，其值表明对实体主体应用了哪些额外内容编码，从而为获得 Content-Type 头字段所引用的 media-type，MUST 应用哪些解码机制。Content-Encoding 主要用于允许消息体被压缩而不丢失其底层媒体类型的标识。
+
+@@1432 prose
+如果对某个实体主体应用了多个编码，则内容编码 MUST 按它们被应用的顺序列出。
+
+@@1433 prose
+所有 content-coding 值都不区分大小写。IANA 充当 content-coding 值 token 的注册机构。content-coding 的语法定义见 [H3.5]。
+
+@@1434 prose
+客户端 MAY 对请求中的消息体应用内容编码。服务器 MAY 对响应中的消息体应用内容编码。服务器 MUST 只使用请求的 Accept-Encoding 头字段中列出的编码。
+
+@@1435 prose
+Content-Encoding 头字段的紧凑形式是 e。示例：
+
+@@1436 prose
+Content-Encoding: gzip e: tar
+
+@@1437 heading
+Content-Language
+
+@@1438 prose
+见 [H14.12]。示例：
+
+@@1439 prose
+Content-Language: fr
+
+@@1440 heading
+Content-Length
+
+@@1441 prose
+Content-Length 头字段以十进制八位组数表示发送给接收方的消息体大小。应用程序 SHOULD 使用该字段来表示待传输的消息体大小，而不论该实体的媒体类型为何。如果使用基于流的协议（如 TCP）作为传输，则 MUST 使用该头字段。
+
+@@1442 prose
+消息体的大小不包括分隔头字段与消息体的 CRLF。任何大于或等于零的 Content-Length 都是合法值。如果消息中不存在消息体，则 Content-Length 头字段值 MUST 被设置为零。
+
+@@1443 prose
+能够省略 Content-Length 简化了动态生成响应的类 cgi 脚本的编写。
+
+@@1444 prose
+该头字段的紧凑形式是 l。
+
+@@1445 prose
+示例：
+
+@@1446 prose
+Content-Length: 349 l: 173
+
+@@1447 heading
+Content-Type
+
+@@1448 prose
+Content-Type 头字段表明发送给接收方的消息体的媒体类型。"media-type" 元素在 [H3.7] 中定义。如果消息体非空，则 Content-Type 头字段 MUST 存在。如果消息体为空而存在 Content-Type 头字段，它表明该特定类型的消息体长度为零（例如一个空的音频文件）。
+
+@@1449 prose
+该头字段的紧凑形式是 c。
+
+@@1450 prose
+示例：
+
+@@1451 prose
+Content-Type: application/sdp c: text/html; charset=ISO-8859-4
+
+@@1452 heading
+CSeq
+
+@@1453 prose
+请求中的 CSeq 头字段含有一个十进制序列号以及该请求的方法。该序列号 MUST 能够表示为 32 位无符号整数。CSeq 的方法部分区分大小写。CSeq 头字段的作用是在对话内对事务排序，提供唯一标识事务的手段，以及区分新请求与请求重传。如果序列号和请求方法都相同，则两个 CSeq 头字段被视为相等。示例：
+
+@@1454 prose
+CSeq: 4711 INVITE
+
+@@1455 heading
+Date
+
+@@1456 prose
+Date 头字段含有日期和时间。与 HTTP/1.1 不同，SIP 仅支持最新的 RFC 1123 [20] 日期格式。与 [H3.3] 一样，SIP 把 SIP-date 中的时区限制为 "GMT"，而 RFC 1123 允许任何时区。RFC 1123 日期是区分大小写的。
+
+@@1457 prose
+Date 头字段反映该请求或响应首次被发送的时间。
+
+@@1458 prose
+Date 头字段可被没有电池供电时钟的简单终端系统用来获得当前时间的概念。然而，在其 GMT 形式下，它要求客户端知道其相对于 GMT 的偏移。
+
+@@1459 prose
+示例：
+
+@@1460 prose
+Date: Sat, 13 Nov 2010 23:29:00 GMT
+
+@@1461 heading
+Error-Info
+
+@@1462 prose
+Error-Info 头字段提供关于错误状态响应的附加信息的指针。

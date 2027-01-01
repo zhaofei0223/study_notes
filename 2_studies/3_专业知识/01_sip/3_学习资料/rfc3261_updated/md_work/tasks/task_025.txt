@@ -1,0 +1,160 @@
+### [972] prose  (section: 16.11 Stateless Proxy)
+Since a stateless proxy must forward retransmitted requests to the same destination and add identical branch parameters to each of them, it can only use information from the message itself and time-invariant configuration data for those calculations.  If the configuration state is not time-invariant (for example, if a routing table is updated) any requests that could be affected by the change may not be forwarded statelessly during an interval equal to the transaction timeout window before or after the change.  The method of processing the affected requests in that interval is an implementation decision.  A common solution is to forward them transaction statefully.
+
+### [973] prose  (section: 16.11 Stateless Proxy)
+Stateless proxies MUST NOT perform special processing for CANCEL requests.  They are processed by the above rules as any other requests.  In particular, a stateless proxy applies the same Route header field processing to CANCEL requests that it applies to any other request.
+
+### [974] prose  (section: 16.11 Stateless Proxy)
+Response processing as described in Section 16.7 does not apply to a proxy behaving statelessly.  When a response arrives at a stateless proxy, the proxy MUST inspect the sent-by value in the first (topmost) Via header field value.  If that address matches the proxy, (it equals a value this proxy has inserted into previous requests) the proxy MUST remove that header field value from the response and forward the result to the location indicated in the next Via header field value.  The proxy MUST NOT add to, modify, or remove the message body.  Unless specified otherwise, the proxy MUST NOT remove any other header field values.  If the address does not match the proxy, the message MUST be silently discarded.
+
+### [975] heading  (section: 16.12 Summary of Proxy Route Processing)
+Summary of Proxy Route Processing
+
+### [976] prose  (section: 16.12 Summary of Proxy Route Processing)
+In the absence of local policy to the contrary, the processing a proxy performs on a request containing a Route header field can be summarized in the following steps.
+
+### [977] list  (section: 16.12 Summary of Proxy Route Processing)
+      1.  The proxy will inspect the Request-URI.  If it indicates a
+          resource owned by this proxy, the proxy will replace it with
+          the results of running a location service.  Otherwise, the
+          proxy will not change the Request-URI.
+
+### [978] list  (section: 16.12 Summary of Proxy Route Processing)
+      2.  The proxy will inspect the URI in the topmost Route header
+          field value.  If it indicates this proxy, the proxy removes it
+          from the Route header field (this route node has been
+          reached).
+
+### [979] list  (section: 16.12 Summary of Proxy Route Processing)
+      3.  The proxy will forward the request to the resource indicated
+          by the URI in the topmost Route header field value or in the
+          Request-URI if no Route header field is present.  The proxy
+          determines the address, port and transport to use when
+          forwarding the request by applying the procedures in [4] to
+          that URI.
+
+### [980] prose  (section: 16.12 Summary of Proxy Route Processing)
+If no strict-routing elements are encountered on the path of the request, the Request-URI will always indicate the target of the request.
+
+### [981] heading  (section: 16.12.1 Examples)
+Examples
+
+### [982] heading  (section: 16.12.1.1 Basic SIP Trapezoid)
+Basic SIP Trapezoid
+
+### [983] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+This scenario is the basic SIP trapezoid, U1 -> P1 -> P2 -> U2, with both proxies record-routing.  Here is the flow.
+
+### [984] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+U1 sends:
+
+### [986] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+to P1.  P1 is an outbound proxy.  P1 is not responsible for domain.com, so it looks it up in DNS and sends it there.  It also adds a Record-Route header field value:
+
+### [988] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+P2 gets this.  It is responsible for domain.com so it runs a location service and rewrites the Request-URI.  It also adds a Record-Route header field value.  There is no Route header field, so it resolves the new Request-URI to determine where to send the request:
+
+### [990] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+The callee at u2.domain.com gets this and responds with a 200 OK:
+
+### [992] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+The callee at u2 also sets its dialog state's remote target URI to sip:caller@u1.example.com and its route set to:
+
+### [993] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+(<sip:p2.domain.com;lr>,<sip:p1.example.com;lr>)
+
+### [994] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+This is forwarded by P2 to P1 to U1 as normal.  Now, U1 sets its dialog state's remote target URI to sip:callee@u2.domain.com and its route set to:
+
+### [995] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+(<sip:p1.example.com;lr>,<sip:p2.domain.com;lr>)
+
+### [996] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+Since all the route set elements contain the lr parameter, U1 constructs the following BYE request:
+
+### [998] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+As any other element (including proxies) would do, it resolves the URI in the topmost Route header field value using DNS to determine where to send the request.  This goes to P1.  P1 notices that it is not responsible for the resource indicated in the Request-URI so it doesn't change it.  It does see that it is the first value in the Route header field, so it removes that value, and forwards the request to P2:
+
+### [1000] prose  (section: 16.12.1.1 Basic SIP Trapezoid)
+P2 also notices it is not responsible for the resource indicated by the Request-URI (it is responsible for domain.com, not u2.domain.com), so it doesn't change it.  It does see itself in the first Route header field value, so it removes it and forwards the following to u2.domain.com based on a DNS lookup against the Request-URI:
+
+### [1002] heading  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+Traversing a Strict-Routing Proxy
+
+### [1003] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+In this scenario, a dialog is established across four proxies, each of which adds Record-Route header field values.  The third proxy implements the strict-routing procedures specified in RFC 2543 and many works in progress.
+
+### [1004] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+U1->P1->P2->P3->P4->U2
+
+### [1005] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+The INVITE arriving at U2 contains:
+
+### [1007] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+Which U2 responds to with a 200 OK.  Later, U2 sends the following BYE request to P4 based on the first Route header field value.
+
+### [1009] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+P4 is not responsible for the resource indicated in the Request-URI so it will leave it alone.  It notices that it is the element in the first Route header field value so it removes it.  It then prepares to send the request based on the now first Route header field value of sip:p3.middle.com, but it notices that this URI does not contain the lr parameter, so before sending, it reformats the request to be:
+
+### [1011] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+P3 is a strict router, so it forwards the following to P2:
+
+### [1013] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+P2 sees the request-URI is a value it placed into a Record-Route header field, so before further processing, it rewrites the request to be:
+
+### [1015] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+P2 is not responsible for u1.example.com, so it sends the request to P1 based on the resolution of the Route header field value.
+
+### [1016] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+P1 notices itself in the topmost Route header field value, so it removes it, resulting in:
+
+### [1018] prose  (section: 16.12.1.2 Traversing a Strict-Routing Proxy)
+Since P1 is not responsible for u1.example.com and there is no Route header field, P1 will forward the request to u1.example.com based on the Request-URI.
+
+### [1019] heading  (section: 16.12.1.3 Rewriting Record-Route Header Field Values)
+Rewriting Record-Route Header Field Values
+
+### [1020] prose  (section: 16.12.1.3 Rewriting Record-Route Header Field Values)
+In this scenario, U1 and U2 are in different private namespaces and they enter a dialog through a proxy P1, which acts as a gateway between the namespaces.
+
+### [1021] prose  (section: 16.12.1.3 Rewriting Record-Route Header Field Values)
+U1->P1->U2
+
+### [1022] prose  (section: 16.12.1.3 Rewriting Record-Route Header Field Values)
+U1 sends:
+
+### [1024] prose  (section: 16.12.1.3 Rewriting Record-Route Header Field Values)
+P1 uses its location service and sends the following to U2:
+
+### [1026] prose  (section: 16.12.1.3 Rewriting Record-Route Header Field Values)
+U2 sends this 200 (OK) back to P1:
+
+### [1028] prose  (section: 16.12.1.3 Rewriting Record-Route Header Field Values)
+P1 rewrites its Record-Route header parameter to provide a value that U1 will find useful, and sends the following to U1:
+
+### [1030] prose  (section: 16.12.1.3 Rewriting Record-Route Header Field Values)
+Later, U1 sends the following BYE request to P1:
+
+### [1032] prose  (section: 16.12.1.3 Rewriting Record-Route Header Field Values)
+which P1 forwards to U2 as:
+
+### [1034] heading  (section: 17 Transactions)
+Transactions
+
+### [1035] prose  (section: 17 Transactions)
+SIP is a transactional protocol: interactions between components take place in a series of independent message exchanges.  Specifically, a SIP transaction consists of a single request and any responses to that request, which include zero or more provisional responses and one or more final responses.  In the case of a transaction where the request was an INVITE (known as an INVITE transaction), the transaction also includes the ACK only if the final response was not a 2xx response.  If the response was a 2xx, the ACK is not considered part of the transaction.
+
+### [1036] prose  (section: 17 Transactions)
+The reason for this separation is rooted in the importance of delivering all 200 (OK) responses to an INVITE to the UAC.  To deliver them all to the UAC, the UAS alone takes responsibility for retransmitting them (see Section 13.3.1.4), and the UAC alone takes responsibility for acknowledging them with ACK (see Section 13.2.2.4).  Since this ACK is retransmitted only by the UAC, it is effectively considered its own transaction.
+
+### [1037] prose  (section: 17 Transactions)
+Transactions have a client side and a server side.  The client side is known as a client transaction and the server side as a server transaction.  The client transaction sends the request, and the server transaction sends the response.  The client and server transactions are logical functions that are embedded in any number of elements.  Specifically, they exist within user agents and stateful proxy servers.  Consider the example in Section 4.  In this example, the UAC executes the client transaction, and its outbound proxy executes the server transaction.  The outbound proxy also executes a client transaction, which sends the request to a server transaction in the inbound proxy.  That proxy also executes a client transaction, which in turn sends the request to a server transaction in the UAS. This is shown in Figure 4.
+
+### [1040] prose  (section: 17 Transactions)
+A stateless proxy does not contain a client or server transaction. The transaction exists between the UA or stateful proxy on one side, and the UA or stateful proxy on the other side.  As far as SIP transactions are concerned, stateless proxies are effectively transparent.  The purpose of the client transaction is to receive a request from the element in which the client is embedded (call this element the "Transaction User" or TU; it can be a UA or a stateful proxy), and reliably deliver the request to a server transaction.
+
+### [1041] prose  (section: 17 Transactions)
+The client transaction is also responsible for receiving responses and delivering them to the TU, filtering out any response retransmissions or disallowed responses (such as a response to ACK). Additionally, in the case of an INVITE request, the client transaction is responsible for generating the ACK request for any final response accepting a 2xx response.
+
+### [1042] prose  (section: 17 Transactions)
+Similarly, the purpose of the server transaction is to receive requests from the transport layer and deliver them to the TU.  The server transaction filters any request retransmissions from the network.  The server transaction accepts responses from the TU and delivers them to the transport layer for transmission over the network.  In the case of an INVITE transaction, it absorbs the ACK request for any final response excepting a 2xx response.

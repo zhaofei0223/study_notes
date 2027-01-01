@@ -1,0 +1,38 @@
+### [1150] prose  (section: 18.1.1 Sending Requests)
+If a request is within 200 bytes of the path MTU, or if it is larger than 1300 bytes and the path MTU is unknown, the request MUST be sent using an RFC 2914 [43] congestion controlled transport protocol, such as TCP. If this causes a change in the transport protocol from the one indicated in the top Via, the value in the top Via MUST be changed.  This prevents fragmentation of messages over UDP and provides congestion control for larger messages.  However, implementations MUST be able to handle messages up to the maximum datagram packet size.  For UDP, this size is 65,535 bytes, including IP and UDP headers.
+
+### [1151] prose  (section: 18.1.1 Sending Requests)
+The 200 byte "buffer" between the message size and the MTU accommodates the fact that the response in SIP can be larger than the request.  This happens due to the addition of Record-Route header field values to the responses to INVITE, for example.  With the extra buffer, the response can be about 170 bytes larger than the request, and still not be fragmented on IPv4 (about 30 bytes is consumed by IP/UDP, assuming no IPSec).  1300 is chosen when path MTU is not known, based on the assumption of a 1500 byte Ethernet MTU.
+
+### [1152] prose  (section: 18.1.1 Sending Requests)
+If an element sends a request over TCP because of these message size constraints, and that request would have otherwise been sent over UDP, if the attempt to establish the connection generates either an ICMP Protocol Not Supported, or results in a TCP reset, the element SHOULD retry the request, using UDP.  This is only to provide backwards compatibility with RFC 2543 compliant implementations that do not support TCP.  It is anticipated that this behavior will be deprecated in a future revision of this specification.
+
+### [1153] prose  (section: 18.1.1 Sending Requests)
+A client that sends a request to a multicast address MUST add the "maddr" parameter to its Via header field value containing the destination multicast address, and for IPv4, SHOULD add the "ttl" parameter with a value of 1.  Usage of IPv6 multicast is not defined in this specification, and will be a subject of future standardization when the need arises.
+
+### [1154] prose  (section: 18.1.1 Sending Requests)
+These rules result in a purposeful limitation of multicast in SIP. Its primary function is to provide a "single-hop-discovery-like" service, delivering a request to a group of homogeneous servers, where it is only required to process the response from any one of them.  This functionality is most useful for registrations.  In fact, based on the transaction processing rules in Section 17.1.3, the client transaction will accept the first response, and view any others as retransmissions because they all contain the same Via branch identifier.
+
+### [1155] prose  (section: 18.1.1 Sending Requests)
+Before a request is sent, the client transport MUST insert a value of the "sent-by" field into the Via header field.  This field contains an IP address or host name, and port.  The usage of an FQDN is RECOMMENDED.  This field is used for sending responses under certain conditions, described below.  If the port is absent, the default value depends on the transport.  It is 5060 for UDP, TCP and SCTP, 5061 for TLS.
+
+### [1156] prose  (section: 18.1.1 Sending Requests)
+For reliable transports, the response is normally sent on the connection on which the request was received.  Therefore, the client transport MUST be prepared to receive the response on the same connection used to send the request.  Under error conditions, the server may attempt to open a new connection to send the response.  To handle this case, the transport layer MUST also be prepared to receive an incoming connection on the source IP address from which the request was sent and port number in the "sent-by" field.  It also MUST be prepared to receive incoming connections on any address and port that would be selected by a server based on the procedures described in Section 5 of [4].
+
+### [1157] prose  (section: 18.1.1 Sending Requests)
+For unreliable unicast transports, the client transport MUST be prepared to receive responses on the source IP address from which the request is sent (as responses are sent back to the source address) and the port number in the "sent-by" field.  Furthermore, as with reliable transports, in certain cases the response will be sent elsewhere.  The client MUST be prepared to receive responses on any address and port that would be selected by a server based on the procedures described in Section 5 of [4].
+
+### [1158] prose  (section: 18.1.1 Sending Requests)
+For multicast, the client transport MUST be prepared to receive responses on the same multicast group and port to which the request is sent (that is, it needs to be a member of the multicast group it sent the request to.)
+
+### [1159] prose  (section: 18.1.1 Sending Requests)
+If a request is destined to an IP address, port, and transport to which an existing connection is open, it is RECOMMENDED that this connection be used to send the request, but another connection MAY be opened and used.
+
+### [1160] prose  (section: 18.1.1 Sending Requests)
+If a request is sent using multicast, it is sent to the group address, port, and TTL provided by the transport user.  If a request is sent using unicast unreliable transports, it is sent to the IP address and port provided by the transport user.
+
+### [1161] heading  (section: 18.1.2 Receiving Responses)
+Receiving Responses
+
+### [1162] prose  (section: 18.1.2 Receiving Responses)
+When a response is received, the client transport examines the top Via header field value.  If the value of the "sent-by" parameter in that header field value does not correspond to a value that the client transport is configured to insert into requests, the response MUST be silently discarded.

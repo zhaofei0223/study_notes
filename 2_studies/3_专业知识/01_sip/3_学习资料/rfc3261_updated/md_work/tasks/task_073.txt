@@ -1,0 +1,53 @@
+### [2073] prose  (section: 26.1.1 Registration Hijacking)
+The From header field of a SIP request, however, can be modified arbitrarily by the owner of a UA, and this opens the door to malicious registrations.  An attacker that successfully impersonates a party authorized to change contacts associated with an address-of-record could, for example, de-register all existing contacts for a URI and then register their own device as the appropriate contact address, thereby directing all requests for the affected user to the attacker's device.
+
+### [2074] prose  (section: 26.1.1 Registration Hijacking)
+This threat belongs to a family of threats that rely on the absence of cryptographic assurance of a request's originator.  Any SIP UAS that represents a valuable service (a gateway that interworks SIP requests with traditional telephone calls, for example) might want to control access to its resources by authenticating requests that it receives.  Even end-user UAs, for example SIP phones, have an interest in ascertaining the identities of originators of requests.
+
+### [2075] prose  (section: 26.1.1 Registration Hijacking)
+This threat demonstrates the need for security services that enable SIP entities to authenticate the originators of requests.
+
+### [2076] heading  (section: 26.1.2 Impersonating a Server)
+Impersonating a Server
+
+### [2077] prose  (section: 26.1.2 Impersonating a Server)
+The domain to which a request is destined is generally specified in the Request-URI.  UAs commonly contact a server in this domain directly in order to deliver a request.  However, there is always a possibility that an attacker could impersonate the remote server, and that the UA's request could be intercepted by some other party.
+
+### [2078] prose  (section: 26.1.2 Impersonating a Server)
+For example, consider a case in which a redirect server at one domain, chicago.com, impersonates a redirect server at another domain, biloxi.com.  A user agent sends a request to biloxi.com, but the redirect server at chicago.com answers with a forged response that has appropriate SIP header fields for a response from biloxi.com.  The forged contact addresses in the redirection response could direct the originating UA to inappropriate or insecure resources, or simply prevent requests for biloxi.com from succeeding.
+
+### [2079] prose  (section: 26.1.2 Impersonating a Server)
+This family of threats has a vast membership, many of which are critical.  As a converse to the registration hijacking threat, consider the case in which a registration sent to biloxi.com is intercepted by chicago.com, which replies to the intercepted registration with a forged 301 (Moved Permanently) response.  This response might seem to come from biloxi.com yet designate chicago.com as the appropriate registrar.  All future REGISTER requests from the originating UA would then go to chicago.com.
+
+### [2080] prose  (section: 26.1.2 Impersonating a Server)
+Prevention of this threat requires a means by which UAs can authenticate the servers to whom they send requests.
+
+### [2081] heading  (section: 26.1.3 Tampering with Message Bodies)
+Tampering with Message Bodies
+
+### [2082] prose  (section: 26.1.3 Tampering with Message Bodies)
+As a matter of course, SIP UAs route requests through trusted proxy servers.  Regardless of how that trust is established (authentication of proxies is discussed elsewhere in this section), a UA may trust a proxy server to route a request, but not to inspect or possibly modify the bodies contained in that request.
+
+### [2083] prose  (section: 26.1.3 Tampering with Message Bodies)
+Consider a UA that is using SIP message bodies to communicate session encryption keys for a media session.  Although it trusts the proxy server of the domain it is contacting to deliver signaling properly, it may not want the administrators of that domain to be capable of decrypting any subsequent media session.  Worse yet, if the proxy server were actively malicious, it could modify the session key, either acting as a man-in-the-middle, or perhaps changing the security characteristics requested by the originating UA.
+
+### [2084] prose  (section: 26.1.3 Tampering with Message Bodies)
+This family of threats applies not only to session keys, but to most conceivable forms of content carried end-to-end in SIP.  These might include MIME bodies that should be rendered to the user, SDP, or encapsulated telephony signals, among others.  Attackers might attempt to modify SDP bodies, for example, in order to point RTP media streams to a wiretapping device in order to eavesdrop on subsequent voice communications.
+
+### [2085] prose  (section: 26.1.3 Tampering with Message Bodies)
+Also note that some header fields in SIP are meaningful end-to-end, for example, Subject.  UAs might be protective of these header fields as well as bodies (a malicious intermediary changing the Subject header field might make an important request appear to be spam, for example).  However, since many header fields are legitimately inspected or altered by proxy servers as a request is routed, not all header fields should be secured end-to-end.
+
+### [2086] prose  (section: 26.1.3 Tampering with Message Bodies)
+For these reasons, the UA might want to secure SIP message bodies, and in some limited cases header fields, end-to-end.  The security services required for bodies include confidentiality, integrity, and authentication.  These end-to-end services should be independent of the means used to secure interactions with intermediaries such as proxy servers.
+
+### [2087] heading  (section: 26.1.4 Tearing Down Sessions)
+Tearing Down Sessions
+
+### [2088] prose  (section: 26.1.4 Tearing Down Sessions)
+Once a dialog has been established by initial messaging, subsequent requests can be sent that modify the state of the dialog and/or session.  It is critical that principals in a session can be certain that such requests are not forged by attackers.
+
+### [2089] prose  (section: 26.1.4 Tearing Down Sessions)
+Consider a case in which a third-party attacker captures some initial messages in a dialog shared by two parties in order to learn the parameters of the session (To tag, From tag, and so forth) and then inserts a BYE request into the session.  The attacker could opt to forge the request such that it seemed to come from either participant.  Once the BYE is received by its target, the session will be torn down prematurely.
+
+### [2090] prose  (section: 26.1.4 Tearing Down Sessions)
+Similar mid-session threats include the transmission of forged re-INVITEs that alter the session (possibly to reduce session security or redirect media streams as part of a wiretapping attack).

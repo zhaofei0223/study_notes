@@ -1,0 +1,89 @@
+### [713] prose  (section: 15 Terminating a Session)
+This section describes the procedures for terminating a session established by SIP.  The state of the session and the state of the dialog are very closely related.  When a session is initiated with an INVITE, each 1xx or 2xx response from a distinct UAS creates a dialog, and if that response completes the offer/answer exchange, it also creates a session.  As a result, each session is "associated" with a single dialog - the one which resulted in its creation.  If an initial INVITE generates a non-2xx final response, that terminates all sessions (if any) and all dialogs (if any) that were created through responses to the request.  By virtue of completing the transaction, a non-2xx final response also prevents further sessions from being created as a result of the INVITE.  The BYE request is used to terminate a specific session or attempted session.  In this case, the specific session is the one with the peer UA on the other side of the dialog.  When a BYE is received on a dialog, any session associated with that dialog SHOULD terminate.  A UA MUST NOT send a BYE outside of a dialog.  The caller's UA MAY send a BYE for either confirmed or early dialogs, and the callee's UA MAY send a BYE on confirmed dialogs, but MUST NOT send a BYE on early dialogs.
+
+### [714] prose  (section: 15 Terminating a Session)
+However, the callee's UA MUST NOT send a BYE on a confirmed dialog until it has received an ACK for its 2xx response or until the server transaction times out.  If no SIP extensions have defined other application layer states associated with the dialog, the BYE also terminates the dialog.
+
+### [715] prose  (section: 15 Terminating a Session)
+The impact of a non-2xx final response to INVITE on dialogs and sessions makes the use of CANCEL attractive.  The CANCEL attempts to force a non-2xx response to the INVITE (in particular, a 487). Therefore, if a UAC wishes to give up on its call attempt entirely, it can send a CANCEL.  If the INVITE results in 2xx final response(s) to the INVITE, this means that a UAS accepted the invitation while the CANCEL was in progress.  The UAC MAY continue with the sessions established by any 2xx responses, or MAY terminate them with BYE.
+
+### [716] prose  (section: 15 Terminating a Session)
+The notion of "hanging up" is not well defined within SIP.  It is specific to a particular, albeit common, user interface. Typically, when the user hangs up, it indicates a desire to terminate the attempt to establish a session, and to terminate any sessions already created.  For the caller's UA, this would imply a CANCEL request if the initial INVITE has not generated a final response, and a BYE to all confirmed dialogs after a final response.  For the callee's UA, it would typically imply a BYE; presumably, when the user picked up the phone, a 2xx was generated, and so hanging up would result in a BYE after the ACK is received.  This does not mean a user cannot hang up before receipt of the ACK, it just means that the software in his phone needs to maintain state for a short while in order to clean up properly.  If the particular UI allows for the user to reject a call before its answered, a 403 (Forbidden) is a good way to express that.  As per the rules above, a BYE can't be sent.
+
+### [717] heading  (section: 15.1 Terminating a Session with a BYE Request)
+Terminating a Session with a BYE Request
+
+### [718] heading  (section: 15.1.1 UAC Behavior)
+UAC Behavior
+
+### [719] prose  (section: 15.1.1 UAC Behavior)
+A BYE request is constructed as would any other request within a dialog, as described in Section 12.
+
+### [720] prose  (section: 15.1.1 UAC Behavior)
+Once the BYE is constructed, the UAC core creates a new non-INVITE client transaction, and passes it the BYE request.  The UAC MUST consider the session terminated (and therefore stop sending or listening for media) as soon as the BYE request is passed to the client transaction.  If the response for the BYE is a 481 (Call/Transaction Does Not Exist) or a 408 (Request Timeout) or no response at all is received for the BYE (that is, a timeout is returned by the client transaction), the UAC MUST consider the session and the dialog terminated.
+
+### [721] heading  (section: 15.1.2 UAS Behavior)
+UAS Behavior
+
+### [722] prose  (section: 15.1.2 UAS Behavior)
+A UAS first processes the BYE request according to the general UAS processing described in Section 8.2.  A UAS core receiving a BYE request checks if it matches an existing dialog.  If the BYE does not match an existing dialog, the UAS core SHOULD generate a 481 (Call/Transaction Does Not Exist) response and pass that to the server transaction.
+
+### [723] prose  (section: 15.1.2 UAS Behavior)
+This rule means that a BYE sent without tags by a UAC will be rejected.  This is a change from RFC 2543, which allowed BYE without tags.
+
+### [724] prose  (section: 15.1.2 UAS Behavior)
+A UAS core receiving a BYE request for an existing dialog MUST follow the procedures of Section 12.2.2 to process the request.  Once done, the UAS SHOULD terminate the session (and therefore stop sending and listening for media).  The only case where it can elect not to are multicast sessions, where participation is possible even if the other participant in the dialog has terminated its involvement in the session.  Whether or not it ends its participation on the session, the UAS core MUST generate a 2xx response to the BYE, and MUST pass that to the server transaction for transmission.
+
+### [725] prose  (section: 15.1.2 UAS Behavior)
+The UAS MUST still respond to any pending requests received for that dialog.  It is RECOMMENDED that a 487 (Request Terminated) response be generated to those pending requests.
+
+### [726] heading  (section: 16 Proxy Behavior)
+Proxy Behavior
+
+### [727] heading  (section: 16.1 Overview)
+Overview
+
+### [728] prose  (section: 16.1 Overview)
+SIP proxies are elements that route SIP requests to user agent servers and SIP responses to user agent clients.  A request may traverse several proxies on its way to a UAS.  Each will make routing decisions, modifying the request before forwarding it to the next element.  Responses will route through the same set of proxies traversed by the request in the reverse order.
+
+### [729] prose  (section: 16.1 Overview)
+Being a proxy is a logical role for a SIP element.  When a request arrives, an element that can play the role of a proxy first decides if it needs to respond to the request on its own.  For instance, the request may be malformed or the element may need credentials from the client before acting as a proxy.  The element MAY respond with any appropriate error code.  When responding directly to a request, the element is playing the role of a UAS and MUST behave as described in Section 8.2.
+
+### [730] prose  (section: 16.1 Overview)
+A proxy can operate in either a stateful or stateless mode for each new request.  When stateless, a proxy acts as a simple forwarding element.  It forwards each request downstream to a single element determined by making a targeting and routing decision based on the request.  It simply forwards every response it receives upstream.  A stateless proxy discards information about a message once the message has been forwarded.  A stateful proxy remembers information (specifically, transaction state) about each incoming request and any requests it sends as a result of processing the incoming request.  It uses this information to affect the processing of future messages associated with that request.  A stateful proxy MAY choose to "fork" a request, routing it to multiple destinations.  Any request that is forwarded to more than one location MUST be handled statefully.
+
+### [731] prose  (section: 16.1 Overview)
+In some circumstances, a proxy MAY forward requests using stateful transports (such as TCP) without being transaction-stateful.  For instance, a proxy MAY forward a request from one TCP connection to another transaction statelessly as long as it places enough information in the message to be able to forward the response down the same connection the request arrived on.  Requests forwarded between different types of transports where the proxy's TU must take an active role in ensuring reliable delivery on one of the transports MUST be forwarded transaction statefully.
+
+### [732] prose  (section: 16.1 Overview)
+A stateful proxy MAY transition to stateless operation at any time during the processing of a request, so long as it did not do anything that would otherwise prevent it from being stateless initially (forking, for example, or generation of a 100 response).  When performing such a transition, all state is simply discarded.  The proxy SHOULD NOT initiate a CANCEL request.
+
+### [733] prose  (section: 16.1 Overview)
+Much of the processing involved when acting statelessly or statefully for a request is identical.  The next several subsections are written from the point of view of a stateful proxy.  The last section calls out those places where a stateless proxy behaves differently.
+
+### [734] heading  (section: 16.2 Stateful Proxy)
+Stateful Proxy
+
+### [735] prose  (section: 16.2 Stateful Proxy)
+When stateful, a proxy is purely a SIP transaction processing engine. Its behavior is modeled here in terms of the server and client transactions defined in Section 17.  A stateful proxy has a server transaction associated with one or more client transactions by a higher layer proxy processing component (see figure 3), known as a proxy core.  An incoming request is processed by a server transaction.  Requests from the server transaction are passed to a proxy core.  The proxy core determines where to route the request, choosing one or more next-hop locations.  An outgoing request for each next-hop location is processed by its own associated client transaction.  The proxy core collects the responses from the client transactions and uses them to send responses to the server transaction.
+
+### [736] prose  (section: 16.2 Stateful Proxy)
+A stateful proxy creates a new server transaction for each new request received.  Any retransmissions of the request will then be handled by that server transaction per Section 17.  The proxy core MUST behave as a UAS with respect to sending an immediate provisional on that server transaction (such as 100 Trying) as described in Section 8.2.6.  Thus, a stateful proxy SHOULD NOT generate 100 (Trying) responses to non-INVITE requests.
+
+### [737] prose  (section: 16.2 Stateful Proxy)
+This is a model of proxy behavior, not of software.  An implementation is free to take any approach that replicates the external behavior this model defines.
+
+### [738] prose  (section: 16.2 Stateful Proxy)
+For all new requests, including any with unknown methods, an element intending to proxy the request MUST:
+
+### [739] list  (section: 16.2 Stateful Proxy)
+      1. Validate the request (Section 16.3)
+
+### [740] list  (section: 16.2 Stateful Proxy)
+      2. Preprocess routing information (Section 16.4)
+
+### [741] list  (section: 16.2 Stateful Proxy)
+      3. Determine target(s) for the request (Section 16.5)
+
+### [744] list  (section: 16.2 Stateful Proxy)
+      4. Forward the request to each target (Section 16.6)

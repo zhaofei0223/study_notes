@@ -1,0 +1,161 @@
+@@1728 prose
+响应中 MAY 存在一个含有媒体能力描述的消息体，其格式依据 INVITE 中的 Accept 头字段（如果不存在则为 application/sdp），与对 OPTIONS 请求的 200（OK）响应中的消息体相同。
+
+@@1729 heading
+491 Request Pending
+
+@@1730 prose
+该请求被一个在同一对话内已有待处理请求的 UAS 收到。第 14.2 节描述了此类“对撞（glare）”情形如何解决。
+
+@@1731 heading
+493 Undecipherable
+
+@@1732 prose
+该请求被一个 UAS 收到，其中含有加密的 MIME 消息体，而接收方不持有或不愿提供适当的解密密钥。该响应 MAY 含有一个单独的消息体，其中含有应当用于加密发往本 UA 的 MIME 消息体的适当公钥。关于该响应码用法的细节见第 23.2 节。
+
+@@1733 heading
+服务器失败 5xx
+
+@@1734 prose
+5xx 响应是服务器自身出错时给出的失败响应。
+
+@@1735 heading
+500 Server Internal Error
+
+@@1736 prose
+服务器遇到了意外情况，导致它无法完成该请求。客户端 MAY 显示该具体错误情况，并 MAY 在若干秒后重试该请求。
+
+@@1737 prose
+如果该情况是暂时的，服务器 MAY 使用 Retry-After 头字段表明客户端何时可以重试该请求。
+
+@@1738 heading
+501 Not Implemented
+
+@@1739 prose
+服务器不支持完成该请求所需的功能。当 UAS 不识别该请求方法且无法为任何用户支持它时，这是适当的响应。（代理转发所有请求，而不论方法为何。）
+
+@@1740 prose
+请注意，当服务器识别该请求方法、但不允许或不支持该方法时，发送 405（Method Not Allowed）。
+
+@@1741 heading
+502 Bad Gateway
+
+@@1742 prose
+服务器作为网关或代理运行时，在试图完成请求的过程中，从其所访问的下游服务器收到了无效响应。
+
+@@1743 heading
+503 Service Unavailable
+
+@@1744 prose
+由于服务器暂时的过载或维护，它暂时无法处理该请求。服务器 MAY 在 Retry-After 头字段中表明客户端应何时重试该请求。如果未给出 Retry-After，则客户端 MUST 表现得如同收到了 500（Server Internal Error）响应一样。
+
+@@1745 prose
+收到 503（Service Unavailable）的客户端（代理或 UAC）SHOULD 尝试把请求转发给另一台服务器。如果存在 Retry-After 头字段，则在其中指定的时间内 SHOULD NOT 向该服务器转发任何其他请求。
+
+@@1746 prose
+服务器 MAY 拒绝该连接或丢弃该请求，而不是以 503（Service Unavailable）响应。
+
+@@1747 heading
+504 Server Time-out
+
+@@1748 prose
+服务器在试图处理该请求的过程中，未从其访问的外部服务器收到及时的响应。如果在上游服务器的 Expires 头字段所指定的时间内没有响应，则应改用 408（Request Timeout）。
+
+@@1749 heading
+505 Version Not Supported
+
+@@1750 prose
+服务器不支持或拒绝支持该请求中所用的 SIP 协议版本。服务器以此表明：除使用此错误消息之外，它无法或不愿使用与客户端相同的主版本来完成该请求。
+
+@@1751 heading
+513 Message Too Large
+
+@@1752 prose
+服务器无法处理该请求，因为消息长度超出了其能力。
+
+@@1753 heading
+全局失败 6xx
+
+@@1754 prose
+6xx 响应表明服务器拥有关于某个特定用户的确定信息，而不仅仅是 Request-URI 中所指示的那个特定实例。
+
+@@1755 heading
+600 Busy Everywhere
+
+@@1756 prose
+被叫方端系统已被成功联系到，但被叫方忙，且此时不希望接听该呼叫。该响应 MAY 在 Retry-After 头字段中表明一个更好的呼叫时间。如果被叫方不希望透露拒绝该呼叫的原因，则被叫方改用状态码 603（Decline）。仅当客户端知道没有其他端点（例如语音邮件系统）会应答该请求时，才返回该状态响应。否则，应返回 486（Busy Here）。
+
+@@1757 heading
+603 Decline
+
+@@1758 prose
+被叫方的机器已被成功联系到，但用户明确表示不愿或无法参与。该响应 MAY 在 Retry-After 头字段中表明一个更好的呼叫时间。仅当客户端知道没有其他端点会应答该请求时，才返回该状态响应。
+
+@@1759 heading
+604 Does Not Exist Anywhere
+
+@@1760 prose
+服务器有权威信息表明 Request-URI 中所指示的用户在任何地方都不存在。
+
+@@1761 heading
+606 Not Acceptable
+
+@@1762 prose
+用户代理已被成功联系到，但会话描述的某些方面（例如所请求的媒体、带宽或寻址方式）不可接受。
+
+@@1763 prose
+606（Not Acceptable）响应意味着用户希望通信，但无法充分支持所描述的会话。606（Not Acceptable）响应 MAY 在 Warning 头字段中含有一组原因，描述为何不能支持所描述的会话。警告原因码在第 20.43 节中列出。
+
+@@1764 prose
+响应中 MAY 存在一个含有媒体能力描述的消息体，其格式依据 INVITE 中的 Accept 头字段（如果不存在则为 application/sdp），与对 OPTIONS 请求的 200（OK）响应中的消息体相同。
+
+@@1765 prose
+希望协商不会频繁需要进行；而当某个新用户被邀请加入一个已经存在的会议时，协商可能无法进行。是否根据 606（Not Acceptable）响应采取行动，由邀请发起方决定。
+
+@@1766 prose
+仅当客户端知道没有其他端点会应答该请求时，才返回该状态响应。
+
+@@1770 heading
+HTTP 认证的使用
+
+@@1771 prose
+SIP 提供一种无状态的、基于挑战的认证机制，它基于 HTTP 中的认证。每当代理服务器或 UA 收到一个请求时（第 22.1 节给出的例外除外），它 MAY 对请求的发起方发起挑战，以要求其证明身份。一旦发起方被识别，请求的接收方 SHOULD 确定该用户是否有权发出该请求。本文档中不推荐也不讨论任何授权系统。
+
+@@1772 prose
+本节所述的 "Digest" 认证机制仅提供消息认证和重放保护，不提供消息完整性或机密性。需要采取超出 Digest 所提供的保护措施，以防止主动攻击者修改 SIP 请求和响应。
+
+@@1773 prose
+请注意，由于其安全性薄弱，"Basic" 认证的使用已被废弃。服务器 MUST NOT 接受使用 "Basic" 授权方案的凭据，并且服务器也 MUST NOT 以 "Basic" 发起挑战。这是与 RFC 2543 相比的一处变化。
+
+@@1774 heading
+框架
+
+@@1775 prose
+SIP 认证的框架与 HTTP（RFC 2617 [17]）的框架非常相似。特别是 auth-scheme、auth-param、challenge、realm、realm-value 和 credentials 的 BNF 完全相同（尽管不允许把 "Basic" 用作方案）。在 SIP 中，UAS 使用 401（Unauthorized）响应来对 UAC 的身份发起挑战。此外，注册服务器和重定向服务器 MAY 使用 401（Unauthorized）响应进行认证，但代理 MUST NOT 这样做，而是 MAY 使用 407（Proxy Authentication Required）响应。在各种消息中包含 Proxy-Authenticate、Proxy-Authorization、WWW-Authenticate 和 Authorization 的要求与 RFC 2617 [17] 中所述相同。
+
+@@1776 prose
+由于 SIP 没有规范根 URL 的概念，保护空间（protection space）的概念在 SIP 中的解释不同。仅由 realm 字符串定义保护域（protection domain）。这是与 RFC 2543 相比的变化，后者中 Request-URI 与 realm 一起定义保护域。
+
+@@1777 prose
+这种先前的保护域定义造成了一些混淆，因为 UAC 所发送的 Request-URI 与发起挑战的服务器所收到的 Request-URI 可能不同，而且事实上 UAC 可能并不知道 Request-URI 的最终形式。此外，先前的定义依赖于 Request-URI 中存在 SIP URI，并且似乎排除了替代的 URI 方案（例如 tel URL）。
+
+@@1778 prose
+对所收到请求进行认证的用户代理或代理服务器的运营者，MUST 遵循以下关于为其服务器创建 realm 字符串的指南：
+
+@@1779 list
+- realm 字符串 MUST 全局唯一。推荐（RECOMMENDED）realm 字符串含有主机名或域名，遵循 RFC 2617 [17] 第 3.2.1 节中的建议。
+
+@@1780 list
+- realm 字符串 SHOULD 提供一个可读的标识符，能够呈现给用户。
+
+@@1781 prose
+例如：
+
+@@1783 prose
+一般而言，SIP 认证对某个特定 realm（保护域）是有意义的。因此，对于 Digest 认证，每个这样的保护域都有其自己的一组用户名和口令。如果服务器对某个特定请求不要求认证，它 MAY 接受默认用户名 "anonymous"，其没有口令（口令为 ""）。同样，代表许多用户的 UAC（例如 PSTN 网关）MAY 为其 realm 拥有自己设备特定的用户名和口令，而不是针对特定用户的账户。
+
+@@1784 prose
+尽管服务器可以正当地对大多数 SIP 请求发起挑战，本文档定义了两个在认证方面需要特殊处理的请求：ACK 和 CANCEL。
+
+@@1785 prose
+在使用通过响应携带用于计算 nonce 的值（如 Digest）的认证方案时，对于任何不带响应的请求（包括 ACK）会出现一些问题。因此，INVITE 中任何被服务器接受的凭据，该服务器 MUST 对 ACK 也予以接受。生成 ACK 消息的 UAC 将复制与该 ACK 对应的 INVITE 中出现的所有 Authorization 和 Proxy-Authorization 头字段值。服务器 MUST NOT 试图对 ACK 发起挑战。

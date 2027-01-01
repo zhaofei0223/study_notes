@@ -1,0 +1,110 @@
+### [1732] prose  (section: 21.4.28 493 Undecipherable)
+The request was received by a UAS that contained an encrypted MIME body for which the recipient does not possess or will not provide an appropriate decryption key.  This response MAY have a single body containing an appropriate public key that should be used to encrypt MIME bodies sent to this UA.  Details of the usage of this response code can be found in Section 23.2.
+
+### [1733] heading  (section: 21.5 Server Failure 5xx)
+Server Failure 5xx
+
+### [1734] prose  (section: 21.5 Server Failure 5xx)
+5xx responses are failure responses given when a server itself has erred.
+
+### [1735] heading  (section: 21.5.1 500 Server Internal Error)
+500 Server Internal Error
+
+### [1736] prose  (section: 21.5.1 500 Server Internal Error)
+The server encountered an unexpected condition that prevented it from fulfilling the request.  The client MAY display the specific error condition and MAY retry the request after several seconds.
+
+### [1737] prose  (section: 21.5.1 500 Server Internal Error)
+If the condition is temporary, the server MAY indicate when the client may retry the request using the Retry-After header field.
+
+### [1738] heading  (section: 21.5.2 501 Not Implemented)
+501 Not Implemented
+
+### [1739] prose  (section: 21.5.2 501 Not Implemented)
+The server does not support the functionality required to fulfill the request.  This is the appropriate response when a UAS does not recognize the request method and is not capable of supporting it for any user.  (Proxies forward all requests regardless of method.)
+
+### [1740] prose  (section: 21.5.2 501 Not Implemented)
+Note that a 405 (Method Not Allowed) is sent when the server recognizes the request method, but that method is not allowed or supported.
+
+### [1741] heading  (section: 21.5.3 502 Bad Gateway)
+502 Bad Gateway
+
+### [1742] prose  (section: 21.5.3 502 Bad Gateway)
+The server, while acting as a gateway or proxy, received an invalid response from the downstream server it accessed in attempting to fulfill the request.
+
+### [1743] heading  (section: 21.5.4 503 Service Unavailable)
+503 Service Unavailable
+
+### [1744] prose  (section: 21.5.4 503 Service Unavailable)
+The server is temporarily unable to process the request due to a temporary overloading or maintenance of the server.  The server MAY indicate when the client should retry the request in a Retry-After header field.  If no Retry-After is given, the client MUST act as if it had received a 500 (Server Internal Error) response.
+
+### [1745] prose  (section: 21.5.4 503 Service Unavailable)
+A client (proxy or UAC) receiving a 503 (Service Unavailable) SHOULD attempt to forward the request to an alternate server.  It SHOULD NOT forward any other requests to that server for the duration specified in the Retry-After header field, if present.
+
+### [1746] prose  (section: 21.5.4 503 Service Unavailable)
+Servers MAY refuse the connection or drop the request instead of responding with 503 (Service Unavailable).
+
+### [1747] heading  (section: 21.5.5 504 Server Time-out)
+504 Server Time-out
+
+### [1748] prose  (section: 21.5.5 504 Server Time-out)
+The server did not receive a timely response from an external server it accessed in attempting to process the request.  408 (Request Timeout) should be used instead if there was no response within the period specified in the Expires header field from the upstream server.
+
+### [1749] heading  (section: 21.5.6 505 Version Not Supported)
+505 Version Not Supported
+
+### [1750] prose  (section: 21.5.6 505 Version Not Supported)
+The server does not support, or refuses to support, the SIP protocol version that was used in the request.  The server is indicating that it is unable or unwilling to complete the request using the same major version as the client, other than with this error message.
+
+### [1751] heading  (section: 21.5.7 513 Message Too Large)
+513 Message Too Large
+
+### [1752] prose  (section: 21.5.7 513 Message Too Large)
+The server was unable to process the request since the message length exceeded its capabilities.
+
+### [1753] heading  (section: 21.6 Global Failures 6xx)
+Global Failures 6xx
+
+### [1754] prose  (section: 21.6 Global Failures 6xx)
+6xx responses indicate that a server has definitive information about a particular user, not just the particular instance indicated in the Request-URI.
+
+### [1755] heading  (section: 21.6.1 600 Busy Everywhere)
+600 Busy Everywhere
+
+### [1756] prose  (section: 21.6.1 600 Busy Everywhere)
+The callee's end system was contacted successfully but the callee is busy and does not wish to take the call at this time.  The response MAY indicate a better time to call in the Retry-After header field. If the callee does not wish to reveal the reason for declining the call, the callee uses status code 603 (Decline) instead.  This status response is returned only if the client knows that no other end point (such as a voice mail system) will answer the request.  Otherwise, 486 (Busy Here) should be returned.
+
+### [1757] heading  (section: 21.6.2 603 Decline)
+603 Decline
+
+### [1758] prose  (section: 21.6.2 603 Decline)
+The callee's machine was successfully contacted but the user explicitly does not wish to or cannot participate.  The response MAY indicate a better time to call in the Retry-After header field.  This status response is returned only if the client knows that no other end point will answer the request.
+
+### [1759] heading  (section: 21.6.3 604 Does Not Exist Anywhere)
+604 Does Not Exist Anywhere
+
+### [1760] prose  (section: 21.6.3 604 Does Not Exist Anywhere)
+The server has authoritative information that the user indicated in the Request-URI does not exist anywhere.
+
+### [1761] heading  (section: 21.6.4 606 Not Acceptable)
+606 Not Acceptable
+
+### [1762] prose  (section: 21.6.4 606 Not Acceptable)
+The user's agent was contacted successfully but some aspects of the session description such as the requested media, bandwidth, or addressing style were not acceptable.
+
+### [1763] prose  (section: 21.6.4 606 Not Acceptable)
+A 606 (Not Acceptable) response means that the user wishes to communicate, but cannot adequately support the session described. The 606 (Not Acceptable) response MAY contain a list of reasons in a Warning header field describing why the session described cannot be supported.  Warning reason codes are listed in Section 20.43.
+
+### [1764] prose  (section: 21.6.4 606 Not Acceptable)
+A message body containing a description of media capabilities MAY be present in the response, which is formatted according to the Accept header field in the INVITE (or application/sdp if not present), the same as a message body in a 200 (OK) response to an OPTIONS request.
+
+### [1765] prose  (section: 21.6.4 606 Not Acceptable)
+It is hoped that negotiation will not frequently be needed, and when a new user is being invited to join an already existing conference, negotiation may not be possible.  It is up to the invitation initiator to decide whether or not to act on a 606 (Not Acceptable) response.
+
+### [1766] prose  (section: 21.6.4 606 Not Acceptable)
+This status response is returned only if the client knows that no other end point will answer the request.
+
+### [1770] heading  (section: 22 Usage of HTTP Authentication)
+Usage of HTTP Authentication
+
+### [1771] prose  (section: 22 Usage of HTTP Authentication)
+SIP provides a stateless, challenge-based mechanism for authentication that is based on authentication in HTTP.  Any time that a proxy server or UA receives a request (with the exceptions given in Section 22.1), it MAY challenge the initiator of the request to provide assurance of its identity.  Once the originator has been identified, the recipient of the request SHOULD ascertain whether or not this user is authorized to make the request in question.  No authorization systems are recommended or discussed in this document.

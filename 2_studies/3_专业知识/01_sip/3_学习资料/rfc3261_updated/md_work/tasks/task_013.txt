@@ -1,0 +1,151 @@
+### [489] prose  (section: 10.3 Processing REGISTER Requests)
+A registrar has to know (for example, through configuration) the set of domain(s) for which it maintains bindings.  REGISTER requests MUST be processed by a registrar in the order that they are received. REGISTER requests MUST also be processed atomically, meaning that a particular REGISTER request is either processed completely or not at all.  Each REGISTER message MUST be processed independently of any other registration or binding changes.
+
+### [490] prose  (section: 10.3 Processing REGISTER Requests)
+When receiving a REGISTER request, a registrar follows these steps:
+
+### [491] list  (section: 10.3 Processing REGISTER Requests)
+      1. The registrar inspects the Request-URI to determine whether it
+         has access to bindings for the domain identified in the
+         Request-URI.  If not, and if the server also acts as a proxy
+         server, the server SHOULD forward the request to the addressed
+         domain, following the general behavior for proxying messages
+         described in Section 16.
+
+### [492] list  (section: 10.3 Processing REGISTER Requests)
+      2. To guarantee that the registrar supports any necessary
+         extensions, the registrar MUST process the Require header field
+         values as described for UASs in Section 8.2.2.
+
+### [493] list  (section: 10.3 Processing REGISTER Requests)
+      3. A registrar SHOULD authenticate the UAC.  Mechanisms for the
+         authentication of SIP user agents are described in Section 22.
+         Registration behavior in no way overrides the generic
+         authentication framework for SIP.  If no authentication
+         mechanism is available, the registrar MAY take the From address
+         as the asserted identity of the originator of the request.
+
+### [494] list  (section: 10.3 Processing REGISTER Requests)
+      4. The registrar SHOULD determine if the authenticated user is
+         authorized to modify registrations for this address-of-record.
+         For example, a registrar might consult an authorization
+         database that maps user names to a list of addresses-of-record
+         for which that user has authorization to modify bindings.  If
+         the authenticated user is not authorized to modify bindings,
+         the registrar MUST return a 403 (Forbidden) and skip the
+         remaining steps.
+
+### [495] prose  (section: 10.3 Processing REGISTER Requests)
+In architectures that support third-party registration, one entity may be responsible for updating the registrations associated with multiple addresses-of-record.
+
+### [496] list  (section: 10.3 Processing REGISTER Requests)
+      5. The registrar extracts the address-of-record from the To header
+         field of the request.  If the address-of-record is not valid
+         for the domain in the Request-URI, the registrar MUST send a
+         404 (Not Found) response and skip the remaining steps.  The URI
+         MUST then be converted to a canonical form.  To do that, all
+         URI parameters MUST be removed (including the user-param), and
+         any escaped characters MUST be converted to their unescaped
+         form.  The result serves as an index into the list of bindings.
+
+### [497] list  (section: 10.3 Processing REGISTER Requests)
+      6. The registrar checks whether the request contains the Contact
+         header field.  If not, it skips to the last step.  If the
+         Contact header field is present, the registrar checks if there
+         is one Contact field value that contains the special value "*"
+         and an Expires field.  If the request has additional Contact
+         fields or an expiration time other than zero, the request is
+         invalid, and the server MUST return a 400 (Invalid Request) and
+         skip the remaining steps.  If not, the registrar checks whether
+         the Call-ID agrees with the value stored for each binding.  If
+         not, it MUST remove the binding.  If it does agree, it MUST
+         remove the binding only if the CSeq in the request is higher
+         than the value stored for that binding.  Otherwise, the update
+         MUST be aborted and the request fails.
+
+### [498] list  (section: 10.3 Processing REGISTER Requests)
+      7. The registrar now processes each contact address in the Contact
+         header field in turn.  For each address, it determines the
+         expiration interval as follows:
+
+### [502] prose  (section: 10.3 Processing REGISTER Requests)
+The registrar MAY choose an expiration less than the requested expiration interval.  If and only if the requested expiration interval is greater than zero AND smaller than one hour AND less than a registrar-configured minimum, the registrar MAY reject the registration with a response of 423 (Interval Too Brief).  This response MUST contain a Min-Expires header field that states the minimum expiration interval the registrar is willing to honor.  It then skips the remaining steps.
+
+### [503] prose  (section: 10.3 Processing REGISTER Requests)
+Allowing the registrar to set the registration interval protects it against excessively frequent registration refreshes while limiting the state that it needs to maintain and decreasing the likelihood of registrations going stale.  The expiration interval of a registration is frequently used in the creation of services.  An example is a follow-me service, where the user may only be available at a terminal for a brief period.  Therefore, registrars should accept brief registrations; a request should only be rejected if the interval is so short that the refreshes would degrade registrar performance.
+
+### [504] prose  (section: 10.3 Processing REGISTER Requests)
+For each address, the registrar then searches the list of current bindings using the URI comparison rules.  If the binding does not exist, it is tentatively added.  If the binding does exist, the registrar checks the Call-ID value.  If the Call-ID value in the existing binding differs from the Call-ID value in the request, the binding MUST be removed if the expiration time is zero and updated otherwise.  If they are the same, the registrar compares the CSeq value.  If the value is higher than that of the existing binding, it MUST update or remove the binding as above.  If not, the update MUST be aborted and the request fails.
+
+### [505] prose  (section: 10.3 Processing REGISTER Requests)
+This algorithm ensures that out-of-order requests from the same UA are ignored.
+
+### [506] prose  (section: 10.3 Processing REGISTER Requests)
+Each binding record records the Call-ID and CSeq values from the request.
+
+### [507] prose  (section: 10.3 Processing REGISTER Requests)
+The binding updates MUST be committed (that is, made visible to the proxy or redirect server) if and only if all binding updates and additions succeed.  If any one of them fails (for example, because the back-end database commit failed), the request MUST fail with a 500 (Server Error) response and all tentative binding updates MUST be removed.
+
+### [508] list  (section: 10.3 Processing REGISTER Requests)
+      8. The registrar returns a 200 (OK) response.  The response MUST
+         contain Contact header field values enumerating all current
+         bindings.  Each Contact value MUST feature an "expires"
+         parameter indicating its expiration interval chosen by the
+         registrar.  The response SHOULD include a Date header field.
+
+### [509] heading  (section: 11 Querying for Capabilities)
+Querying for Capabilities
+
+### [510] prose  (section: 11 Querying for Capabilities)
+The SIP method OPTIONS allows a UA to query another UA or a proxy server as to its capabilities.  This allows a client to discover information about the supported methods, content types, extensions, codecs, etc. without "ringing" the other party.  For example, before a client inserts a Require header field into an INVITE listing an option that it is not certain the destination UAS supports, the client can query the destination UAS with an OPTIONS to see if this option is returned in a Supported header field.  All UAs MUST support the OPTIONS method.
+
+### [511] prose  (section: 11 Querying for Capabilities)
+The target of the OPTIONS request is identified by the Request-URI, which could identify another UA or a SIP server.  If the OPTIONS is addressed to a proxy server, the Request-URI is set without a user part, similar to the way a Request-URI is set for a REGISTER request.
+
+### [512] prose  (section: 11 Querying for Capabilities)
+Alternatively, a server receiving an OPTIONS request with a Max-Forwards header field value of 0 MAY respond to the request regardless of the Request-URI.
+
+### [513] prose  (section: 11 Querying for Capabilities)
+This behavior is common with HTTP/1.1.  This behavior can be used as a "traceroute" functionality to check the capabilities of individual hop servers by sending a series of OPTIONS requests with incremented Max-Forwards values.
+
+### [514] prose  (section: 11 Querying for Capabilities)
+As is the case for general UA behavior, the transaction layer can return a timeout error if the OPTIONS yields no response.  This may indicate that the target is unreachable and hence unavailable.
+
+### [515] prose  (section: 11 Querying for Capabilities)
+An OPTIONS request MAY be sent as part of an established dialog to query the peer on capabilities that may be utilized later in the dialog.
+
+### [516] heading  (section: 11.1 Construction of OPTIONS Request)
+Construction of OPTIONS Request
+
+### [517] prose  (section: 11.1 Construction of OPTIONS Request)
+An OPTIONS request is constructed using the standard rules for a SIP request as discussed in Section 8.1.1.
+
+### [518] prose  (section: 11.1 Construction of OPTIONS Request)
+A Contact header field MAY be present in an OPTIONS.
+
+### [519] prose  (section: 11.1 Construction of OPTIONS Request)
+An Accept header field SHOULD be included to indicate the type of message body the UAC wishes to receive in the response.  Typically, this is set to a format that is used to describe the media capabilities of a UA, such as SDP (application/sdp).
+
+### [520] prose  (section: 11.1 Construction of OPTIONS Request)
+The response to an OPTIONS request is assumed to be scoped to the Request-URI in the original request.  However, only when an OPTIONS is sent as part of an established dialog is it guaranteed that future requests will be received by the server that generated the OPTIONS response.
+
+### [521] prose  (section: 11.1 Construction of OPTIONS Request)
+Example OPTIONS request:
+
+### [523] heading  (section: 11.2 Processing of OPTIONS Request)
+Processing of OPTIONS Request
+
+### [524] prose  (section: 11.2 Processing of OPTIONS Request)
+The response to an OPTIONS is constructed using the standard rules for a SIP response as discussed in Section 8.2.6.  The response code chosen MUST be the same that would have been chosen had the request been an INVITE.  That is, a 200 (OK) would be returned if the UAS is ready to accept a call, a 486 (Busy Here) would be returned if the UAS is busy, etc.  This allows an OPTIONS request to be used to determine the basic state of a UAS, which can be an indication of whether the UAS will accept an INVITE request.
+
+### [525] prose  (section: 11.2 Processing of OPTIONS Request)
+An OPTIONS request received within a dialog generates a 200 (OK) response that is identical to one constructed outside a dialog and does not have any impact on the dialog.
+
+### [526] prose  (section: 11.2 Processing of OPTIONS Request)
+This use of OPTIONS has limitations due to the differences in proxy handling of OPTIONS and INVITE requests.  While a forked INVITE can result in multiple 200 (OK) responses being returned, a forked OPTIONS will only result in a single 200 (OK) response, since it is treated by proxies using the non-INVITE handling.  See Section 16.7 for the normative details.
+
+### [527] prose  (section: 11.2 Processing of OPTIONS Request)
+If the response to an OPTIONS is generated by a proxy server, the proxy returns a 200 (OK), listing the capabilities of the server. The response does not contain a message body.
+
+### [528] prose  (section: 11.2 Processing of OPTIONS Request)
+Allow, Accept, Accept-Encoding, Accept-Language, and Supported header fields SHOULD be present in a 200 (OK) response to an OPTIONS request.  If the response is generated by a proxy, the Allow header field SHOULD be omitted as it is ambiguous since a proxy is method agnostic.  Contact header fields MAY be present in a 200 (OK) response and have the same semantics as in a 3xx response.  That is, they may list a set of alternative names and methods of reaching the user.  A Warning header field MAY be present.

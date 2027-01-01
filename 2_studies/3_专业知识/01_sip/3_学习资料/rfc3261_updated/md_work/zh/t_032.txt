@@ -1,0 +1,245 @@
+@@1299 prose
+一般而说，按这种方式转换为 SIP 或 SIPS URI 的等价 "tel" URL，可能不会产生等价的 SIP 或 SIPS URI。SIP 和 SIPS URI 的 userinfo 作为区分大小写的字符串进行比较。tel URL 中不区分大小写部分的差异，以及 tel URL 参数的重排，不影响 tel URL 的等价性，但会影响由它们所构成的 SIP URI 的等价性。
+
+@@1300 prose
+例如，
+
+@@1301 prose
+tel:+358-555-1234567;postd=pp22 tel:+358-555-1234567;POSTD=PP22
+
+@@1302 prose
+是等价的，而
+
+@@1303 prose
+sip:+358-555-1234567;postd=pp22@foo.com;user=phone sip:+358-555-1234567;POSTD=PP22@foo.com;user=phone
+
+@@1304 prose
+不等价。
+
+@@1305 prose
+同样，
+
+@@1306 prose
+tel:+358-555-1234567;postd=pp22;isub=1411 tel:+358-555-1234567;isub=1411;postd=pp22
+
+@@1307 prose
+是等价的，而
+
+@@1308 prose
+sip:+358-555-1234567;postd=pp22;isub=1411@foo.com;user=phone sip:+358-555-1234567;isub=1411;postd=pp22@foo.com;user=phone
+
+@@1309 prose
+不等价。
+
+@@1310 prose
+为缓解这一问题，构造要放入 SIP 或 SIPS URI 的 userinfo 部分的 telephone-subscriber 字段的网元 SHOULD 把 telephone-subscriber 中任何不区分大小写的部分折叠为小写，并按参数名的字典序排列 telephone-subscriber 参数，但 isdn-subaddress 和 post-dial 例外，它们排在最前且按该顺序排列。（tel URL 的所有组件除未来扩展参数外都被定义为不区分大小写地比较。）
+
+@@1311 prose
+按照这一建议，以下两者
+
+@@1312 prose
+tel:+358-555-1234567;postd=pp22 tel:+358-555-1234567;POSTD=PP22
+
+@@1313 prose
+都变为
+
+@@1315 prose
+而以下两者
+
+@@1317 prose
+都变为
+
+@@1319 heading
+选项标签（Option Tags）
+
+@@1320 prose
+选项标签是用于在 SIP 中指定新选项（扩展）的唯一标识符。这些标签用于 Require（第 20.32 节）、Proxy-Require（第 20.29 节）、Supported（第 20.37 节）和 Unsupported（第 20.40 节）头字段中。请注意，这些选项在这些头字段中以 option-tag = token 形式的参数出现（token 的定义见第 25 节）。
+
+@@1321 prose
+选项标签在标准跟踪 RFC 中定义。这是与以往做法的变化，其设立是为了确保持续的多厂商互操作性（见第 20.32 节和第 20.37 节中的讨论）。使用一个 IANA 的选项标签注册表以确保便于参考。
+
+@@1322 heading
+标签（Tags）
+
+@@1323 prose
+"tag" 参数用于 SIP 消息的 To 和 From 头字段。它充当标识对话的一种通用机制——对话是 Call-ID 与两个 tag（对话的每个参与者各提供一个）的组合。当 UA 发送对话之外的请求时，它只含有一个 From tag，提供对话 ID 的“一半”。对话由（一个或多个）响应补全，每个响应在 To 头字段中贡献另一半。SIP 请求的分叉意味着由单个请求可以建立多个对话。这也解释了两侧对话标识符的必要性：如果没有接收方的贡献，发起方无法消除由单个请求所建立的多个对话之间的歧义。
+
+@@1324 prose
+当 UA 生成一个 tag 以插入请求或响应中时，它 MUST 是全局唯一的，并且是具有至少 32 位随机性的密码学随机值。这一选择要求的一个性质是：UA 插入到 INVITE 的 From 头中的 tag，与它插入到对同一 INVITE 的响应的 To 头中的 tag 不同。这是 UA 邀请自己加入会话所需要的，而这在 PSTN 网关中呼叫的“发夹（hairpinning）”情形中很常见。同样，针对不同呼叫的两个 INVITE 将具有不同的 From tag，针对不同呼叫的两个响应将具有不同的 To tag。
+
+@@1325 prose
+除了对全局唯一性的要求外，生成 tag 的算法与实现相关。tag 在容错系统中很有用——在该类系统中，对话要在发生故障后由另一台服务器恢复。UAS 可以用这样的方式选择 tag：使备份服务器能够把某个请求识别为发生故障的服务器上某个对话的一部分，从而判定它应当尝试恢复该对话以及与之关联的任何其他状态。
+
+@@1326 heading
+头字段
+
+@@1327 prose
+头字段的一般语法在第 7.3 节中涵盖。本节列出完整的头字段集合，并附有关于语法、含义和用法的说明。在本节全文中，我们用 [HX.Y] 来指代当前 HTTP/1.1 规范 RFC 2616 [8] 的第 X.Y 节。每个头字段都给出了示例。
+
+@@1328 prose
+关于头字段与方法及代理处理之间关系的信息概括于表 2 和表 3。
+
+@@1329 prose
+"where" 列描述该头字段可以在哪些请求和响应类型中使用。该列中的取值如下：
+
+@@1330 prose
+R：头字段只能出现在请求中；
+
+@@1331 prose
+r：头字段只能出现在响应中；
+
+@@1332 prose
+2xx、4xx 等：一个数值或范围，指示该头字段可用于哪些响应码；
+
+@@1333 prose
+c：头字段从请求复制到响应中。
+
+@@1334 prose
+"where" 列中的空条目表明该头字段可以出现在所有请求和响应中。
+
+@@1335 prose
+"proxy" 列描述代理可以对头字段执行的操作：
+
+@@1336 prose
+a：如果该头字段不存在，代理可以添加或连接该头字段。
+
+@@1337 prose
+m：代理可以修改现有的头字段值。
+
+@@1338 prose
+d：代理可以删除某个头字段值。
+
+@@1339 prose
+r：代理必须能够读取该头字段，因此该头字段不能被加密。
+
+@@1340 prose
+接下来的六列涉及头字段在某种方法中的存在性：
+
+@@1341 prose
+c：有条件的；对头字段的要求取决于消息的上下文。
+
+@@1342 prose
+m：该头字段是必选的。
+
+@@1343 prose
+m*：该头字段 SHOULD 被发送，但客户端/服务器需要准备好接收不含该头字段的消息。
+
+@@1344 prose
+o：该头字段是可选的。
+
+@@1345 prose
+t：该头字段 SHOULD 被发送，但客户端/服务器需要准备好接收不含该头字段的消息。
+
+@@1347 prose
+*：如果消息体非空，则该头字段是必需的。详见第 20.14 节、第 20.15 节和第 7.4 节。
+
+@@1348 prose
+-：该头字段不适用。
+
+@@1349 prose
+“可选”意味着网元 MAY 在请求或响应中包含该头字段，且 UA MAY 忽略请求或响应中的该头字段（此规则的例外是第 20.32 节讨论的 Require 头字段）。“必选”头字段 MUST 出现在请求中，并且 MUST 被接收该请求的 UAS 理解。必选的响应头字段 MUST 出现在响应中，且该头字段 MUST 被处理该响应的 UAC 理解。“不适用”意味着该头字段 MUST NOT 出现在请求中。如果误放入请求中，则 MUST 被接收该请求的 UAS 忽略。同样，对响应标记为“不适用”的头字段意味着 UAS MUST NOT 把该头字段放入响应中，且 UAC MUST 忽略该响应中的该头字段。
+
+@@1350 prose
+UA SHOULD 忽略不理解的扩展头参数。
+
+@@1351 prose
+还为一些常见头字段名定义了紧凑形式，以便在整体消息大小成为问题时使用。
+
+@@1352 prose
+Contact、From 和 To 头字段含有一个 URI。如果该 URI 含有逗号、问号或分号，则该 URI MUST 被括在尖括号（< 和 >）内。任何 URI 参数都包含在这些括号之内。如果该 URI 未被括在尖括号内，则任何以分号分隔的参数是头参数，而不是 URI 参数。
+
+@@1354 heading
+Accept
+
+@@1355 prose
+Accept 头字段遵循 [H14.1] 中定义的语法。其语义也相同，但有一点例外：如果不存在 Accept 头字段，则服务器 SHOULD 假定默认值为 application/sdp。
+
+@@1356 prose
+空的 Accept 头字段意味着没有任何格式是可接受的。
+
+@@1357 prose
+示例：
+
+@@1361 prose
+表 3：头字段小结，P--Z；(1)：被复制，可能附加 tag
+
+@@1362 prose
+Accept: application/sdp;level=1, application/x-private, text/html
+
+@@1363 heading
+Accept-Encoding
+
+@@1364 prose
+Accept-Encoding 头字段与 Accept 类似，但限制响应中可接受的内容编码 [H3.5]。见 [H14.3]。在 SIP 中的语义与 [H14.3] 中定义的相同。
+
+@@1365 prose
+允许空的 Accept-Encoding 头字段。它等价于 Accept-Encoding: identity，即只允许 identity 编码，也就是不做任何编码。
+
+@@1366 prose
+如果不存在 Accept-Encoding 头字段，则服务器 SHOULD 假定默认值为 identity。
+
+@@1367 prose
+这与 HTTP 的定义略有不同，后者指出当该头字段不存在时可以使用任何编码，但优先使用 identity 编码。
+
+@@1368 prose
+示例：
+
+@@1369 prose
+Accept-Encoding: gzip
+
+@@1370 heading
+Accept-Language
+
+@@1371 prose
+Accept-Language 头字段用于在请求中表明对作为消息体携带在响应中的原因短语、会话描述或状态响应的首选语言。如果不存在 Accept-Language 头字段，则服务器 SHOULD 假定所有语言对客户端都是可接受的。
+
+@@1372 prose
+Accept-Language 头字段遵循 [H14.4] 中定义的语法。基于 "q" 参数对语言排序的规则也适用于 SIP。
+
+@@1373 prose
+示例：
+
+@@1374 prose
+Accept-Language: da, en-gb;q=0.8, en;q=0.7
+
+@@1375 heading
+Alert-Info
+
+@@1376 prose
+当出现在 INVITE 请求中时，Alert-Info 头字段向 UAS 指定一种替代的振铃音。当出现在 180（Ringing）响应中时，Alert-Info 头字段向 UAC 指定一种替代的回铃音。一种典型用法是由代理插入该头字段以提供特色振铃功能。
+
+@@1378 prose
+Alert-Info 头字段可能引入安全风险。这些风险及其处理方式在第 20.9 节中讨论，该节讨论 Call-Info 头字段，因为风险是相同的。
+
+@@1379 prose
+此外，用户 SHOULD 能够有选择地禁用此功能。
+
+@@1380 prose
+这有助于防止因不受信任的网元使用该头字段而可能造成的干扰。
+
+@@1381 prose
+示例：
+
+@@1382 prose
+Alert-Info: <http://www.example.com/sounds/moo.wav>
+
+@@1384 heading
+Allow
+
+@@1385 prose
+Allow 头字段列出生成该消息的 UA 所支持的方法集合。
+
+@@1386 prose
+UA 所理解的所有方法（包括 ACK 和 CANCEL）在 Allow 头字段存在时 MUST 被包含在该头字段的方法列表中。Allow 头字段的缺失 MUST NOT 被解释为发送该消息的 UA 不支持任何方法。相反，它意味着该 UA 没有提供关于它支持哪些方法的信息。
+
+@@1387 prose
+在对除 OPTIONS 之外的方法的响应中提供 Allow 头字段，可减少所需的消息数量。
+
+@@1388 prose
+示例：
+
+@@1389 prose
+Allow: INVITE, ACK, OPTIONS, CANCEL, BYE
+
+@@1390 heading
+Authentication-Info

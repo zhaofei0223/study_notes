@@ -1,0 +1,113 @@
+### [560] prose  (section: 12.2 Requests within a Dialog)
+Requests within a dialog MAY contain Record-Route and Contact header fields.  However, these requests do not cause the dialog's route set to be modified, although they may modify the remote target URI. Specifically, requests that are not target refresh requests do not modify the dialog's remote target URI, and requests that are target refresh requests do.  For dialogs that have been established with an INVITE, the only target refresh request defined is re-INVITE (see Section 14).  Other extensions may define different target refresh requests for dialogs established in other ways.
+
+### [561] prose  (section: 12.2 Requests within a Dialog)
+Note that an ACK is NOT a target refresh request.
+
+### [562] prose  (section: 12.2 Requests within a Dialog)
+Target refresh requests only update the dialog's remote target URI, and not the route set formed from the Record-Route.  Updating the latter would introduce severe backwards compatibility problems with RFC 2543-compliant systems.
+
+### [563] heading  (section: 12.2.1 UAC Behavior)
+UAC Behavior
+
+### [564] heading  (section: 12.2.1.1 Generating the Request)
+Generating the Request
+
+### [565] prose  (section: 12.2.1.1 Generating the Request)
+A request within a dialog is constructed by using many of the components of the state stored as part of the dialog.
+
+### [566] prose  (section: 12.2.1.1 Generating the Request)
+The URI in the To field of the request MUST be set to the remote URI from the dialog state.  The tag in the To header field of the request MUST be set to the remote tag of the dialog ID.  The From URI of the request MUST be set to the local URI from the dialog state.  The tag in the From header field of the request MUST be set to the local tag of the dialog ID.  If the value of the remote or local tags is null, the tag parameter MUST be omitted from the To or From header fields, respectively.
+
+### [567] prose  (section: 12.2.1.1 Generating the Request)
+Usage of the URI from the To and From fields in the original request within subsequent requests is done for backwards compatibility with RFC 2543, which used the URI for dialog identification.  In this specification, only the tags are used for dialog identification.  It is expected that mandatory reflection of the original To and From URI in mid-dialog requests will be deprecated in a subsequent revision of this specification.
+
+### [569] prose  (section: 12.2.1.1 Generating the Request)
+The Call-ID of the request MUST be set to the Call-ID of the dialog. Requests within a dialog MUST contain strictly monotonically increasing and contiguous CSeq sequence numbers (increasing-by-one) in each direction (excepting ACK and CANCEL of course, whose numbers equal the requests being acknowledged or cancelled).  Therefore, if the local sequence number is not empty, the value of the local sequence number MUST be incremented by one, and this value MUST be placed into the CSeq header field.  If the local sequence number is empty, an initial value MUST be chosen using the guidelines of Section 8.1.1.5.  The method field in the CSeq header field value MUST match the method of the request.
+
+### [570] prose  (section: 12.2.1.1 Generating the Request)
+With a length of 32 bits, a client could generate, within a single call, one request a second for about 136 years before needing to wrap around.  The initial value of the sequence number is chosen so that subsequent requests within the same call will not wrap around.  A non-zero initial value allows clients to use a time-based initial sequence number.  A client could, for example, choose the 31 most significant bits of a 32-bit second clock as an initial sequence number.
+
+### [571] prose  (section: 12.2.1.1 Generating the Request)
+The UAC uses the remote target and route set to build the Request-URI and Route header field of the request.
+
+### [572] prose  (section: 12.2.1.1 Generating the Request)
+If the route set is empty, the UAC MUST place the remote target URI into the Request-URI.  The UAC MUST NOT add a Route header field to the request.
+
+### [573] prose  (section: 12.2.1.1 Generating the Request)
+If the route set is not empty, and the first URI in the route set contains the lr parameter (see Section 19.1.1), the UAC MUST place the remote target URI into the Request-URI and MUST include a Route header field containing the route set values in order, including all parameters.
+
+### [574] prose  (section: 12.2.1.1 Generating the Request)
+If the route set is not empty, and its first URI does not contain the lr parameter, the UAC MUST place the first URI from the route set into the Request-URI, stripping any parameters that are not allowed in a Request-URI.  The UAC MUST add a Route header field containing the remainder of the route set values in order, including all parameters.  The UAC MUST then place the remote target URI into the Route header field as the last value.
+
+### [575] prose  (section: 12.2.1.1 Generating the Request)
+For example, if the remote target is sip:user@remoteua and the route set contains:
+
+### [576] prose  (section: 12.2.1.1 Generating the Request)
+<sip:proxy1>,<sip:proxy2>,<sip:proxy3;lr>,<sip:proxy4>
+
+### [577] prose  (section: 12.2.1.1 Generating the Request)
+The request will be formed with the following Request-URI and Route header field:
+
+### [578] prose  (section: 12.2.1.1 Generating the Request)
+METHOD sip:proxy1 Route: <sip:proxy2>,<sip:proxy3;lr>,<sip:proxy4>,<sip:user@remoteua>
+
+### [579] prose  (section: 12.2.1.1 Generating the Request)
+If the first URI of the route set does not contain the lr parameter, the proxy indicated does not understand the routing mechanisms described in this document and will act as specified in RFC 2543, replacing the Request-URI with the first Route header field value it receives while forwarding the message.  Placing the Request-URI at the end of the Route header field preserves the information in that Request-URI across the strict router (it will be returned to the Request-URI when the request reaches a loose-router).
+
+### [580] prose  (section: 12.2.1.1 Generating the Request)
+A UAC SHOULD include a Contact header field in any target refresh requests within a dialog, and unless there is a need to change it, the URI SHOULD be the same as used in previous requests within the dialog.  If the "secure" flag is true, that URI MUST be a SIPS URI. As discussed in Section 12.2.2, a Contact header field in a target refresh request updates the remote target URI.  This allows a UA to provide a new contact address, should its address change during the duration of the dialog.
+
+### [581] prose  (section: 12.2.1.1 Generating the Request)
+However, requests that are not target refresh requests do not affect the remote target URI for the dialog.
+
+### [582] prose  (section: 12.2.1.1 Generating the Request)
+The rest of the request is formed as described in Section 8.1.1.
+
+### [583] prose  (section: 12.2.1.1 Generating the Request)
+Once the request has been constructed, the address of the server is computed and the request is sent, using the same procedures for requests outside of a dialog (Section 8.1.2).
+
+### [584] prose  (section: 12.2.1.1 Generating the Request)
+The procedures in Section 8.1.2 will normally result in the request being sent to the address indicated by the topmost Route header field value or the Request-URI if no Route header field is present.  Subject to certain restrictions, they allow the request to be sent to an alternate address (such as a default outbound proxy not represented in the route set).
+
+### [585] heading  (section: 12.2.1.2 Processing the Responses)
+Processing the Responses
+
+### [586] prose  (section: 12.2.1.2 Processing the Responses)
+The UAC will receive responses to the request from the transaction layer.  If the client transaction returns a timeout, this is treated as a 408 (Request Timeout) response.
+
+### [587] prose  (section: 12.2.1.2 Processing the Responses)
+The behavior of a UAC that receives a 3xx response for a request sent within a dialog is the same as if the request had been sent outside a dialog.  This behavior is described in Section 8.1.3.4.
+
+### [588] prose  (section: 12.2.1.2 Processing the Responses)
+Note, however, that when the UAC tries alternative locations, it still uses the route set for the dialog to build the Route header of the request.
+
+### [589] prose  (section: 12.2.1.2 Processing the Responses)
+When a UAC receives a 2xx response to a target refresh request, it MUST replace the dialog's remote target URI with the URI from the Contact header field in that response, if present.
+
+### [591] prose  (section: 12.2.1.2 Processing the Responses)
+If the response for a request within a dialog is a 481 (Call/Transaction Does Not Exist) or a 408 (Request Timeout), the UAC SHOULD terminate the dialog.  A UAC SHOULD also terminate a dialog if no response at all is received for the request (the client transaction would inform the TU about the timeout.)
+
+### [592] prose  (section: 12.2.1.2 Processing the Responses)
+For INVITE initiated dialogs, terminating the dialog consists of sending a BYE.
+
+### [593] heading  (section: 12.2.2 UAS Behavior)
+UAS Behavior
+
+### [594] prose  (section: 12.2.2 UAS Behavior)
+Requests sent within a dialog, as any other requests, are atomic.  If a particular request is accepted by the UAS, all the state changes associated with it are performed.  If the request is rejected, none of the state changes are performed.
+
+### [595] prose  (section: 12.2.2 UAS Behavior)
+Note that some requests, such as INVITEs, affect several pieces of state.
+
+### [596] prose  (section: 12.2.2 UAS Behavior)
+The UAS will receive the request from the transaction layer.  If the request has a tag in the To header field, the UAS core computes the dialog identifier corresponding to the request and compares it with existing dialogs.  If there is a match, this is a mid-dialog request. In that case, the UAS first applies the same processing rules for requests outside of a dialog, discussed in Section 8.2.
+
+### [597] prose  (section: 12.2.2 UAS Behavior)
+If the request has a tag in the To header field, but the dialog identifier does not match any existing dialogs, the UAS may have crashed and restarted, or it may have received a request for a different (possibly failed) UAS (the UASs can construct the To tags so that a UAS can identify that the tag was for a UAS for which it is providing recovery).  Another possibility is that the incoming request has been simply misrouted.  Based on the To tag, the UAS MAY either accept or reject the request.  Accepting the request for acceptable To tags provides robustness, so that dialogs can persist even through crashes.  UAs wishing to support this capability must take into consideration some issues such as choosing monotonically increasing CSeq sequence numbers even across reboots, reconstructing the route set, and accepting out-of-range RTP timestamps and sequence numbers.
+
+### [598] prose  (section: 12.2.2 UAS Behavior)
+If the UAS wishes to reject the request because it does not wish to recreate the dialog, it MUST respond to the request with a 481 (Call/Transaction Does Not Exist) status code and pass that to the server transaction.
+
+### [599] prose  (section: 12.2.2 UAS Behavior)
+Requests that do not change in any way the state of a dialog may be received within a dialog (for example, an OPTIONS request).  They are processed as if they had been received outside the dialog.

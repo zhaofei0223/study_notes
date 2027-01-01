@@ -1,0 +1,140 @@
+### [2222] prose  (section: 27.2 Warn-Codes)
+Warning codes provide information supplemental to the status code in SIP response messages when the failure of the transaction results from a Session Description Protocol (SDP) (RFC 2327 [1]) problem.
+
+### [2223] prose  (section: 27.2 Warn-Codes)
+The "warn-code" consists of three digits.  A first digit of "3" indicates warnings specific to SIP.  Until a future specification describes uses of warn-codes other than 3xx, only 3xx warn-codes may be registered.
+
+### [2224] prose  (section: 27.2 Warn-Codes)
+Warnings 300 through 329 are reserved for indicating problems with keywords in the session description, 330 through 339 are warnings related to basic network services requested in the session description, 370 through 379 are warnings related to quantitative QoS parameters requested in the session description, and 390 through 399 are miscellaneous warnings that do not fall into one of the above categories.
+
+### [2226] heading  (section: 27.3 Header Field Names)
+Header Field Names
+
+### [2227] prose  (section: 27.3 Header Field Names)
+This obsoletes the IANA instructions about the header sub-registry under http://www.iana.org/assignments/sip-parameters.
+
+### [2228] prose  (section: 27.3 Header Field Names)
+The following information needs to be provided in an RFC publication in order to register a new header field name:
+
+### [2229] list  (section: 27.3 Header Field Names)
+      o  The RFC number in which the header is registered;
+
+### [2230] list  (section: 27.3 Header Field Names)
+      o  the name of the header field being registered;
+
+### [2231] list  (section: 27.3 Header Field Names)
+      o  a compact form version for that header field, if one is
+         defined;
+
+### [2232] prose  (section: 27.3 Header Field Names)
+Some common and widely used header fields MAY be assigned one-letter compact forms (Section 7.3.3).  Compact forms can only be assigned after SIP working group review, followed by RFC publication.
+
+### [2233] heading  (section: 27.4 Method and Response Codes)
+Method and Response Codes
+
+### [2234] prose  (section: 27.4 Method and Response Codes)
+This specification establishes the Method and Response-Code sub-registries under http://www.iana.org/assignments/sip-parameters and initiates their population as follows.  The initial Methods table is:
+
+### [2236] prose  (section: 27.4 Method and Response Codes)
+The response code table is initially populated from Section 21, the portions labeled Informational, Success, Redirection, Client-Error, Server-Error, and Global-Failure.  The table has the following format:
+
+### [2238] prose  (section: 27.4 Method and Response Codes)
+The following information needs to be provided in an RFC publication in order to register a new response code or method:
+
+### [2239] list  (section: 27.4 Method and Response Codes)
+      o  The RFC number in which the method or response code is
+         registered;
+
+### [2240] list  (section: 27.4 Method and Response Codes)
+      o  the number of the response code or name of the method being
+         registered;
+
+### [2241] list  (section: 27.4 Method and Response Codes)
+      o  the default reason phrase for that response code, if
+         applicable;
+
+### [2242] heading  (section: 27.5 The "message/sip" MIME type.)
+The "message/sip" MIME type.
+
+### [2243] prose  (section: 27.5 The "message/sip" MIME type.)
+This document registers the "message/sip" MIME media type in order to allow SIP messages to be tunneled as bodies within SIP, primarily for end-to-end security purposes.  This media type is defined by the following information:
+
+### [2244] prose  (section: 27.5 The "message/sip" MIME type.)
+Media type name: message Media subtype name: sip Required parameters: none
+
+### [2245] prose  (section: 27.5 The "message/sip" MIME type.)
+Optional parameters: version version: The SIP-Version number of the enclosed message (e.g., "2.0").  If not present, the version defaults to "2.0". Encoding scheme: SIP messages consist of an 8-bit header optionally followed by a binary MIME data object.  As such, SIP messages must be treated as binary.  Under normal circumstances SIP messages are transported over binary-capable transports, no special encodings are needed.
+
+### [2246] prose  (section: 27.5 The "message/sip" MIME type.)
+Security considerations: see below Motivation and examples of this usage as a security mechanism in concert with S/MIME are given in 23.4.
+
+### [2247] heading  (section: 27.6 New Content-Disposition Parameter Registrations)
+New Content-Disposition Parameter Registrations
+
+### [2248] prose  (section: 27.6 New Content-Disposition Parameter Registrations)
+This document also registers four new Content-Disposition header "disposition-types": alert, icon, session and render.  The authors request that these values be recorded in the IANA registry for Content-Dispositions.
+
+### [2249] prose  (section: 27.6 New Content-Disposition Parameter Registrations)
+Descriptions of these "disposition-types", including motivation and examples, are given in Section 20.11.
+
+### [2250] prose  (section: 27.6 New Content-Disposition Parameter Registrations)
+Short descriptions suitable for the IANA registry are:
+
+### [2252] heading  (section: 28 Changes From RFC 2543)
+Changes From RFC 2543
+
+### [2253] prose  (section: 28 Changes From RFC 2543)
+This RFC revises RFC 2543.  It is mostly backwards compatible with RFC 2543.  The changes described here fix many errors discovered in RFC 2543 and provide information on scenarios not detailed in RFC 2543.  The protocol has been presented in a more cleanly layered model here.
+
+### [2254] prose  (section: 28 Changes From RFC 2543)
+We break the differences into functional behavior that is a substantial change from RFC 2543, which has impact on interoperability or correct operation in some cases, and functional behavior that is different from RFC 2543 but not a potential source of interoperability problems.  There have been countless clarifications as well, which are not documented here.
+
+### [2255] heading  (section: 28.1 Major Functional Changes)
+Major Functional Changes
+
+### [2256] list  (section: 28.1 Major Functional Changes)
+   o  When a UAC wishes to terminate a call before it has been answered,
+      it sends CANCEL.  If the original INVITE still returns a 2xx, the
+      UAC then sends BYE.  BYE can only be sent on an existing call leg
+      (now called a dialog in this RFC), whereas it could be sent at any
+      time in RFC 2543.
+
+### [2257] list  (section: 28.1 Major Functional Changes)
+   o  The SIP BNF was converted to be RFC 2234 compliant.
+
+### [2258] list  (section: 28.1 Major Functional Changes)
+   o  SIP URL BNF was made more general, allowing a greater set of
+      characters in the user part.  Furthermore, comparison rules were
+      simplified to be primarily case-insensitive, and detailed handling
+      of comparison in the presence of parameters was described.  The
+      most substantial change is that a URI with a parameter with the
+      default value does not match a URI without that parameter.
+
+### [2259] list  (section: 28.1 Major Functional Changes)
+   o  Removed Via hiding.  It had serious trust issues, since it relied
+      on the next hop to perform the obfuscation process.  Instead, Via
+      hiding can be done as a local implementation choice in stateful
+      proxies, and thus is no longer documented.
+
+### [2260] list  (section: 28.1 Major Functional Changes)
+   o  In RFC 2543, CANCEL and INVITE transactions were intermingled.
+      They are separated now.  When a user sends an INVITE and then a
+      CANCEL, the INVITE transaction still terminates normally.  A UAS
+      needs to respond to the original INVITE request with a 487
+      response.
+
+### [2261] list  (section: 28.1 Major Functional Changes)
+   o  Similarly, CANCEL and BYE transactions were intermingled; RFC 2543
+      allowed the UAS not to send a response to INVITE when a BYE was
+      received.  That is disallowed here.  The original INVITE needs a
+      response.
+
+### [2262] list  (section: 28.1 Major Functional Changes)
+   o  In RFC 2543, UAs needed to support only UDP.  In this RFC, UAs
+      need to support both UDP and TCP.
+
+### [2263] list  (section: 28.1 Major Functional Changes)
+   o  In RFC 2543, a forking proxy only passed up one challenge from
+      downstream elements in the event of multiple challenges.  In this
+      RFC, proxies are supposed to collect all challenges and place them
+      into the forwarded response.

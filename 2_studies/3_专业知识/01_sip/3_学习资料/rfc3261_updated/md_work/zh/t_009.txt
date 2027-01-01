@@ -1,0 +1,113 @@
+@@322 prose
+最后，新请求构造完成后，它使用一个新的客户端事务发送，因此在最顶层 Via 字段中 MUST 具有新的 branch ID，如第 8.1.1.7 节所述。
+
+@@323 prose
+在其他所有方面，收到重定向响应后发送的请求 SHOULD 复用原请求的头域与消息体。
+
+@@324 prose
+在某些情况下，Contact 头域值可以在 UAC 处临时或永久缓存，这取决于所收到的状态码以及是否存在过期时间间隔；见第 21.3.2 节和第 21.3.3 节。
+
+@@325 heading
+处理 4xx 响应
+
+@@326 prose
+某些 4xx 响应码要求特定的 UA 处理，且与方法无关。
+
+@@327 prose
+如果收到 401 (Unauthorized) 或 407 (Proxy Authentication Required) 响应，UAC SHOULD 遵循第 22.2 节和第 22.3 节的授权过程，携带凭据重试该请求。
+
+@@328 prose
+如果收到 413 (Request Entity Too Large) 响应（第 21.4.11 节），说明请求所携带的消息体超出了 UAS 愿意接受的长度。如果可能，UAC SHOULD 重试该请求，或者省略消息体，或者改用更短的消息体。
+
+@@329 prose
+如果收到 415 (Unsupported Media Type) 响应（第 21.4.13 节），说明请求所包含的媒体类型不被 UAS 支持。UAC SHOULD 重试发送该请求，此次只使用响应中 Accept 头域所列的类型、响应中 Accept-Encoding 头域所列的编码，以及响应中 Accept-Language 所列的语言。
+
+@@330 prose
+如果收到 416 (Unsupported URI Scheme) 响应（第 21.4.14 节），说明 Request-URI 使用了服务器不支持的 URI 方案。客户端 SHOULD 重试该请求，此次改用 SIP URI。
+
+@@332 prose
+如果收到 420 (Bad Extension) 响应（第 21.4.15 节），说明请求中的 Require 或 Proxy-Require 头域列出了某个代理或 UAS 不支持的特性所对应的 option-tag。UAC SHOULD 重试该请求，此次省略响应中 Unsupported 头域所列的任何扩展。
+
+@@333 prose
+在上述所有情况下，重试请求的方式是创建经过相应修改的新请求。这个新请求构成一个新事务，SHOULD 具有与原请求相同的 Call-ID、To 和 From，但 CSeq 应包含一个比原来大 1 的新序号。
+
+@@334 prose
+对于其他 4xx 响应（包括尚未定义的响应），能否重试取决于所用的方法与具体场景。
+
+@@335 heading
+UAS 行为
+
+@@336 prose
+UAS 处理对话外的请求时，遵循一组与方法无关的处理规则。第 12 节给出了 UAS 如何判断请求是在对话内还是对话外的指引。
+
+@@337 prose
+注意，请求处理是原子的。如果请求被接受，所有与其相关的状态变化 MUST 都被执行；如果请求被拒绝，所有状态变化都 MUST NOT 被执行。
+
+@@338 prose
+UAS SHOULD 按本节下述步骤的顺序处理请求（即先认证，然后检查方法、头域，依此类推直至本节末尾）。
+
+@@339 heading
+方法检查
+
+@@340 prose
+请求通过认证（或跳过了认证）之后，UAS MUST 检查请求的方法。如果 UAS 能够识别但不支持某个请求的方法，它 MUST 生成 405 (Method Not Allowed) 响应。生成响应的过程在第 8.2.6 节描述。UAS 还 MUST 在 405 (Method Not Allowed) 响应中添加 Allow 头域。Allow 头域 MUST 列出生成该消息的 UAS 所支持的方法集合。Allow 头域在第 20.5 节介绍。
+
+@@341 prose
+如果该方法是服务器所支持的，则继续处理。
+
+@@342 heading
+头域检查
+
+@@343 prose
+如果 UAS 不理解请求中的某个头域（即该头域在本规范或任何它所支持的扩展中都未定义），服务器 MUST 忽略该头域并继续处理该消息。对于处理请求所不需要的畸形头域，UAS SHOULD 予以忽略。
+
+@@344 heading
+To 与 Request-URI
+
+@@345 prose
+To 头域指明由 From 字段所标识的用户所指定的请求最初接收者。由于呼叫前转或其他代理操作，该最初接收者可能并不是处理该请求的 UAS，也可能正是它。当 To 头域不是 UAS 自身的标识时，UAS MAY 施加它想要的任何策略来决定是否接受请求。不过，即使 To 头域中的 URI 方案不被识别（例如 tel: URI），或者 To 头域并未指向本 UAS 已知的或当前的用户，也建议（RECOMMENDED）UAS 接受请求。另一方面，如果 UAS 决定拒绝该请求，它 SHOULD 生成一个 403 (Forbidden) 状态码的响应并交给服务器事务以发送出去。
+
+@@346 prose
+然而，Request-URI 标识的是要处理该请求的 UAS。如果 Request-URI 使用的方案不被该 UAS 支持，它 SHOULD 以 416 (Unsupported URI Scheme) 响应拒绝请求。如果 Request-URI 并未标识出该 UAS 愿意为之接受请求的地址，它 SHOULD 以 404 (Not Found) 响应拒绝请求。通常，使用 REGISTER 方法把其地址记录绑定到某个特定联系地址的 UA，会收到 Request-URI 恰好等于该联系地址的请求。收到的 Request-URI 的其他可能来源包括：该 UA 所发送的、用于建立或刷新对话的请求与响应中的 Contact 头域。
+
+@@347 heading
+合并请求
+
+@@348 prose
+如果请求的 To 头域中没有 tag，UAS 核心 MUST 将请求与正在进行的事务进行比对。如果 From tag、Call-ID 和 CSeq 与某个正在进行的事务所关联的值完全一致，但该请求与该事务并不匹配（依据第 17.2.3 节的匹配规则），则 UAS 核心 SHOULD 生成 482 (Loop Detected) 响应并交给服务器事务。
+
+@@349 prose
+同一个请求沿不同路径多次到达该 UAS，最可能的原因是分叉。UAS 处理收到的第一个这类请求，对其余请求则以 482 (Loop Detected) 应答。
+
+@@350 heading
+Require
+
+@@351 prose
+假定 UAS 认定自己是处理该请求的恰当元素，它便检查 Require 头域（若存在）。
+
+@@352 prose
+UAC 用 Require 头域告知 UAS：为了正确处理该请求，UAC 期望 UAS 支持哪些 SIP 扩展。其格式在第 20.32 节描述。如果 UAS 不理解 Require 头域中列出的某个 option-tag，它 MUST 通过生成状态码为 420 (Bad Extension) 的响应来作答。UAS MUST 添加一个 Unsupported 头域，并在其中列出它不理解的、出现在该请求 Require 头域中的那些选项。
+
+@@353 prose
+注意，Require 和 Proxy-Require MUST NOT 用于 SIP CANCEL 请求，也不能用于对非 2xx 响应所发送的 ACK 请求。如果这些请求中出现这些头域，它们 MUST 被忽略。
+
+@@354 prose
+对 2xx 响应所发送的 ACK 请求 MUST 只包含初始请求中出现过的 Require 和 Proxy-Require 取值。
+
+@@355 prose
+示例：
+
+@@358 prose
+这一行为保证：当双方都理解所有选项时，客户端与服务器之间的交互不会带来额外时延；只有在选项不被理解时才会放慢（如上例所示）。对于配合良好的客户端—服务器对，交互会迅速进行，省去了协商机制通常需要的一个往返。此外，它还消除了当客户端要求服务器并不理解的特性时的歧义。有些特性（例如呼叫处理字段）只与终端系统有关。
+
+@@359 heading
+内容处理
+
+@@360 prose
+假定 UAS 理解客户端所要求的任何扩展，UAS 便检查消息体以及描述消息体的头域。如果存在某些体部，其类型（由 Content-Type 指明）、语言（由 Content-Language 指明）或编码（由 Content-Encoding 指明）不被理解，且该体部不是可选的（由 Content-Disposition 头域指明），则 UAS MUST 以 415 (Unsupported Media Type) 响应拒绝该请求。如果请求所包含的体部类型不被 UAS 支持，该响应 MUST 包含一个 Accept 头域，列出 UAS 所理解的所有类型；如果请求包含 UAS 不理解的编码，响应 MUST 包含 Accept-Encoding 头域，列出 UAS 所理解的编码；如果请求所包含的语言不被 UAS 理解，响应 MUST 包含 Accept-Language 头域，指明 UAS 所理解的语言。除这些检查之外，消息体处理还取决于所用的方法与类型。关于内容相关头域的处理，详见第 7.4 节以及第 20.11 节至第 20.15 节。
+
+@@361 heading
+应用扩展
+
+@@362 prose
+如果 UAS 希望在生成响应时应用某个扩展，则除非请求的 Supported 头域表明支持该扩展，否则 MUST NOT 应用。如果希望的扩展不被支持，服务器 SHOULD 只依基础（baseline）SIP 以及客户端所支持的其他扩展来处理。在极少数情况下，如果没有该扩展服务器就无法处理请求，服务器 MAY 发送 421 (Extension Required) 响应。该响应表明：若不支持某个特定扩展，就无法生成正确的响应。所需的扩展 MUST 被列入该响应的 Require 头域。这种行为并不被推荐（NOT RECOMMENDED），因为它通常会破坏互操作性。

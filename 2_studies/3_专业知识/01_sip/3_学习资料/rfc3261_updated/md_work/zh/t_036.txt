@@ -1,0 +1,218 @@
+@@1654 prose
+该用户已不能再在 Request-URI 中的地址处被找到，请求客户端 SHOULD 在 Contact 头字段所给出的新地址（第 20.10 节）重试。请求方 SHOULD 用这个新值更新任何本地目录、地址簿和用户位置缓存，并把今后的请求重定向到所列出的地址。
+
+@@1655 heading
+302 Moved Temporarily
+
+@@1656 prose
+请求客户端 SHOULD 在 Contact 头字段所给出的新地址（第 20.10 节）重试请求。新请求的 Request-URI 使用该响应中 Contact 头字段的值。
+
+@@1657 prose
+Contact URI 的有效期可以通过 Expires（第 20.19 节）头字段或 Contact 头字段中的 expires 参数来表明。代理和 UA 都 MAY 在过期时间内缓存该 URI。如果没有显式的过期时间，则该地址仅在本次递归中有效一次，且 MUST NOT 为今后的事务而缓存。
+
+@@1658 prose
+如果从 Contact 头字段缓存的 URI 失败，则可以再次把被重定向请求中的 Request-URI 尝试一次。
+
+@@1659 prose
+该临时 URI 可能在过期时间之前就已失效，而新的临时 URI 可能已可用。
+
+@@1660 heading
+305 Use Proxy
+
+@@1661 prose
+所请求的资源 MUST 通过 Contact 字段所给出的代理来访问。Contact 字段给出该代理的 URI。接收方应通过该代理重复这单个请求。305（Use Proxy，使用代理）响应 MUST 只由 UAS 生成。
+
+@@1662 heading
+380 Alternative Service
+
+@@1663 prose
+该呼叫未成功，但可能有替代服务。
+
+@@1664 prose
+替代服务在响应的消息体中描述。此类消息体的格式未在此定义，可能成为未来标准化的主题。
+
+@@1665 heading
+请求失败 4xx
+
+@@1666 prose
+4xx 响应是来自某个特定服务器的确定失败响应。客户端 SHOULD NOT 不加修改地重试同一请求（例如添加适当的授权信息）。不过，向另一台服务器发送同一请求可能会成功。
+
+@@1667 heading
+400 Bad Request
+
+@@1668 prose
+由于语法格式有误，该请求无法被理解。Reason-Phrase SHOULD 更详细地指明语法问题，例如 "Missing Call-ID header field"（缺少 Call-ID 头字段）。
+
+@@1669 heading
+401 Unauthorized
+
+@@1670 prose
+该请求需要用户认证。该响应由 UAS 和注册服务器发出，而 407（Proxy Authentication Required）由代理服务器使用。
+
+@@1671 heading
+402 Payment Required
+
+@@1672 prose
+保留供今后使用。
+
+@@1673 heading
+403 Forbidden
+
+@@1674 prose
+服务器理解了该请求，但拒绝完成它。授权不会有帮助，且该请求 SHOULD NOT 被重复。
+
+@@1675 heading
+404 Not Found
+
+@@1676 prose
+服务器已有确定的信息表明该用户在 Request-URI 所指定的域中不存在。如果 Request-URI 中的域与接收该请求的一方所处理的任何域都不匹配，也会返回该状态。
+
+@@1677 heading
+405 Method Not Allowed
+
+@@1678 prose
+Request-Line 中所指定的方法是被理解的，但不允许用于 Request-URI 所标识的地址。
+
+@@1679 prose
+该响应 MUST 包含一个 Allow 头字段，其中含有针对所指示地址的合法方法列表。
+
+@@1680 heading
+406 Not Acceptable
+
+@@1681 prose
+由该请求标识的资源只能生成内容特征（依据请求中所发送的 Accept 头字段）不可接受的响应实体。
+
+@@1682 heading
+407 Proxy Authentication Required
+
+@@1683 prose
+该码与 401（Unauthorized）类似，但表明客户端必须先向代理认证自身。SIP 接入认证在第 26 节和第 22.3 节中说明。
+
+@@1684 prose
+该状态码可以用于这样的应用：需要对通信信道（例如电话网关）的访问而不是对被叫方的访问进行认证。
+
+@@1685 heading
+408 Request Timeout
+
+@@1686 prose
+服务器无法在适当的时间内产生响应，例如它未能及时确定用户的位置。客户端 MAY 在此后任何时候不加修改地重复该请求。
+
+@@1687 heading
+410 Gone
+
+@@1688 prose
+所请求的资源已不再在服务器上可用，且没有已知的转发地址。预期这种情况被视为永久的。如果服务器不知道或没有能力确定该情况是否为永久的，则 SHOULD 改用状态码 404（Not Found）。
+
+@@1689 heading
+413 Request Entity Too Large
+
+@@1690 prose
+服务器拒绝处理某个请求，因为该请求实体主体大于服务器愿意或能够处理的大小。服务器 MAY 关闭连接以防止客户端继续该请求。
+
+@@1691 prose
+如果该情况是暂时的，服务器 SHOULD 包含一个 Retry-After 头字段，以表明它是暂时的以及客户端在多久之后 MAY 再试。
+
+@@1692 heading
+414 Request-URI Too Long
+
+@@1693 prose
+服务器拒绝为该请求服务，因为 Request-URI 长于服务器愿意解释的长度。
+
+@@1694 heading
+415 Unsupported Media Type
+
+@@1695 prose
+服务器拒绝为该请求服务，因为该请求的消息体采用服务器针对所请求方法不支持的格式。服务器 MUST 根据内容的具体问题，使用 Accept、Accept-Encoding 或 Accept-Language 头字段返回一个可接受格式的列表。UAC 对该响应的处理在第 8.1.3.5 节中描述。
+
+@@1696 heading
+416 Unsupported URI Scheme
+
+@@1697 prose
+服务器无法处理该请求，因为 Request-URI 中 URI 的方案不为该服务器所知。客户端对该响应的处理在第 8.1.3.5 节中描述。
+
+@@1698 heading
+420 Bad Extension
+
+@@1699 prose
+服务器不理解在 Proxy-Require（第 20.29 节）或 Require（第 20.32 节）头字段中所指定的协议扩展。服务器 MUST 在响应的 Unsupported 头字段中包含所不支持扩展的列表。UAC 对该响应的处理在第 8.1.3.5 节中描述。
+
+@@1700 heading
+421 Extension Required
+
+@@1701 prose
+UAS 需要某个特定扩展来处理该请求，但该扩展未在请求的 Supported 头字段中列出。带有该状态码的响应 MUST 包含一个 Require 头字段，列出所需的扩展。
+
+@@1702 prose
+除非 UAS 确实无法向客户端提供任何有用的服务，否则 SHOULD NOT 使用该响应。相反，如果某个期望的扩展未在 Supported 头字段中列出，服务器 SHOULD 使用基准 SIP 能力以及客户端所支持的任何扩展来处理该请求。
+
+@@1703 heading
+423 Interval Too Brief
+
+@@1704 prose
+服务器拒绝该请求，因为该请求所刷新的资源的过期时间过短。该响应可由注册服务器用来拒绝其 Contact 头字段过期时间过小的注册。该响应及相关 Min-Expires 头字段的用法在第 10.2.8 节、第 10.3 节和第 20.23 节中描述。
+
+@@1705 heading
+480 Temporarily Unavailable
+
+@@1706 prose
+被叫方端系统已被成功联系到，但被叫方当前不可用（例如未登录、已登录但处于无法与被叫方通信的状态，或已启用“请勿打扰”功能）。该响应 MAY 在 Retry-After 头字段中表明一个更好的呼叫时间。该用户也可能在其他地方可用（本服务器并不知情）。原因短语 SHOULD 表明被叫方不可用的更精确原因。该值 SHOULD 可由 UA 设置。状态 486（Busy Here）MAY 用于更精确地表明呼叫失败的某个特定原因。
+
+@@1707 prose
+如果某个重定向服务器或代理服务器识别出 Request-URI 所标识的用户，但当前没有该用户的有效转发位置，也会返回该状态。
+
+@@1708 heading
+481 Call/Transaction Does Not Exist
+
+@@1709 prose
+该状态表明 UAS 收到了一个不匹配任何现有对话或事务的请求。
+
+@@1710 heading
+482 Loop Detected
+
+@@1711 prose
+服务器检测到环路（第 16.3 节第 4 项）。
+
+@@1712 heading
+483 Too Many Hops
+
+@@1713 prose
+服务器收到的请求含有一个值为零的 Max-Forwards（第 20.22 节）头字段。
+
+@@1714 heading
+484 Address Incomplete
+
+@@1715 prose
+服务器收到的请求的 Request-URI 不完整。SHOULD 在原因短语中提供附加信息。
+
+@@1716 prose
+该状态码允许重叠拨号（overlapped dialing）。在重叠拨号中，客户端不知道拨号串的长度。它发送长度递增的字符串，提示用户输入更多内容，直到不再收到 484（Address Incomplete）状态响应为止。
+
+@@1717 heading
+485 Ambiguous
+
+@@1718 prose
+该 Request-URI 是不明确的。该响应 MAY 在 Contact 头字段中含有对可能的明确地址的列举。泄露这些备选可能会侵犯用户或组织的隐私。MUST 能够配置服务器使其以状态 404（Not Found）响应，或对不明确的 Request-URI 抑制可能选项的列举。
+
+@@1719 prose
+对 Request-URI 为 sip:lee@example.com 的请求的示例响应：
+
+@@1721 prose
+某些电子邮件和语音邮件系统提供这一功能。使用与 3xx 分开的状态码，是因为语义不同：对于 300，假定通过所提供的选项可联系到同一个人或服务。对于 3xx 响应，自动选择或顺序搜索是有意义的，而对于 485（Ambiguous）响应则需要用户干预。
+
+@@1722 heading
+486 Busy Here
+
+@@1723 prose
+被叫方端系统已被成功联系到，但被叫方当前不愿意或无法在该端系统上接听更多呼叫。该响应 MAY 在 Retry-After 头字段中表明一个更好的呼叫时间。该用户也可能在其他地方可用，例如通过语音邮件服务。如果客户端知道没有其他端系统能够接受该呼叫，则 SHOULD 使用状态 600（Busy Everywhere）。
+
+@@1724 heading
+487 Request Terminated
+
+@@1725 prose
+该请求被 BYE 或 CANCEL 请求终止。该响应绝不会针对 CANCEL 请求本身返回。
+
+@@1726 heading
+488 Not Acceptable Here
+
+@@1727 prose
+该响应与 606（Not Acceptable）含义相同，但仅适用于 Request-URI 所寻址的那个特定资源，且该请求在其他地方可能成功。

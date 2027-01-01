@@ -1,0 +1,140 @@
+### [199] prose  (section: 7.3.1 Header Field Format)
+The format of a header field-value is defined per header-name.  It will always be either an opaque sequence of TEXT-UTF8 octets, or a combination of whitespace, tokens, separators, and quoted strings. Many existing header fields will adhere to the general form of a value followed by a semi-colon separated sequence of parameter-name, parameter-value pairs:
+
+### [200] prose  (section: 7.3.1 Header Field Format)
+field-name: field-value *(;parameter-name=parameter-value)
+
+### [201] prose  (section: 7.3.1 Header Field Format)
+Even though an arbitrary number of parameter pairs may be attached to a header field value, any given parameter-name MUST NOT appear more than once.
+
+### [202] prose  (section: 7.3.1 Header Field Format)
+When comparing header fields, field names are always case-insensitive.  Unless otherwise stated in the definition of a particular header field, field values, parameter names, and parameter values are case-insensitive.  Tokens are always case-insensitive. Unless specified otherwise, values expressed as quoted strings are case-sensitive.  For example,
+
+### [203] prose  (section: 7.3.1 Header Field Format)
+Contact: <sip:alice@atlanta.com>;expires=3600
+
+### [204] prose  (section: 7.3.1 Header Field Format)
+is equivalent to
+
+### [205] prose  (section: 7.3.1 Header Field Format)
+CONTACT: <sip:alice@atlanta.com>;ExPiReS=3600
+
+### [206] prose  (section: 7.3.1 Header Field Format)
+and
+
+### [207] prose  (section: 7.3.1 Header Field Format)
+Content-Disposition: session;handling=optional
+
+### [208] prose  (section: 7.3.1 Header Field Format)
+is equivalent to
+
+### [209] prose  (section: 7.3.1 Header Field Format)
+content-disposition: Session;HANDLING=OPTIONAL
+
+### [210] prose  (section: 7.3.1 Header Field Format)
+The following two header fields are not equivalent:
+
+### [212] heading  (section: 7.3.2 Header Field Classification)
+Header Field Classification
+
+### [213] prose  (section: 7.3.2 Header Field Classification)
+Some header fields only make sense in requests or responses.  These are called request header fields and response header fields, respectively.  If a header field appears in a message not matching its category (such as a request header field in a response), it MUST be ignored.  Section 20 defines the classification of each header field.
+
+### [214] heading  (section: 7.3.3 Compact Form)
+Compact Form
+
+### [215] prose  (section: 7.3.3 Compact Form)
+SIP provides a mechanism to represent common header field names in an abbreviated form.  This may be useful when messages would otherwise become too large to be carried on the transport available to it (exceeding the maximum transmission unit (MTU) when using UDP, for example).  These compact forms are defined in Section 20.  A compact form MAY be substituted for the longer form of a header field name at any time without changing the semantics of the message.  A header field name MAY appear in both long and short forms within the same message.  Implementations MUST accept both the long and short forms of each header name.
+
+### [216] heading  (section: 7.4 Bodies)
+Bodies
+
+### [217] prose  (section: 7.4 Bodies)
+Requests, including new requests defined in extensions to this specification, MAY contain message bodies unless otherwise noted. The interpretation of the body depends on the request method.
+
+### [218] prose  (section: 7.4 Bodies)
+For response messages, the request method and the response status code determine the type and interpretation of any message body.  All responses MAY include a body.
+
+### [219] heading  (section: 7.4.1 Message Body Type)
+Message Body Type
+
+### [220] prose  (section: 7.4.1 Message Body Type)
+The Internet media type of the message body MUST be given by the Content-Type header field.  If the body has undergone any encoding such as compression, then this MUST be indicated by the Content-Encoding header field; otherwise, Content-Encoding MUST be omitted. If applicable, the character set of the message body is indicated as part of the Content-Type header-field value.
+
+### [221] prose  (section: 7.4.1 Message Body Type)
+The "multipart" MIME type defined in RFC 2046 [11] MAY be used within the body of the message.  Implementations that send requests containing multipart message bodies MUST send a session description as a non-multipart message body if the remote implementation requests this through an Accept header field that does not contain multipart.
+
+### [222] prose  (section: 7.4.1 Message Body Type)
+SIP messages MAY contain binary bodies or body parts. When no explicit charset parameter is provided by the sender, media subtypes of the "text" type are defined to have a default charset value of "UTF-8".
+
+### [223] heading  (section: 7.4.2 Message Body Length)
+Message Body Length
+
+### [224] prose  (section: 7.4.2 Message Body Length)
+The body length in bytes is provided by the Content-Length header field.  Section 20.14 describes the necessary contents of this header field in detail.
+
+### [225] prose  (section: 7.4.2 Message Body Length)
+The "chunked" transfer encoding of HTTP/1.1 MUST NOT be used for SIP. (Note: The chunked encoding modifies the body of a message in order to transfer it as a series of chunks, each with its own size indicator.)
+
+### [227] heading  (section: 7.5 Framing SIP Messages)
+Framing SIP Messages
+
+### [228] prose  (section: 7.5 Framing SIP Messages)
+Unlike HTTP, SIP implementations can use UDP or other unreliable datagram protocols.  Each such datagram carries one request or response.  See Section 18 on constraints on usage of unreliable transports.
+
+### [229] prose  (section: 7.5 Framing SIP Messages)
+Implementations processing SIP messages over stream-oriented transports MUST ignore any CRLF appearing before the start-line [H4.1].
+
+### [230] prose  (section: 7.5 Framing SIP Messages)
+The Content-Length header field value is used to locate the end of each SIP message in a stream.  It will always be present when SIP messages are sent over stream-oriented transports.
+
+### [231] heading  (section: 8 General User Agent Behavior)
+General User Agent Behavior
+
+### [232] prose  (section: 8 General User Agent Behavior)
+A user agent represents an end system.  It contains a user agent client (UAC), which generates requests, and a user agent server (UAS), which responds to them.  A UAC is capable of generating a request based on some external stimulus (the user clicking a button, or a signal on a PSTN line) and processing a response.  A UAS is capable of receiving a request and generating a response based on user input, external stimulus, the result of a program execution, or some other mechanism.
+
+### [233] prose  (section: 8 General User Agent Behavior)
+When a UAC sends a request, the request passes through some number of proxy servers, which forward the request towards the UAS. When the UAS generates a response, the response is forwarded towards the UAC.
+
+### [234] prose  (section: 8 General User Agent Behavior)
+UAC and UAS procedures depend strongly on two factors.  First, based on whether the request or response is inside or outside of a dialog, and second, based on the method of a request.  Dialogs are discussed thoroughly in Section 12; they represent a peer-to-peer relationship between user agents and are established by specific SIP methods, such as INVITE.
+
+### [235] prose  (section: 8 General User Agent Behavior)
+In this section, we discuss the method-independent rules for UAC and UAS behavior when processing requests that are outside of a dialog. This includes, of course, the requests which themselves establish a dialog.
+
+### [236] prose  (section: 8 General User Agent Behavior)
+Security procedures for requests and responses outside of a dialog are described in Section 26.  Specifically, mechanisms exist for the UAS and UAC to mutually authenticate.  A limited set of privacy features are also supported through encryption of bodies using S/MIME.
+
+### [237] heading  (section: 8.1 UAC Behavior)
+UAC Behavior
+
+### [238] prose  (section: 8.1 UAC Behavior)
+This section covers UAC behavior outside of a dialog.
+
+### [239] heading  (section: 8.1.1 Generating the Request)
+Generating the Request
+
+### [240] prose  (section: 8.1.1 Generating the Request)
+A valid SIP request formulated by a UAC MUST, at a minimum, contain the following header fields: To, From, CSeq, Call-ID, Max-Forwards, and Via; all of these header fields are mandatory in all SIP requests.  These six header fields are the fundamental building blocks of a SIP message, as they jointly provide for most of the critical message routing services including the addressing of messages, the routing of responses, limiting message propagation, ordering of messages, and the unique identification of transactions. These header fields are in addition to the mandatory request line, which contains the method, Request-URI, and SIP version.
+
+### [241] prose  (section: 8.1.1 Generating the Request)
+Examples of requests sent outside of a dialog include an INVITE to establish a session (Section 13) and an OPTIONS to query for capabilities (Section 11).
+
+### [242] heading  (section: 8.1.1.1 Request-URI)
+Request-URI
+
+### [243] prose  (section: 8.1.1.1 Request-URI)
+The initial Request-URI of the message SHOULD be set to the value of the URI in the To field.  One notable exception is the REGISTER method; behavior for setting the Request-URI of REGISTER is given in Section 10.  It may also be undesirable for privacy reasons or convenience to set these fields to the same value (especially if the originating UA expects that the Request-URI will be changed during transit).
+
+### [244] prose  (section: 8.1.1.1 Request-URI)
+In some special circumstances, the presence of a pre-existing route set can affect the Request-URI of the message.  A pre-existing route set is an ordered set of URIs that identify a chain of servers, to which a UAC will send outgoing requests that are outside of a dialog. Commonly, they are configured on the UA by a user or service provider manually, or through some other non-SIP mechanism.  When a provider wishes to configure a UA with an outbound proxy, it is RECOMMENDED that this be done by providing it with a pre-existing route set with a single URI, that of the outbound proxy.
+
+### [245] prose  (section: 8.1.1.1 Request-URI)
+When a pre-existing route set is present, the procedures for populating the Request-URI and Route header field detailed in Section 12.2.1.1 MUST be followed (even though there is no dialog), using the desired Request-URI as the remote target URI.
+
+### [246] heading  (section: 8.1.1.2 To)
+To
+
+### [247] prose  (section: 8.1.1.2 To)
+The To header field first and foremost specifies the desired "logical" recipient of the request, or the address-of-record of the user or resource that is the target of this request.  This may or may not be the ultimate recipient of the request.  The To header field MAY contain a SIP or SIPS URI, but it may also make use of other URI schemes (the tel URL (RFC 2806 [9]), for example) when appropriate. All SIP implementations MUST support the SIP URI scheme.  Any implementation that supports TLS MUST support the SIPS URI scheme. The To header field allows for a display name.

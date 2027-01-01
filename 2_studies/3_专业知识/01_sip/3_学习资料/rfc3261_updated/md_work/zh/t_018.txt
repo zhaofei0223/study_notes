@@ -1,0 +1,122 @@
+@@670 prose
+拒绝 INVITE 中所含 offer 的 UAS SHOULD 返回 488（Not Acceptable Here，此处不可接受）响应。此类响应 SHOULD 包含一个 Warning 头字段值，说明该 offer 被拒绝的原因。
+
+@@671 heading
+INVITE 被接受
+
+@@672 prose
+UAS 核心生成一个 2xx 响应。该响应建立一个对话，因此除了第 8.2.6 节的过程之外，还要遵循第 12.1.1 节的过程。
+
+@@673 prose
+对 INVITE 的 2xx 响应 SHOULD 含有 Allow 头字段和 Supported 头字段，MAY 含有 Accept 头字段。包含这些头字段可使 UAC 无需进行探测，就能确定该 UAS 在本次呼叫期间所支持的特性与扩展。
+
+@@674 prose
+如果该 INVITE 请求含有一个 offer，而 UAS 尚未发送 answer，则该 2xx MUST 含有一个 answer。如果该 INVITE 不含 offer，那么若 UAS 尚未发送 offer，则该 2xx MUST 含有一个 offer。
+
+@@675 prose
+响应构造完成后，即被交给 INVITE 服务器事务。但请注意，INVITE 服务器事务在收到该最终响应并将其交给传输层后就会立即被销毁。因此，有必要周期性地直接向传输层传递该响应，直到 ACK 到达。该 2xx 响应以 T1 秒为起始间隔、每次重传将间隔加倍的方式传递给传输层，直到达到 T2 秒（T1 和 T2 在第 17 节中定义）。当收到针对该响应的 ACK 请求时，停止响应重传。这与用于发送该响应的传输协议无关。
+
+@@677 prose
+由于 2xx 是端到端重传的，UAS 与 UAC 之间可能存在 UDP 的跳（hop）。为确保跨这些跳的可靠交付，即使 UAS 处的传输层是可靠的，该响应也要周期性地重传。
+
+@@678 prose
+如果服务器在 64*T1 秒内一直重传该 2xx 响应而未收到 ACK，则该对话被确认，但该会话 SHOULD 被终止。这通过第 15 节所述的 BYE 来实现。
+
+@@679 heading
+修改现有会话
+
+@@680 prose
+一个成功的 INVITE 请求（见第 13 节）既在两个用户代理之间建立一个对话，也使用 offer/answer 模型建立一个会话。第 12 节说明了如何使用目标刷新请求来修改现有对话（例如更改对话的远端目标 URI）。本节描述如何修改实际的会话。这种修改可以涉变更地址或端口、增加媒体流、删除媒体流，等等。这通过在同一对话内发送一个新的 INVITE 请求来实现，该对话即建立该会话的那个对话。在现有对话内发送的 INVITE 请求称为 re-INVITE。
+
+@@681 prose
+请注意，单个 re-INVITE 可以同时修改对话以及会话的参数。
+
+@@682 prose
+主叫方和被叫方都可以修改现有会话。
+
+@@683 prose
+UA 在检测到媒体故障时的行为属于本地策略问题。不过，不建议（NOT RECOMMENDED）自动生成 re-INVITE 或 BYE，以避免在发生拥塞时向网络泛洪大量流量。在任何情况下，如果这些消息是自动发送的，则 SHOULD 在经过一段随机化的时间间隔之后发送。
+
+@@684 prose
+请注意，上面一段指的是自动生成的 BYE 和 re-INVITE。如果是用户在媒体故障时挂断，则 UA 会像往常一样发送 BYE 请求。
+
+@@685 heading
+UAC 行为
+
+@@686 prose
+适用于 INVITE 中会话描述的 offer/answer 模型（第 13.2.1 节）同样适用于 re-INVITE。因此，例如一个想要添加媒体流的 UAC 会创建一个含有该媒体流的新 offer，并将其放在 INVITE 请求中发送给对端。需要重点指出的是，发送的是会话的完整描述，而不仅仅是变化的部分。这支持各网元中的无状态会话处理，并支持故障切换与恢复能力。当然，UAC MAY 发送不带会话描述的 re-INVITE，此时对该 re-INVITE 的第一个可靠的非失败响应会含有该 offer（在本规范中，即 2xx 响应）。
+
+@@687 prose
+如果会话描述格式具有版本号能力，则提议方（offerer）SHOULD 指明会话描述的版本已发生变化。
+
+@@688 prose
+re-INVITE 的 To、From、Call-ID、CSeq 和 Request-URI 按照第 12 节所述现有对话内常规请求的相同规则进行设置。
+
+@@689 prose
+UAC MAY 选择不在 re-INVITE 中添加 Alert-Info 头字段或 Content-Disposition 为 "alert" 的消息体，因为 UAS 通常不会在收到 re-INVITE 时提醒用户。
+
+@@690 prose
+与可以分叉的 INVITE 不同，re-INVITE 永远不会分叉，因此只会生成单个最终响应。re-INVITE 永不分叉的原因是：Request-URI 标识的是建立该对话时所针对的那个 UA 实例作为目标，而不是标识某个用户的地址记录（address-of-record）。
+
+@@691 prose
+请注意，当任一方向上还有另一个 INVITE 事务正在进行时，UAC MUST NOT 在对话内发起新的 INVITE 事务。
+
+@@692 list
+1. 如果存在正在进行的 INVITE 客户端事务，则 TU MUST 等到该事务到达 completed（已完成）或 terminated（已终止）状态后，再发起新的 INVITE。
+
+@@693 list
+2. 如果存在正在进行的 INVITE 服务器事务，则 TU MUST 等到该事务到达 confirmed（已确认）或 terminated（已终止）状态后，再发起新的 INVITE。
+
+@@694 prose
+不过，当有一个 INVITE 事务正在进行时，UA MAY 发起一个常规事务。当有一个常规事务正在进行时，UA 也 MAY 发起一个 INVITE 事务。
+
+@@695 prose
+如果 UA 收到对 re-INVITE 的非 2xx 最终响应，则会话参数 MUST 保持不变，就如同未发出过该 re-INVITE 一样。请注意，如第 12.2.1.2 节所述，如果该非 2xx 最终响应是 481（Call/Transaction Does Not Exist，呼叫/事务不存在）或 408（Request Timeout，请求超时），或者对该 re-INVITE 完全没有收到任何响应（即 INVITE 客户端事务返回超时），则 UAC 将终止该对话。
+
+@@696 prose
+如果 UAC 收到对 re-INVITE 的 491 响应，它 SHOULD 启动一个定时器，其取值 T 按下述方式选择：
+
+@@697 list
+1. 如果 UAC 是该对话 ID 的 Call-ID 的所有者（意味着该值由它生成），则 T 取 2.1 秒到 4 秒之间按 10 毫秒为单位随机选定的值。
+
+@@698 list
+2. 如果 UAC 不是该对话 ID 的 Call-ID 的所有者，则 T 取 0 到 2 秒之间按 10 毫秒为单位随机选定的值。
+
+@@699 prose
+当定时器触发时，如果 UAC 仍然希望进行该会话修改，则 SHOULD 再次尝试该 re-INVITE。例如，如果该呼叫已经通过 BYE 挂断，则不会再发起该 re-INVITE。
+
+@@700 prose
+发送 re-INVITE 的规则，以及为对 re-INVITE 的 2xx 响应生成 ACK 的规则，与初始 INVITE 相同（第 13.2.1 节）。
+
+@@701 heading
+UAS 行为
+
+@@702 prose
+第 13.3.1 节描述了区分进入的 re-INVITE 与进入的初始 INVITE、以及处理针对现有对话的 re-INVITE 的过程。
+
+@@703 prose
+如果 UAS 在针对同一对话上 CSeq 序列号更低的一个 INVITE 发出最终响应之前，收到了第二个 INVITE，则 MUST 对第二个 INVITE 返回 500（Server Internal Error，服务器内部错误）响应，并且 MUST 包含一个 Retry-After 头字段，其值为 0 到 10 秒之间随机选定的秒数。
+
+@@704 prose
+如果 UAS 在某个对话上收到了一个 INVITE，而它自己在同一对话上发出的 INVITE 仍在进行中，则 MUST 对收到的该 INVITE 返回 491（Request Pending，请求待处理）响应。
+
+@@705 prose
+如果 UA 收到针对现有对话的 re-INVITE，它 MUST 检查会话描述中的任何版本标识符，或者，如果不存在版本标识符，则检查会话描述的内容，以判断其是否发生变化。如果会话描述已经变化，则 UAS MUST 相应地调整会话参数，可能需要在请求用户确认之后进行。
+
+@@706 prose
+会话描述的版本机制可用于适应会议中新加入者的能力、添加或删除媒体，或者从单播会议改为多播会议。
+
+@@707 prose
+如果新的会话描述不可接受，UAS 可以通过对该 re-INVITE 返回 488（Not Acceptable Here，此处不可接受）响应来拒绝它。该响应 SHOULD 包含一个 Warning 头字段。
+
+@@708 prose
+如果 UAS 生成了 2xx 响应却始终未收到 ACK，它 SHOULD 生成一个 BYE 来终止该对话。
+
+@@709 prose
+UAS MAY 选择不为 re-INVITE 生成 180（Ringing，振铃）响应，因为 UAC 通常不会把这一信息呈现给用户。出于同样的原因，UAS 也可以选择在对 re-INVITE 的响应中不使用 Alert-Info 头字段或 Content-Disposition 为 "alert" 的消息体。
+
+@@710 prose
+在 2xx 中提供 offer 的 UAS（因为该 INVITE 不含 offer）SHOULD 按照如同该 UAS 发起一次全新呼叫的方式构造该 offer，但要受制于在 SDP 情形下 [13] 所述“发送用于更新现有会话的 offer”这一约束。具体而言，这意味着它 SHOULD 包含该 UA 愿意支持的尽可能多的媒体格式和媒体类型。UAS MUST 确保该会话描述在媒体格式、传输方式或其他需要由对端支持的参数上与其先前的会话描述相重叠。这是为了避免对端需要拒绝该会话描述。不过，如果该会话描述对 UAC 来说不可接受，则 UAC SHOULD 生成一个带有有效会话描述的 answer，然后发送一个 BYE 来终止该会话。
+
+@@712 heading
+终止会话

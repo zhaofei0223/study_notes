@@ -1,0 +1,59 @@
+### [1979] prose  (section: 25.1 Basic Rules)
+SIP header field values can be folded onto multiple lines if the continuation line begins with a space or horizontal tab.  All linear white space, including folding, has the same semantics as SP.  A recipient MAY replace any linear white space with a single SP before interpreting the field value or forwarding the message downstream. This is intended to behave exactly as HTTP/1.1 as described in RFC 2616 [8].  The SWS construct is used when linear white space is optional, generally between tokens and separators.
+
+### [1981] prose  (section: 25.1 Basic Rules)
+To separate the header name from the rest of value, a colon is used, which, by the above rule, allows whitespace before, but no line break, and whitespace after, including a linebreak.  The HCOLON defines this construct.
+
+### [1983] prose  (section: 25.1 Basic Rules)
+The TEXT-UTF8 rule is only used for descriptive field contents and values that are not intended to be interpreted by the message parser. Words of *TEXT-UTF8 contain characters from the UTF-8 charset (RFC 2279 [7]).  The TEXT-UTF8-TRIM rule is used for descriptive field contents that are n t quoted strings, where leading and trailing LWS is not meaningful.  In this regard, SIP differs from HTTP, which uses the ISO 8859-1 character set.
+
+### [1985] prose  (section: 25.1 Basic Rules)
+A CRLF is allowed in the definition of TEXT-UTF8-TRIM only as part of a header field continuation.  It is expected that the folding LWS will be replaced with a single SP before interpretation of the TEXT-UTF8-TRIM value.
+
+### [1986] prose  (section: 25.1 Basic Rules)
+Hexadecimal numeric characters are used in several protocol elements. Some elements (authentication) force hex alphas to be lower case.
+
+### [1988] prose  (section: 25.1 Basic Rules)
+Many SIP header field values consist of words separated by LWS or special characters.  Unless otherwise stated, tokens are case-insensitive.  These special characters MUST be in a quoted string to be used within a parameter value.  The word construct is used in Call-ID to allow most separators to be used.
+
+### [1990] prose  (section: 25.1 Basic Rules)
+When tokens are used or separators are used between elements, whitespace is often allowed before or after these characters:
+
+### [1992] prose  (section: 25.1 Basic Rules)
+Comments can be included in some SIP header fields by surrounding the comment text with parentheses.  Comments are only allowed in fields containing "comment" as part of their field value definition.  In all other fields, parentheses are considered part of the field value.
+
+### [1994] prose  (section: 25.1 Basic Rules)
+ctext includes all chars except left and right parens and backslash. A string of text is parsed as a single word if it is quoted using double-quote marks.  In quoted strings, quotation marks (") and backslashes (\) need to be escaped.
+
+### [1996] prose  (section: 25.1 Basic Rules)
+The backslash character ("\") MAY be used as a single-character quoting mechanism only within quoted-string and comment constructs. Unlike HTTP/1.1, the characters CR and LF cannot be escaped by this mechanism to avoid conflict with line folding and header separation.
+
+### [2002] prose  (section: 25.1 Basic Rules)
+The BNF for telephone-subscriber can be found in RFC 2806 [9].  Note, however, that any characters allowed there that are not allowed in the user part of the SIP URI MUST be escaped.
+
+### [2064] prose  (section: 25.1 Basic Rules)
+SIP is not an easy protocol to secure.  Its use of intermediaries, its multi-faceted trust relationships, its expected usage between elements with no trust at all, and its user-to-user operation make security far from trivial.  Security solutions are needed that are deployable today, without extensive coordination, in a wide variety of environments and usages.  In order to meet these diverse needs, several distinct mechanisms applicable to different aspects and usages of SIP will be required.
+
+### [2065] prose  (section: 25.1 Basic Rules)
+Note that the security of SIP signaling itself has no bearing on the security of protocols used in concert with SIP such as RTP, or with the security implications of any specific bodies SIP might carry (although MIME security plays a substantial role in securing SIP). Any media associated with a session can be encrypted end-to-end independently of any associated SIP signaling.  Media encryption is outside the scope of this document.
+
+### [2066] prose  (section: 25.1 Basic Rules)
+The considerations that follow first examine a set of classic threat models that broadly identify the security needs of SIP.  The set of security services required to address these threats is then detailed, followed by an explanation of several security mechanisms that can be used to provide these services.  Next, the requirements for implementers of SIP are enumerated, along with exemplary deployments in which these security mechanisms could be used to improve the security of SIP.  Some notes on privacy conclude this section.
+
+### [2067] heading  (section: 26.1 Attacks and Threat Models)
+Attacks and Threat Models
+
+### [2068] prose  (section: 26.1 Attacks and Threat Models)
+This section details some threats that should be common to most deployments of SIP.  These threats have been chosen specifically to illustrate each of the security services that SIP requires.
+
+### [2069] prose  (section: 26.1 Attacks and Threat Models)
+The following examples by no means provide an exhaustive list of the threats against SIP; rather, these are "classic" threats that demonstrate the need for particular security services that can potentially prevent whole categories of threats.
+
+### [2070] prose  (section: 26.1 Attacks and Threat Models)
+These attacks assume an environment in which attackers can potentially read any packet on the network - it is anticipated that SIP will frequently be used on the public Internet.  Attackers on the network may be able to modify packets (perhaps at some compromised intermediary).  Attackers may wish to steal services, eavesdrop on communications, or disrupt sessions.
+
+### [2071] heading  (section: 26.1.1 Registration Hijacking)
+Registration Hijacking
+
+### [2072] prose  (section: 26.1.1 Registration Hijacking)
+The SIP registration mechanism allows a user agent to identify itself to a registrar as a device at which a user (designated by an address of record) is located.  A registrar assesses the identity asserted in the From header field of a REGISTER message to determine whether this request can modify the contact addresses associated with the address-of-record in the To header field.  While these two fields are frequently the same, there are many valid deployments in which a third-party may register contacts on a user's behalf.

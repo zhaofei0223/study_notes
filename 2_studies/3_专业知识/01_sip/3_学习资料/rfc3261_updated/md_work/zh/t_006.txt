@@ -1,0 +1,140 @@
+@@199 prose
+头域值（field-value）的格式按头域名逐个定义。它要么是一段不透明的 TEXT-UTF8 八位组序列，要么是空白、token、分隔符和带引号字符串的组合。许多现有头域遵循如下一般形式：一个值，后面跟随以分号分隔的若干个 parameter-name=parameter-value 参数对：
+
+@@200 prose
+field-name: field-value *(;parameter-name=parameter-value)
+
+@@201 prose
+尽管一个头域值上可以附加任意数量的参数对，但任何给定的 parameter-name MUST NOT 出现多于一次。
+
+@@202 prose
+比较头域时，字段名始终不区分大小写。除非某个头域的定义中另有说明，字段值、参数名和参数值都不区分大小写。token 始终不区分大小写。除非另有规定，以带引号字符串表示的取值区分大小写。例如，
+
+@@203 prose
+Contact: <sip:alice@atlanta.com>;expires=3600
+
+@@204 prose
+等价于
+
+@@205 prose
+CONTACT: <sip:alice@atlanta.com>;ExPiReS=3600
+
+@@206 prose
+而
+
+@@207 prose
+Content-Disposition: session;handling=optional
+
+@@208 prose
+等价于
+
+@@209 prose
+content-disposition: Session;HANDLING=OPTIONAL
+
+@@210 prose
+下面两个头域则并不等价：
+
+@@212 heading
+头域分类
+
+@@213 prose
+有些头域只在请求中有意义，有些只在响应中有意义，分别称为请求头域和响应头域。如果某个头域出现在与其类别不匹配的消息中（例如响应中出现了请求头域），它 MUST 被忽略。第 20 节定义了每个头域的类别。
+
+@@214 heading
+紧缩形式
+
+@@215 prose
+SIP 提供了一种用缩写形式表示常用头域名的机制。当消息否则会变得过大、无法由其可用的传输承载时（例如使用 UDP 时超出最大传输单元（MTU）），这种机制可能有用。这些紧缩形式在第 20 节中定义。在不改变消息语义的前提下，任何时候都可以用紧缩形式替换较长形式的头域名。同一消息中，头域名的长形式和短形式 MAY 同时出现。实现 MUST 同时接受每个头域名的长形式和短形式。
+
+@@216 heading
+消息体
+
+@@217 prose
+除非另有说明，请求（包括本规范扩展中定义的新请求）MAY 携带消息体。消息体的解释取决于请求方法。
+
+@@218 prose
+对于响应消息，请求方法和响应状态码共同决定消息体的类型与解释方式。所有响应都 MAY 包含消息体。
+
+@@219 heading
+消息体类型
+
+@@220 prose
+消息体的 Internet 媒体类型 MUST 由 Content-Type 头域给出。如果消息体经过了任何编码（如压缩），则 MUST 由 Content-Encoding 头域指明；否则 Content-Encoding MUST 被省略。在适用时，消息体的字符集作为 Content-Type 头域值的一部分给出。
+
+@@221 prose
+RFC 2046 [11] 定义的 "multipart" MIME 类型 MAY 在消息体中使用。如果远端实现通过不再包含 multipart 的 Accept 头域提出要求，则发送含有 multipart 消息体的请求的实现 MUST 以非 multipart 的消息体发送会话描述。
+
+@@222 prose
+SIP 消息 MAY 包含二进制消息体或体部（body part）。当发送方未提供显式的 charset 参数时，"text" 类型的媒体子类型默认的 charset 取值为 "UTF-8"。
+
+@@223 heading
+消息体长度
+
+@@224 prose
+消息体的字节长度由 Content-Length 头域给出。第 20.14 节详细说明该头域必须包含的内容。
+
+@@225 prose
+HTTP/1.1 的 "chunked" 传输编码 MUST NOT 用于 SIP。（注：chunked 编码会修改消息体，以便把消息体作为一系列分块逐个传输，每个分块都带有自己的长度指示。）
+
+@@227 heading
+SIP 消息的定界
+
+@@228 prose
+与 HTTP 不同，SIP 实现可以使用 UDP 或其他不可靠数据报协议。每个这样的数据报携带一个请求或响应。关于使用不可靠传输时的限制，见第 18 节。
+
+@@229 prose
+在面向流的传输上处理 SIP 消息的实现 MUST 忽略出现在起始行之前的任何 CRLF [H4.1]。
+
+@@230 prose
+Content-Length 头域值用于在流中定位每条 SIP 消息的结束位置。当通过面向流的传输发送 SIP 消息时，它总是存在。
+
+@@231 heading
+通用用户代理行为
+
+@@232 prose
+用户代理代表一个终端系统。它包含生成请求的用户代理客户端（UAC）和应答请求的用户代理服务器（UAS）。UAC 能够根据某种外部刺激（用户按下按钮，或 PSTN 线路上的信号）生成请求并处理响应。UAS 能够接收请求，并根据用户输入、外部刺激、程序执行结果或其他机制生成响应。
+
+@@233 prose
+UAC 发送请求时，请求经过若干代理服务器，由它们朝 UAS 方向转发；UAS 生成响应时，响应朝 UAC 方向转发。
+
+@@234 prose
+UAC 与 UAS 的过程在很大程度上取决于两个因素：其一，请求或响应是在对话内还是对话外；其二，请求所用的方法。对话在第 12 节详细讨论；它表示用户代理之间的对等关系，由诸如 INVITE 这样的特定 SIP 方法建立。
+
+@@235 prose
+本节讨论 UAC 与 UAS 在处理对话外请求时与方法无关的规则。当然，这也包括那些本身用于建立对话的请求。
+
+@@236 prose
+对话外请求与响应的安全过程在第 26 节描述。具体来说，存在使 UAS 与 UAC 相互认证的机制；此外还通过用 S/MIME 加密消息体来支持一组有限的隐私特性。
+
+@@237 heading
+UAC 行为
+
+@@238 prose
+本节涵盖对话外的 UAC 行为。
+
+@@239 heading
+生成请求
+
+@@240 prose
+UAC 构造的合法 SIP 请求 MUST 至少包含以下头域：To、From、CSeq、Call-ID、Max-Forwards 和 Via；这些头域在所有 SIP 请求中都是必需的。这六个头域是 SIP 消息的基本构件，因为它们共同提供了大部分关键的消息路由服务，包括消息的寻址、响应的路由、限制消息的传播、消息的排序以及事务的唯一标识。除这些头域之外，还必须有必需的请求行，其中包含方法、Request-URI 和 SIP 版本。
+
+@@241 prose
+在对话外发送的请求的例子包括：用于建立会话的 INVITE（第 13 节），以及用于查询能力的 OPTIONS（第 11 节）。
+
+@@242 heading
+Request-URI
+
+@@243 prose
+消息的初始 Request-URI 应该（SHOULD）设置为 To 字段中 URI 的取值。一个显著的例外是 REGISTER 方法；REGISTER 的 Request-URI 设置行为在第 10 节给出。出于隐私原因或为了方便，把这些字段设置为相同的值也可能并不合适（特别是当发起方 UA 预计 Request-URI 会在传输途中被改变时）。
+
+@@244 prose
+在某些特殊情况下，预先存在的路由集会影响到消息的 Request-URI。预先存在的路由集是一个有序的 URI 集合，标识一串服务器，UAC 会把对话外的出向请求发给这些服务器。通常，它们由用户或服务提供方以手动方式或其他非 SIP 机制在 UA 上配置。当服务提供方希望为 UA 配置出站代理时，建议（RECOMMENDED）通过为其提供一个只含一个 URI（即该出站代理的 URI）的预先存在的路由集的方式来完成。
+
+@@245 prose
+当存在预先存在的路由集时，MUST 遵循第 12.2.1.1 节中详细描述的填充 Request-URI 与 Route 头域的过程（即使并不存在对话），其中把所期望的 Request-URI 用作远端目标 URI。
+
+@@246 heading
+To
+
+@@247 prose
+To 头域首先且最重要的是指明请求所期望的“逻辑”接收者，也就是作为该请求目标的用户或资源的地址记录（address-of-record）。这未必是该请求的最终接收者。To 头域 MAY 包含 SIP 或 SIPS URI，在适当时也可以使用其他 URI 方案（例如 tel URL，RFC 2806 [9]）。所有 SIP 实现 MUST 支持 SIP URI 方案；任何支持 TLS 的实现 MUST 支持 SIPS URI 方案。To 头域允许携带显示名（display name）。

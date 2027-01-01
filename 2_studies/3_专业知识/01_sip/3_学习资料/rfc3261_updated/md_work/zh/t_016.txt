@@ -1,0 +1,95 @@
+@@600 prose
+如果远端序列号（remote sequence number）为空，则 MUST 将其设置为该请求中 CSeq 头字段值里的序列号。如果远端序列号不为空，但请求中的序列号低于远端序列号，则该请求属于乱序，MUST 以 500（Server Internal Error，服务器内部错误）响应予以拒绝。如果远端序列号不为空，且请求中的序列号大于远端序列号，则该请求是有序的。CSeq 序列号有可能比远端序列号高出不止一个。这不属于错误情形，UAS SHOULD 准备好接收并处理 CSeq 值比此前收到的请求高出超过 1 的请求。此时 UAS MUST 将远端序列号设置为该请求中 CSeq 头字段值里的序列号。
+
+@@601 prose
+如果代理对 UAC 生成的请求发起认证挑战（challenge），则 UAC 必须以携带凭据的方式重新提交该请求。重新提交的请求会带有一个新的 CSeq 编号。UAS 永远不会看到第一个请求，因此会注意到 CSeq 编号空间中存在一个间隙。这种间隙并不代表任何错误情形。
+
+@@602 prose
+当 UAS 收到目标刷新请求（target refresh request）时，如果该请求中存在 Contact 头字段，则 MUST 用其中的 URI 替换该对话的远端目标 URI。
+
+@@604 heading
+对话的终止
+
+@@605 prose
+无论使用何种方法，只要一个对话之外的请求产生了非 2xx 的最终响应，那么通过该请求的临时响应所创建的任何早期对话都会被终止。终止已确认对话的机制是与方法相关的。在本规范中，BYE 方法终止一个会话以及与之关联的对话。详见第 15 节。
+
+@@606 heading
+会话的发起
+
+@@607 heading
+概述
+
+@@608 prose
+当用户代理客户端希望发起一个会话（例如音频、视频或游戏）时，它会构造一个 INVITE 请求。INVITE 请求请求服务器建立一个会话。该请求可由代理转发，最终到达一个或多个有可能接受该邀请的 UAS。这些 UAS 通常需要询问用户是否接受邀请。经过一段时间后，这些 UAS 可以通过发送 2xx 响应来接受邀请（意味着将建立会话）。如果邀请不被接受，则根据拒绝的原因发送 3xx、4xx、5xx 或 6xx 响应。在发送最终响应之前，UAS 还可以发送临时响应（1xx），就联系被叫用户的进展向 UAC 作出通告。
+
+@@609 prose
+在可能收到一个或多个临时响应之后，UAC 将收到一个或多个 2xx 响应，或者一个非 2xx 的最终响应。由于收到 INVITE 的最终响应可能耗时很长，INVITE 事务的可靠性机制与其他请求（如 OPTIONS）不同。一旦收到最终响应，UAC 需要对其收到的每一个最终响应发送 ACK。发送该 ACK 的过程取决于响应的类型。对于 300 到 699 之间的最终响应，ACK 的处理在事务层完成，并遵循一组规则（见第 17 节）。对于 2xx 响应，ACK 由 UAC 核心生成。
+
+@@610 prose
+对 INVITE 的 2xx 响应会建立一个会话，同时它还会在发出该 INVITE 的 UA 与生成该 2xx 响应的 UA 之间创建一个对话。因此，当收到来自不同远端 UA 的多个 2xx 响应时（由于 INVITE 被分叉），每个 2xx 都会建立不同的对话。所有这些对话都属于同一个呼叫。
+
+@@611 prose
+本节详细说明使用 INVITE 建立会话的过程。支持 INVITE 的 UA MUST 同时支持 ACK、CANCEL 和 BYE。
+
+@@612 heading
+UAC 处理
+
+@@613 heading
+创建初始 INVITE
+
+@@614 prose
+由于初始 INVITE 表示一个对话之外的请求，其构造遵循第 8.1.1 节的过程。对于 INVITE 这一特定情形，还需要额外的处理。
+
+@@615 prose
+INVITE 中 SHOULD 存在一个 Allow 头字段（第 20.5 节）。它表明在该对话持续期间，可以在发送该 INVITE 的 UA 上调用哪些方法。例如，能够接收对话内 INFO 请求[34]的 UA SHOULD 包含一个 Allow 头字段，其中列出 INFO 方法。
+
+@@616 prose
+INVITE 中 SHOULD 存在一个 Supported 头字段（第 20.37 节）。它枚举了 UAC 所理解的全部扩展。
+
+@@617 prose
+INVITE 中 MAY 存在一个 Accept 头字段（第 20.1 节）。它表明该 UA 可接受哪些 Content-Type，既包括它所收到的响应中的内容类型，也包括在其后由该 INVITE 所建立的对话内发给它的任何请求中的内容类型。Accept 头字段在表明对各种会话描述格式的支持时尤其有用。
+
+@@618 prose
+UAC MAY 添加一个 Expires 头字段（第 20.19 节）来限定邀请的有效期。如果到达了 Expires 头字段所指示的时间而仍未收到该 INVITE 的最终应答，则 UAC 核心 SHOULD 按照第 9 节为该 INVITE 生成一个 CANCEL 请求。
+
+@@619 prose
+UAC 还可以发现添加以下头字段是有用的，其中包括 Subject（第 20.36 节）、Organization（第 20.25 节）和 User-Agent（第 20.41 节）。它们都含有与该 INVITE 相关的信息。
+
+@@620 prose
+UAC MAY 选择为 INVITE 添加一个消息体（message body）。第 8.1.1.10 节讨论了如何构造描述该消息体所需的头字段——其中包括 Content-Type。
+
+@@621 prose
+对于包含会话描述的消息体，有特殊的规则——其对应的 Content-Disposition 为 "session"。SIP 使用 offer/answer 模型：一方 UA 发送一个会话描述，称为 offer（提议），其中包含对会话的拟定描述。offer 指明期望的通信方式（音频、视频、游戏）、这些方式的参数（如编解码器类型），以及用于从应答方（answerer）接收媒体的地址。另一方 UA 则以另一个会话描述作为响应，称为 answer（应答），其中指明哪些通信方式被接受、适用于这些方式的参数，以及用于从提议方（offerer）接收媒体的地址。一次 offer/answer 交换是在一个对话的上下文之内进行的，因此如果一个 SIP INVITE 导致多个对话，则每个对话都是一次独立的 offer/answer 交换。offer/answer 模型对何时可以发出 offer 和 answer 作了限制（例如，当一个 offer 尚在进行中时，不能再发出新的 offer）。这导致了对 offer 和 answer 在 SIP 消息中可出现在何处的限制。在本规范中，offer 和 answer 只能出现在 INVITE 请求与响应以及 ACK 中。对 offer 和 answer 的使用还有进一步的限制。对于初始 INVITE 事务，规则如下：
+
+@@622 list
+- 初始 offer MUST 位于 INVITE 中，或者（若不位于其中）位于 UAS 返回给 UAC 的第一个可靠的非失败消息中。在本规范中，该消息即最终 2xx 响应。
+
+@@623 list
+- 如果初始 offer 位于 INVITE 中，则 answer MUST 位于 UAS 返回给 UAC、且与该 INVITE 相关联的可靠的非失败消息中。在本规范中，该消息仅指对该 INVITE 的最终 2xx 响应。同一个精确的 answer MAY 同时被放入在 answer 之前发送的任何临时响应中。UAC MUST 将其收到的第一个会话描述视为 answer，并且 MUST 忽略对该初始 INVITE 的后续响应中的任何会话描述。
+
+@@624 list
+- 如果初始 offer 位于 UAS 返回给 UAC 的第一个可靠的非失败消息中，则 answer MUST 位于对该消息的确认（在本规范中，即对 2xx 响应的 ACK）中。
+
+@@625 list
+- 在已发送或已收到对第一个 offer 的 answer 之后，UAC MAY 依据该方法所规定的规则，在请求中生成后续的 offer；但仅限于它已经收到此前所有 offer 的 answer，并且未发送过任何尚未得到 answer 的 offer 的情形。
+
+@@626 list
+- 一旦 UAS 已发送或已收到对初始 offer 的 answer，它 MUST NOT 在对其初始 INVITE 的任何响应中生成后续的 offer。这意味着，仅基于本规范的 UAS 在初始事务完成之前绝不能生成后续 offer。
+
+@@627 prose
+具体而言，上述规则为仅遵从本规范的 UA 规定了两种交换——offer 位于 INVITE 中、answer 位于 2xx 中（也可能同时出现在 1xx 中，且取值相同）；或者 offer 位于 2xx 中、answer 位于 ACK 中。所有支持 INVITE 的用户代理 MUST 支持这两种交换。
+
+@@628 prose
+所有用户代理 MUST 支持会话描述协议（Session Description Protocol，SDP）（RFC 2327 [1]）作为描述会话语义的手段，并且其用于构造 offer 和 answer 的方式 MUST 遵循 [13] 中定义的过程。
+
+@@629 prose
+刚才描述的 offer/answer 模型的限制，仅适用于 Content-Disposition 头字段值为 "session" 的消息体。因此，INVITE 和 ACK 有可能都包含消息体（例如，INVITE 携带一张照片（Content-Disposition: render），而 ACK 携带一个会话描述（Content-Disposition: session））。
+
+@@630 prose
+如果 Content-Disposition 头字段缺失，则 Content-Type 为 application/sdp 的消息体隐含表示 disposition "session"，而其他内容类型隐含表示 "render"。
+
+@@631 prose
+INVITE 创建完成之后，UAC 遵循为在对话之外发送请求所定义的过程（第 8 节）。这会构造出一个客户端事务，该事务最终将发送该请求并把响应交付给 UAC。
+
+@@632 heading
+处理 INVITE 响应

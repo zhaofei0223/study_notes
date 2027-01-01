@@ -1,0 +1,56 @@
+@@50 prose
+Contact 包含一个 SIP 或 SIPS URI，它表示可直接联系到 Alice 的路由，通常由位于全限定域名（FQDN）下的用户名构成。虽然首选 FQDN，但许多终端系统并没有注册域名，因此也允许使用 IP 地址。Via 头域告诉其他元素把响应发往何处，而 Contact 头域告诉其他元素把后续请求发往何处。
+
+@@51 prose
+Max-Forwards 用于限制请求在到达其目的地途中可以经过的跳数。它由一个整数构成，每经过一跳减一。
+
+@@52 prose
+Content-Type 包含对消息体的描述（示例中未给出消息体）。
+
+@@53 prose
+Content-Length 包含对消息体字节数的计数（八位组计数）。
+
+@@54 prose
+SIP 头域的完整集合在第 20 节中定义。
+
+@@55 prose
+会话的细节，例如媒体类型、编解码器或采样率，并不用 SIP 描述。SIP 消息的消息体中携带的是用某种其他协议格式编码的会话描述。会话描述协议（SDP，RFC 2327 [1]）就是其中一种格式。这条 SDP 消息（示例中未给出）由 SIP 消息携带，其方式类似于电子邮件携带文档附件，或 HTTP 消息携带网页。
+
+@@56 prose
+由于软电话并不知道 Bob 的位置，也不知道 biloxi.com 域中的 SIP 服务器，软电话把 INVITE 发送给为 Alice 所在的域 atlanta.com 服务的 SIP 服务器。atlanta.com SIP 服务器的地址可以预先配置在 Alice 的软电话中，也可以通过 DHCP 等方式发现。
+
+@@57 prose
+atlanta.com SIP 服务器是一类称为代理服务器的 SIP 服务器。代理服务器接收 SIP 请求，并代表请求方将其转发出去。在本例中，该代理服务器收到 INVITE 请求，并向 Alice 的软电话回送一个 100 (Trying) 响应。100 (Trying) 响应表示 INVITE 已被接收，且该代理正在代表 Alice 把 INVITE 路由到目的地。SIP 的响应使用三位数字代码加描述性短语。该响应中的 To、From、Call-ID、CSeq 以及 Via 中的 branch 参数与 INVITE 相同，这样 Alice 的软电话就能把这个响应与已发出的 INVITE 关联起来。atlanta.com 代理服务器定位 biloxi.com 的代理服务器，其方式是（可能）执行一种特定类型的 DNS（域名服务）查询，找出为 biloxi.com 域服务的 SIP 服务器，具体过程见 [4]。由此它获得 biloxi.com 代理服务器的 IP 地址，并把 INVITE 请求转发（即代理）到那里。在转发请求之前，atlanta.com 代理服务器会追加一个 Via 头域值，其中包含它自己的地址（INVITE 的第一个 Via 中已经有 Alice 的地址）。biloxi.com 代理服务器收到 INVITE 后，向 atlanta.com 代理服务器回送 100 (Trying) 响应，表示已收到 INVITE 且正在处理该请求。该代理服务器查询一个通常称为位置服务的数据库，其中保存着 Bob 当前的 IP 地址。（下一节将说明这个数据库如何被填充。）biloxi.com 代理服务器再向 INVITE 中添加一个带自身地址的 Via 头域值，并将其代理给 Bob 的 SIP 电话。
+
+@@58 prose
+Bob 的 SIP 电话收到 INVITE 后，提醒 Bob 有来自 Alice 的来电，以便 Bob 决定是否接听，也就是说，Bob 的电话振铃。Bob 的 SIP 电话用 180 (Ringing) 响应来表明这一点，该响应沿两个代理按反方向路由回去。每个代理都用 Via 头域来确定把响应发往何处，并把最上面的自身地址移除。因此，尽管最初路由 INVITE 需要 DNS 和位置服务查询，180 (Ringing) 响应却可以在不做查询、也不需要代理维护状态的情况下返回给主叫方。这还带来一个有利的性质：凡是看到 INVITE 的代理，也会看到对该 INVITE 的所有响应。
+
+@@59 prose
+当 Alice 的软电话收到 180 (Ringing) 响应后，它把这一信息告知 Alice，方式可以是播放回铃音，也可以是在 Alice 的屏幕上显示一条消息。
+
+@@60 prose
+在本例中，Bob 决定接听来电。当他拿起听筒时，他的 SIP 电话发送 200 (OK) 响应，表示呼叫已被应答。该 200 (OK) 含有一个消息体，其中是 Bob 愿意与 Alice 建立的会话类型的 SDP 媒体描述。于是，SDP 消息进行了一次两阶段的交换：Alice 发送一条给 Bob，Bob 又回送一条给 Alice。这种两阶段交换提供了基本的协商能力，它基于 SDP 交换的简单 offer/answer（提供/应答）模型。如果 Bob 不想接听，或正在另一个呼叫中，就会发送一个错误响应而不是 200 (OK)，其结果是不会建立任何媒体会话。SIP 响应码的完整列表见第 21 节。Bob 发出的 200 (OK)（图 1 中的消息 F9）可能如下所示：
+
+@@62 prose
+（Bob 的 SDP 未给出）
+
+@@63 prose
+响应的第一行包含响应码（200）和原因短语（OK）。其余各行是头域。Via、To、From、Call-ID 和 CSeq 头域都是从 INVITE 请求中复制的。（共有三个 Via 头域值——一个由 Alice 的 SIP 电话添加，一个由 atlanta.com 代理添加，一个由 biloxi.com 代理添加。）Bob 的 SIP 电话为 To 头域添加了一个 tag 参数。两个端点都会把这个 tag 纳入对话，并在该呼叫后续所有的请求和响应中携带它。Contact 头域包含一个 URI，Bob 可通过它在其 SIP 电话上被直接联系。Content-Type 与 Content-Length 指向包含 Bob 的 SDP 媒体信息的消息体（未给出）。
+
+@@64 prose
+除了本例所示的 DNS 查询与位置服务查询之外，代理服务器还可以作出灵活的“路由决策”，决定把请求发往何处。例如，如果 Bob 的 SIP 电话返回 486 (Busy Here) 响应，biloxi.com 代理服务器就可以把 INVITE 代理到 Bob 的语音信箱服务器。代理服务器还可以同时把 INVITE 发往多个位置。这种并行搜索称为分叉（forking）。
+
+@@65 prose
+在本例中，200 (OK) 沿两个代理路由回 Alice 的软电话，软电话随即停止回铃音，并提示呼叫已被应答。最后，Alice 的软电话向 Bob 的 SIP 电话发送确认消息 ACK，以确认收到最终响应（200 (OK)）。在此例中，ACK 由 Alice 的软电话直接发给 Bob 的 SIP 电话，绕过了两个代理。之所以可以如此，是因为端点已通过 INVITE/200 (OK) 交换从 Contact 头域中获知了对方的地址，而在最初发送 INVITE 时这些信息是未知的。两个代理所做的查询不再需要，因此代理退出了呼叫流程。至此，用于建立 SIP 会话的 INVITE/200/ACK 三次握手完成。会话建立的完整细节见第 13 节。
+
+@@66 prose
+此时 Alice 与 Bob 的媒体会话已经开始，他们按照在 SDP 交换中商定的格式发送媒体分组。一般来说，端到端的媒体分组所走的路径与 SIP 信令消息不同。
+
+@@67 prose
+在会话过程中，Alice 或 Bob 都可能决定修改媒体会话的特征。这是通过发送携带新媒体描述的 re-INVITE 完成的。该 re-INVITE 引用已有的对话，使对方知道这是要修改现有会话，而不是建立新会话。对方发送 200 (OK) 表示接受该修改。请求方用 ACK 应答该 200 (OK)。如果对方不接受这一修改，就发送诸如 488 (Not Acceptable Here) 的错误响应，该响应同样会收到 ACK。不过，re-INVITE 失败并不会导致现有呼叫失败——会话仍按先前协商好的特征继续进行。会话修改的完整细节见第 14 节。
+
+@@68 prose
+通话结束时，由 Bob 先挂断，并生成一条 BYE 消息。该 BYE 直接路由到 Alice 的软电话，同样绕过了代理。Alice 用 200 (OK) 响应确认收到 BYE，会话与 BYE 事务就此终止。这里不发送 ACK——ACK 只用于对 INVITE 请求的响应。对 INVITE 作这种特殊处理的原因后文会讨论，它与 SIP 的可靠性机制、振铃电话可能需要较长时间才被接听，以及分叉等因素有关。出于这一原因，SIP 中的请求处理通常划分为 INVITE 与非 INVITE 两类，后者指除 INVITE 之外的所有方法。会话终止的完整细节见第 15 节。
+
+@@69 prose
+第 24.2 节详细描述了图 1 中所示的各条消息。

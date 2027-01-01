@@ -1,0 +1,95 @@
+### [402] prose  (section: 9 Canceling a Request)
+CANCEL requests can be constructed and sent by both proxies and user agent clients.  Section 15 discusses under what conditions a UAC would CANCEL an INVITE request, and Section 16.10 discusses proxy usage of CANCEL.
+
+### [403] prose  (section: 9 Canceling a Request)
+A stateful proxy responds to a CANCEL, rather than simply forwarding a response it would receive from a downstream element.  For that reason, CANCEL is referred to as a "hop-by-hop" request, since it is responded to at each stateful proxy hop.
+
+### [404] heading  (section: 9.1 Client Behavior)
+Client Behavior
+
+### [405] prose  (section: 9.1 Client Behavior)
+A CANCEL request SHOULD NOT be sent to cancel a request other than INVITE.
+
+### [406] prose  (section: 9.1 Client Behavior)
+Since requests other than INVITE are responded to immediately, sending a CANCEL for a non-INVITE request would always create a race condition.
+
+### [407] prose  (section: 9.1 Client Behavior)
+The following procedures are used to construct a CANCEL request.  The Request-URI, Call-ID, To, the numeric part of CSeq, and From header fields in the CANCEL request MUST be identical to those in the request being cancelled, including tags.  A CANCEL constructed by a client MUST have only a single Via header field value matching the top Via value in the request being cancelled.  Using the same values for these header fields allows the CANCEL to be matched with the request it cancels (Section 9.2 indicates how such matching occurs). However, the method part of the CSeq header field MUST have a value of CANCEL.  This allows it to be identified and processed as a transaction in its own right (See Section 17).
+
+### [408] prose  (section: 9.1 Client Behavior)
+If the request being cancelled contains a Route header field, the CANCEL request MUST include that Route header field's values.
+
+### [409] prose  (section: 9.1 Client Behavior)
+This is needed so that stateless proxies are able to route CANCEL requests properly.
+
+### [410] prose  (section: 9.1 Client Behavior)
+The CANCEL request MUST NOT contain any Require or Proxy-Require header fields.
+
+### [411] prose  (section: 9.1 Client Behavior)
+Once the CANCEL is constructed, the client SHOULD check whether it has received any response (provisional or final) for the request being cancelled (herein referred to as the "original request").
+
+### [412] prose  (section: 9.1 Client Behavior)
+If no provisional response has been received, the CANCEL request MUST NOT be sent; rather, the client MUST wait for the arrival of a provisional response before sending the request.  If the original request has generated a final response, the CANCEL SHOULD NOT be sent, as it is an effective no-op, since CANCEL has no effect on requests that have already generated a final response.  When the client decides to send the CANCEL, it creates a client transaction for the CANCEL and passes it the CANCEL request along with the destination address, port, and transport.  The destination address, port, and transport for the CANCEL MUST be identical to those used to send the original request.
+
+### [413] prose  (section: 9.1 Client Behavior)
+If it was allowed to send the CANCEL before receiving a response for the previous request, the server could receive the CANCEL before the original request.
+
+### [414] prose  (section: 9.1 Client Behavior)
+Note that both the transaction corresponding to the original request and the CANCEL transaction will complete independently.  However, a UAC canceling a request cannot rely on receiving a 487 (Request Terminated) response for the original request, as an RFC 2543-compliant UAS will not generate such a response.  If there is no final response for the original request in 64*T1 seconds (T1 is defined in Section 17.1.1.1), the client SHOULD then consider the original transaction cancelled and SHOULD destroy the client transaction handling the original request.
+
+### [415] heading  (section: 9.2 Server Behavior)
+Server Behavior
+
+### [416] prose  (section: 9.2 Server Behavior)
+The CANCEL method requests that the TU at the server side cancel a pending transaction.  The TU determines the transaction to be cancelled by taking the CANCEL request, and then assuming that the request method is anything but CANCEL or ACK and applying the transaction matching procedures of Section 17.2.3.  The matching transaction is the one to be cancelled.
+
+### [417] prose  (section: 9.2 Server Behavior)
+The processing of a CANCEL request at a server depends on the type of server.  A stateless proxy will forward it, a stateful proxy might respond to it and generate some CANCEL requests of its own, and a UAS will respond to it.  See Section 16.10 for proxy treatment of CANCEL.
+
+### [418] prose  (section: 9.2 Server Behavior)
+A UAS first processes the CANCEL request according to the general UAS processing described in Section 8.2.  However, since CANCEL requests are hop-by-hop and cannot be resubmitted, they cannot be challenged by the server in order to get proper credentials in an Authorization header field.  Note also that CANCEL requests do not contain a Require header field.
+
+### [419] prose  (section: 9.2 Server Behavior)
+If the UAS did not find a matching transaction for the CANCEL according to the procedure above, it SHOULD respond to the CANCEL with a 481 (Call Leg/Transaction Does Not Exist).  If the transaction for the original request still exists, the behavior of the UAS on receiving a CANCEL request depends on whether it has already sent a final response for the original request.  If it has, the CANCEL request has no effect on the processing of the original request, no effect on any session state, and no effect on the responses generated for the original request.  If the UAS has not issued a final response for the original request, its behavior depends on the method of the original request.  If the original request was an INVITE, the UAS SHOULD immediately respond to the INVITE with a 487 (Request Terminated).  A CANCEL request has no impact on the processing of transactions with any other method defined in this specification.
+
+### [420] prose  (section: 9.2 Server Behavior)
+Regardless of the method of the original request, as long as the CANCEL matched an existing transaction, the UAS answers the CANCEL request itself with a 200 (OK) response.  This response is constructed following the procedures described in Section 8.2.6 noting that the To tag of the response to the CANCEL and the To tag in the response to the original request SHOULD be the same.  The response to CANCEL is passed to the server transaction for transmission.
+
+### [421] heading  (section: 10 Registrations)
+Registrations
+
+### [422] heading  (section: 10.1 Overview)
+Overview
+
+### [423] prose  (section: 10.1 Overview)
+SIP offers a discovery capability.  If a user wants to initiate a session with another user, SIP must discover the current host(s) at which the destination user is reachable.  This discovery process is frequently accomplished by SIP network elements such as proxy servers and redirect servers which are responsible for receiving a request, determining where to send it based on knowledge of the location of the user, and then sending it there.  To do this, SIP network elements consult an abstract service known as a location service, which provides address bindings for a particular domain.  These address bindings map an incoming SIP or SIPS URI, sip:bob@biloxi.com, for example, to one or more URIs that are somehow "closer" to the desired user, sip:bob@engineering.biloxi.com, for example. Ultimately, a proxy will consult a location service that maps a received URI to the user agent(s) at which the desired recipient is currently residing.
+
+### [424] prose  (section: 10.1 Overview)
+Registration creates bindings in a location service for a particular domain that associates an address-of-record URI with one or more contact addresses.  Thus, when a proxy for that domain receives a request whose Request-URI matches the address-of-record, the proxy will forward the request to the contact addresses registered to that address-of-record.  Generally, it only makes sense to register an address-of-record at a domain's location service when requests for that address-of-record would be routed to that domain.  In most cases, this means that the domain of the registration will need to match the domain in the URI of the address-of-record.
+
+### [425] prose  (section: 10.1 Overview)
+There are many ways by which the contents of the location service can be established.  One way is administratively.  In the above example, Bob is known to be a member of the engineering department through access to a corporate database.  However, SIP provides a mechanism for a UA to create a binding explicitly.  This mechanism is known as registration.
+
+### [426] prose  (section: 10.1 Overview)
+Registration entails sending a REGISTER request to a special type of UAS known as a registrar.  A registrar acts as the front end to the location service for a domain, reading and writing mappings based on the contents of REGISTER requests.  This location service is then typically consulted by a proxy server that is responsible for routing requests for that domain.
+
+### [427] prose  (section: 10.1 Overview)
+An illustration of the overall registration process is given in Figure 2.  Note that the registrar and proxy server are logical roles that can be played by a single device in a network; for purposes of clarity the two are separated in this illustration.  Also note that UAs may send requests through a proxy server in order to reach a registrar if the two are separate elements.
+
+### [428] prose  (section: 10.1 Overview)
+SIP does not mandate a particular mechanism for implementing the location service.  The only requirement is that a registrar for some domain MUST be able to read and write data to the location service, and a proxy or a redirect server for that domain MUST be capable of reading that same data.  A registrar MAY be co-located with a particular SIP proxy server for the same domain.
+
+### [429] heading  (section: 10.2 Constructing the REGISTER Request)
+Constructing the REGISTER Request
+
+### [430] prose  (section: 10.2 Constructing the REGISTER Request)
+REGISTER requests add, remove, and query bindings.  A REGISTER request can add a new binding between an address-of-record and one or more contact addresses.  Registration on behalf of a particular address-of-record can be performed by a suitably authorized third party.  A client can also remove previous bindings or query to determine which bindings are currently in place for an address-of-record.
+
+### [431] prose  (section: 10.2 Constructing the REGISTER Request)
+Except as noted, the construction of the REGISTER request and the behavior of clients sending a REGISTER request is identical to the general UAC behavior described in Section 8.1 and Section 17.1.
+
+### [432] prose  (section: 10.2 Constructing the REGISTER Request)
+A REGISTER request does not establish a dialog.  A UAC MAY include a Route header field in a REGISTER request based on a pre-existing route set as described in Section 8.1.  The Record-Route header field has no meaning in REGISTER requests or responses, and MUST be ignored if present.  In particular, the UAC MUST NOT create a new route set based on the presence or absence of a Record-Route header field in any response to a REGISTER request.
+
+### [433] prose  (section: 10.2 Constructing the REGISTER Request)
+The following header fields, except Contact, MUST be included in a REGISTER request.  A Contact header field MAY be included:

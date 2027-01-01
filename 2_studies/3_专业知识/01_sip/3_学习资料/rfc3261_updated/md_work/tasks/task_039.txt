@@ -1,0 +1,105 @@
+### [1828] list  (section: 22.4 The Digest Authentication Scheme)
+      4.  The example procedure for choosing a nonce based on Etag does
+          not work for SIP.
+
+### [1829] list  (section: 22.4 The Digest Authentication Scheme)
+      5.  The text in RFC 2617 [17] regarding cache operation does not
+          apply to SIP.
+
+### [1830] list  (section: 22.4 The Digest Authentication Scheme)
+      6.  RFC 2617 [17] requires that a server check that the URI in the
+          request line and the URI included in the Authorization header
+          field point to the same resource.  In a SIP context, these two
+          URIs may refer to different users, due to forwarding at some
+          proxy.  Therefore, in SIP, a server MAY check that the
+          Request-URI in the Authorization header field value
+          corresponds to a user for whom the server is willing to accept
+          forwarded or direct requests, but it is not necessarily a
+          failure if the two fields are not equivalent.
+
+### [1831] list  (section: 22.4 The Digest Authentication Scheme)
+      7.  As a clarification to the calculation of the A2 value for
+          message integrity assurance in the Digest authentication
+          scheme, implementers should assume, when the entity-body is
+          empty (that is, when SIP messages have no body) that the hash
+          of the entity-body resolves to the MD5 hash of an empty
+          string, or:
+
+### [1833] list  (section: 22.4 The Digest Authentication Scheme)
+      8.  RFC 2617 notes that a cnonce value MUST NOT be sent in an
+          Authorization (and by extension Proxy-Authorization) header
+          field if no qop directive has been sent.  Therefore, any
+          algorithms that have a dependency on the cnonce (including
+          "MD5-Sess") require that the qop directive be sent.  Use of
+          the "qop" parameter is optional in RFC 2617 for the purposes
+          of backwards compatibility with RFC 2069; since RFC 2543 was
+          based on RFC 2069, the "qop" parameter must unfortunately
+          remain optional for clients and servers to receive.  However,
+          servers MUST always send a "qop" parameter in WWW-Authenticate
+          and Proxy-Authenticate header field values.  If a client
+          receives a "qop" parameter in a challenge header field, it
+          MUST send the "qop" parameter in any resulting authorization
+          header field.
+
+### [1834] prose  (section: 22.4 The Digest Authentication Scheme)
+RFC 2543 did not allow usage of the Authentication-Info header field (it effectively used RFC 2069).  However, we now allow usage of this header field, since it provides integrity checks over the bodies and provides mutual authentication.  RFC 2617 [17] defines mechanisms for backwards compatibility using the qop attribute in the request. These mechanisms MUST be used by a server to determine if the client supports the new mechanisms in RFC 2617 that were not specified in RFC 2069.
+
+### [1836] heading  (section: 23 S/MIME)
+S/MIME
+
+### [1837] prose  (section: 23 S/MIME)
+SIP messages carry MIME bodies and the MIME standard includes mechanisms for securing MIME contents to ensure both integrity and confidentiality (including the 'multipart/signed' and 'application/pkcs7-mime' MIME types, see RFC 1847 [22], RFC 2630 [23] and RFC 2633 [24]).  Implementers should note, however, that there may be rare network intermediaries (not typical proxy servers) that rely on viewing or modifying the bodies of SIP messages (especially SDP), and that secure MIME may prevent these sorts of intermediaries from functioning.
+
+### [1838] prose  (section: 23 S/MIME)
+This applies particularly to certain types of firewalls.
+
+### [1839] prose  (section: 23 S/MIME)
+The PGP mechanism for encrypting the header fields and bodies of SIP messages described in RFC 2543 has been deprecated.
+
+### [1840] heading  (section: 23.1 S/MIME Certificates)
+S/MIME Certificates
+
+### [1841] prose  (section: 23.1 S/MIME Certificates)
+The certificates that are used to identify an end-user for the purposes of S/MIME differ from those used by servers in one important respect - rather than asserting that the identity of the holder corresponds to a particular hostname, these certificates assert that the holder is identified by an end-user address.  This address is composed of the concatenation of the "userinfo" "@" and "domainname" portions of a SIP or SIPS URI (in other words, an email address of the form "bob@biloxi.com"), most commonly corresponding to a user's address-of-record.
+
+### [1842] prose  (section: 23.1 S/MIME Certificates)
+These certificates are also associated with keys that are used to sign or encrypt bodies of SIP messages.  Bodies are signed with the private key of the sender (who may include their public key with the message as appropriate), but bodies are encrypted with the public key of the intended recipient.  Obviously, senders must have foreknowledge of the public key of recipients in order to encrypt message bodies.  Public keys can be stored within a UA on a virtual keyring.
+
+### [1843] prose  (section: 23.1 S/MIME Certificates)
+Each user agent that supports S/MIME MUST contain a keyring specifically for end-users' certificates.  This keyring should map between addresses of record and corresponding certificates.  Over time, users SHOULD use the same certificate when they populate the originating URI of signaling (the From header field) with the same address-of-record.
+
+### [1844] prose  (section: 23.1 S/MIME Certificates)
+Any mechanisms depending on the existence of end-user certificates are seriously limited in that there is virtually no consolidated authority today that provides certificates for end-user applications. However, users SHOULD acquire certificates from known public certificate authorities.  As an alternative, users MAY create self-signed certificates.  The implications of self-signed certificates are explored further in Section 26.4.2.  Implementations may also use pre-configured certificates in deployments in which a previous trust relationship exists between all SIP entities.
+
+### [1845] prose  (section: 23.1 S/MIME Certificates)
+Above and beyond the problem of acquiring an end-user certificate, there are few well-known centralized directories that distribute end-user certificates.  However, the holder of a certificate SHOULD publish their certificate in any public directories as appropriate. Similarly, UACs SHOULD support a mechanism for importing (manually or automatically) certificates discovered in public directories corresponding to the target URIs of SIP requests.
+
+### [1846] heading  (section: 23.2 S/MIME Key Exchange)
+S/MIME Key Exchange
+
+### [1847] prose  (section: 23.2 S/MIME Key Exchange)
+SIP itself can also be used as a means to distribute public keys in the following manner.
+
+### [1848] prose  (section: 23.2 S/MIME Key Exchange)
+Whenever the CMS SignedData message is used in S/MIME for SIP, it MUST contain the certificate bearing the public key necessary to verify the signature.
+
+### [1849] prose  (section: 23.2 S/MIME Key Exchange)
+When a UAC sends a request containing an S/MIME body that initiates a dialog, or sends a non-INVITE request outside the context of a dialog, the UAC SHOULD structure the body as an S/MIME 'multipart/signed' CMS SignedData body.  If the desired CMS service is EnvelopedData (and the public key of the target user is known), the UAC SHOULD send the EnvelopedData message encapsulated within a SignedData message.
+
+### [1851] prose  (section: 23.2 S/MIME Key Exchange)
+When a UAS receives a request containing an S/MIME CMS body that includes a certificate, the UAS SHOULD first validate the certificate, if possible, with any available root certificates for certificate authorities.  The UAS SHOULD also determine the subject of the certificate (for S/MIME, the SubjectAltName will contain the appropriate identity) and compare this value to the From header field of the request.  If the certificate cannot be verified, because it is self-signed, or signed by no known authority, or if it is verifiable but its subject does not correspond to the From header field of request, the UAS MUST notify its user of the status of the certificate (including the subject of the certificate, its signer, and any key fingerprint information) and request explicit permission before proceeding.  If the certificate was successfully verified and the subject of the certificate corresponds to the From header field of the SIP request, or if the user (after notification) explicitly authorizes the use of the certificate, the UAS SHOULD add this certificate to a local keyring, indexed by the address-of-record of the holder of the certificate.
+
+### [1852] prose  (section: 23.2 S/MIME Key Exchange)
+When a UAS sends a response containing an S/MIME body that answers the first request in a dialog, or a response to a non-INVITE request outside the context of a dialog, the UAS SHOULD structure the body as an S/MIME 'multipart/signed' CMS SignedData body.  If the desired CMS service is EnvelopedData, the UAS SHOULD send the EnvelopedData message encapsulated within a SignedData message.
+
+### [1853] prose  (section: 23.2 S/MIME Key Exchange)
+When a UAC receives a response containing an S/MIME CMS body that includes a certificate, the UAC SHOULD first validate the certificate, if possible, with any appropriate root certificate.  The UAC SHOULD also determine the subject of the certificate and compare this value to the To field of the response; although the two may very well be different, and this is not necessarily indicative of a security breach.  If the certificate cannot be verified because it is self-signed, or signed by no known authority, the UAC MUST notify its user of the status of the certificate (including the subject of the certificate, its signator, and any key fingerprint information) and request explicit permission before proceeding.  If the certificate was successfully verified, and the subject of the certificate corresponds to the To header field in the response, or if the user (after notification) explicitly authorizes the use of the certificate, the UAC SHOULD add this certificate to a local keyring, indexed by the address-of-record of the holder of the certificate. If the UAC had not transmitted its own certificate to the UAS in any previous transaction, it SHOULD use a CMS SignedData body for its next request or response.
+
+### [1854] prose  (section: 23.2 S/MIME Key Exchange)
+On future occasions, when the UA receives requests or responses that contain a From header field corresponding to a value in its keyring, the UA SHOULD compare the certificate offered in these messages with the existing certificate in its keyring.  If there is a discrepancy, the UA MUST notify its user of a change of the certificate (preferably in terms that indicate that this is a potential security breach) and acquire the user's permission before continuing to process the signaling.  If the user authorizes this certificate, it SHOULD be added to the keyring alongside any previous value(s) for this address-of-record.
+
+### [1855] prose  (section: 23.2 S/MIME Key Exchange)
+Note well however, that this key exchange mechanism does not guarantee the secure exchange of keys when self-signed certificates, or certificates signed by an obscure authority, are used - it is vulnerable to well-known attacks.  In the opinion of the authors, however, the security it provides is proverbially better than nothing; it is in fact comparable to the widely used SSH application. These limitations are explored in greater detail in Section 26.4.2.
+
+### [1856] prose  (section: 23.2 S/MIME Key Exchange)
+If a UA receives an S/MIME body that has been encrypted with a public key unknown to the recipient, it MUST reject the request with a 493 (Undecipherable) response.  This response SHOULD contain a valid certificate for the respondent (corresponding, if possible, to any address of record given in the To header field of the rejected request) within a MIME body with a 'certs-only' "smime-type" parameter.

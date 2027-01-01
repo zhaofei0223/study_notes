@@ -1,0 +1,62 @@
+### [2091] prose  (section: 26.1.4 Tearing Down Sessions)
+The most effective countermeasure to this threat is the authentication of the sender of the BYE.  In this instance, the recipient needs only know that the BYE came from the same party with whom the corresponding dialog was established (as opposed to ascertaining the absolute identity of the sender).  Also, if the attacker is unable to learn the parameters of the session due to confidentiality, it would not be possible to forge the BYE.  However, some intermediaries (like proxy servers) will need to inspect those parameters as the session is established.
+
+### [2092] heading  (section: 26.1.5 Denial of Service and Amplification)
+Denial of Service and Amplification
+
+### [2093] prose  (section: 26.1.5 Denial of Service and Amplification)
+Denial-of-service attacks focus on rendering a particular network element unavailable, usually by directing an excessive amount of network traffic at its interfaces.  A distributed denial-of-service attack allows one network user to cause multiple network hosts to flood a target host with a large amount of network traffic.
+
+### [2094] prose  (section: 26.1.5 Denial of Service and Amplification)
+In many architectures, SIP proxy servers face the public Internet in order to accept requests from worldwide IP endpoints.  SIP creates a number of potential opportunities for distributed denial-of-service attacks that must be recognized and addressed by the implementers and operators of SIP systems.
+
+### [2095] prose  (section: 26.1.5 Denial of Service and Amplification)
+Attackers can create bogus requests that contain a falsified source IP address and a corresponding Via header field that identify a targeted host as the originator of the request and then send this request to a large number of SIP network elements, thereby using hapless SIP UAs or proxies to generate denial-of-service traffic aimed at the target.
+
+### [2096] prose  (section: 26.1.5 Denial of Service and Amplification)
+Similarly, attackers might use falsified Route header field values in a request that identify the target host and then send such messages to forking proxies that will amplify messaging sent to the target.
+
+### [2097] prose  (section: 26.1.5 Denial of Service and Amplification)
+Record-Route could be used to similar effect when the attacker is certain that the SIP dialog initiated by the request will result in numerous transactions originating in the backwards direction.
+
+### [2098] prose  (section: 26.1.5 Denial of Service and Amplification)
+A number of denial-of-service attacks open up if REGISTER requests are not properly authenticated and authorized by registrars. Attackers could de-register some or all users in an administrative domain, thereby preventing these users from being invited to new sessions.  An attacker could also register a large number of contacts designating the same host for a given address-of-record in order to use the registrar and any associated proxy servers as amplifiers in a denial-of-service attack.  Attackers might also attempt to deplete available memory and disk resources of a registrar by registering huge numbers of bindings.
+
+### [2099] prose  (section: 26.1.5 Denial of Service and Amplification)
+The use of multicast to transmit SIP requests can greatly increase the potential for denial-of-service attacks.
+
+### [2100] prose  (section: 26.1.5 Denial of Service and Amplification)
+These problems demonstrate a general need to define architectures that minimize the risks of denial-of-service, and the need to be mindful in recommendations for security mechanisms of this class of attacks.
+
+### [2101] heading  (section: 26.2 Security Mechanisms)
+Security Mechanisms
+
+### [2102] prose  (section: 26.2 Security Mechanisms)
+From the threats described above, we gather that the fundamental security services required for the SIP protocol are: preserving the confidentiality and integrity of messaging, preventing replay attacks or message spoofing, providing for the authentication and privacy of the participants in a session, and preventing denial-of-service attacks.  Bodies within SIP messages separately require the security services of confidentiality, integrity, and authentication.
+
+### [2103] prose  (section: 26.2 Security Mechanisms)
+Rather than defining new security mechanisms specific to SIP, SIP reuses wherever possible existing security models derived from the HTTP and SMTP space.
+
+### [2104] prose  (section: 26.2 Security Mechanisms)
+Full encryption of messages provides the best means to preserve the confidentiality of signaling - it can also guarantee that messages are not modified by any malicious intermediaries.  However, SIP requests and responses cannot be naively encrypted end-to-end in their entirety because message fields such as the Request-URI, Route, and Via need to be visible to proxies in most network architectures so that SIP requests are routed correctly.  Note that proxy servers need to modify some features of messages as well (such as adding Via header field values) in order for SIP to function.  Proxy servers must therefore be trusted, to some degree, by SIP UAs.  To this purpose, low-layer security mechanisms for SIP are recommended, which encrypt the entire SIP requests or responses on the wire on a hop-by-hop basis, and that allow endpoints to verify the identity of proxy servers to whom they send requests.
+
+### [2105] prose  (section: 26.2 Security Mechanisms)
+SIP entities also have a need to identify one another in a secure fashion.  When a SIP endpoint asserts the identity of its user to a peer UA or to a proxy server, that identity should in some way be verifiable.  A cryptographic authentication mechanism is provided in SIP to address this requirement.
+
+### [2106] prose  (section: 26.2 Security Mechanisms)
+An independent security mechanism for SIP message bodies supplies an alternative means of end-to-end mutual authentication, as well as providing a limit on the degree to which user agents must trust intermediaries.
+
+### [2107] heading  (section: 26.2.1 Transport and Network Layer Security)
+Transport and Network Layer Security
+
+### [2108] prose  (section: 26.2.1 Transport and Network Layer Security)
+Transport or network layer security encrypts signaling traffic, guaranteeing message confidentiality and integrity.
+
+### [2109] prose  (section: 26.2.1 Transport and Network Layer Security)
+Oftentimes, certificates are used in the establishment of lower-layer security, and these certificates can also be used to provide a means of authentication in many architectures.
+
+### [2110] prose  (section: 26.2.1 Transport and Network Layer Security)
+Two popular alternatives for providing security at the transport and network layer are, respectively, TLS [25] and IPSec [26].
+
+### [2111] prose  (section: 26.2.1 Transport and Network Layer Security)
+IPSec is a set of network-layer protocol tools that collectively can be used as a secure replacement for traditional IP (Internet Protocol).  IPSec is most commonly used in architectures in which a set of hosts or administrative domains have an existing trust relationship with one another.  IPSec is usually implemented at the operating system level in a host, or on a security gateway that provides confidentiality and integrity for all traffic it receives from a particular interface (as in a VPN architecture).  IPSec can also be used on a hop-by-hop basis.

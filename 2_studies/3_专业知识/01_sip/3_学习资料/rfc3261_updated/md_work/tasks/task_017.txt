@@ -1,0 +1,121 @@
+### [633] prose  (section: 13.2.2 Processing INVITE Responses)
+Once the INVITE has been passed to the INVITE client transaction, the UAC waits for responses for the INVITE.  If the INVITE client transaction returns a timeout rather than a response the TU acts as if a 408 (Request Timeout) response had been received, as described in Section 8.1.3.
+
+### [634] heading  (section: 13.2.2.1 1xx Responses)
+1xx Responses
+
+### [635] prose  (section: 13.2.2.1 1xx Responses)
+Zero, one or multiple provisional responses may arrive before one or more final responses are received.  Provisional responses for an INVITE request can create "early dialogs".  If a provisional response has a tag in the To field, and if the dialog ID of the response does not match an existing dialog, one is constructed using the procedures defined in Section 12.1.2.
+
+### [636] prose  (section: 13.2.2.1 1xx Responses)
+The early dialog will only be needed if the UAC needs to send a request to its peer within the dialog before the initial INVITE transaction completes.  Header fields present in a provisional response are applicable as long as the dialog is in the early state (for example, an Allow header field in a provisional response contains the methods that can be used in the dialog while this is in the early state).
+
+### [637] heading  (section: 13.2.2.2 3xx Responses)
+3xx Responses
+
+### [638] prose  (section: 13.2.2.2 3xx Responses)
+A 3xx response may contain one or more Contact header field values providing new addresses where the callee might be reachable. Depending on the status code of the 3xx response (see Section 21.3), the UAC MAY choose to try those new addresses.
+
+### [639] heading  (section: 13.2.2.3 4xx, 5xx and 6xx Responses)
+4xx, 5xx and 6xx Responses
+
+### [640] prose  (section: 13.2.2.3 4xx, 5xx and 6xx Responses)
+A single non-2xx final response may be received for the INVITE.  4xx, 5xx and 6xx responses may contain a Contact header field value indicating the location where additional information about the error can be found.  Subsequent final responses (which would only arrive under error conditions) MUST be ignored.
+
+### [641] prose  (section: 13.2.2.3 4xx, 5xx and 6xx Responses)
+All early dialogs are considered terminated upon reception of the non-2xx final response.
+
+### [642] prose  (section: 13.2.2.3 4xx, 5xx and 6xx Responses)
+After having received the non-2xx final response the UAC core considers the INVITE transaction completed.  The INVITE client transaction handles the generation of ACKs for the response (see Section 17).
+
+### [643] heading  (section: 13.2.2.4 2xx Responses)
+2xx Responses
+
+### [644] prose  (section: 13.2.2.4 2xx Responses)
+Multiple 2xx responses may arrive at the UAC for a single INVITE request due to a forking proxy.  Each response is distinguished by the tag parameter in the To header field, and each represents a distinct dialog, with a distinct dialog identifier.
+
+### [645] prose  (section: 13.2.2.4 2xx Responses)
+If the dialog identifier in the 2xx response matches the dialog identifier of an existing dialog, the dialog MUST be transitioned to the "confirmed" state, and the route set for the dialog MUST be recomputed based on the 2xx response using the procedures of Section 12.2.1.2.  Otherwise, a new dialog in the "confirmed" state MUST be constructed using the procedures of Section 12.1.2.
+
+### [646] prose  (section: 13.2.2.4 2xx Responses)
+Note that the only piece of state that is recomputed is the route set.  Other pieces of state such as the highest sequence numbers (remote and local) sent within the dialog are not recomputed.  The route set only is recomputed for backwards compatibility.  RFC 2543 did not mandate mirroring of the Record-Route header field in a 1xx, only 2xx.  However, we cannot update the entire state of the dialog, since mid-dialog requests may have been sent within the early dialog, modifying the sequence numbers, for example.
+
+### [647] prose  (section: 13.2.2.4 2xx Responses)
+The UAC core MUST generate an ACK request for each 2xx received from the transaction layer.  The header fields of the ACK are constructed in the same way as for any request sent within a dialog (see Section 12) with the exception of the CSeq and the header fields related to authentication.  The sequence number of the CSeq header field MUST be the same as the INVITE being acknowledged, but the CSeq method MUST be ACK.  The ACK MUST contain the same credentials as the INVITE.  If the 2xx contains an offer (based on the rules above), the ACK MUST carry an answer in its body.  If the offer in the 2xx response is not acceptable, the UAC core MUST generate a valid answer in the ACK and then send a BYE immediately.
+
+### [648] prose  (section: 13.2.2.4 2xx Responses)
+Once the ACK has been constructed, the procedures of [4] are used to determine the destination address, port and transport.  However, the request is passed to the transport layer directly for transmission, rather than a client transaction.  This is because the UAC core handles retransmissions of the ACK, not the transaction layer.  The ACK MUST be passed to the client transport every time a retransmission of the 2xx final response that triggered the ACK arrives.
+
+### [649] prose  (section: 13.2.2.4 2xx Responses)
+The UAC core considers the INVITE transaction completed 64*T1 seconds after the reception of the first 2xx response.  At this point all the early dialogs that have not transitioned to established dialogs are terminated.  Once the INVITE transaction is considered completed by the UAC core, no more new 2xx responses are expected to arrive.
+
+### [650] prose  (section: 13.2.2.4 2xx Responses)
+If, after acknowledging any 2xx response to an INVITE, the UAC does not want to continue with that dialog, then the UAC MUST terminate the dialog by sending a BYE request as described in Section 15.
+
+### [651] heading  (section: 13.3 UAS Processing)
+UAS Processing
+
+### [652] heading  (section: 13.3.1 Processing of the INVITE)
+Processing of the INVITE
+
+### [653] prose  (section: 13.3.1 Processing of the INVITE)
+The UAS core will receive INVITE requests from the transaction layer. It first performs the request processing procedures of Section 8.2, which are applied for both requests inside and outside of a dialog.
+
+### [654] prose  (section: 13.3.1 Processing of the INVITE)
+Assuming these processing states are completed without generating a response, the UAS core performs the additional processing steps:
+
+### [655] list  (section: 13.3.1 Processing of the INVITE)
+      1. If the request is an INVITE that contains an Expires header
+         field, the UAS core sets a timer for the number of seconds
+         indicated in the header field value.  When the timer fires, the
+         invitation is considered to be expired.  If the invitation
+         expires before the UAS has generated a final response, a 487
+         (Request Terminated) response SHOULD be generated.
+
+### [656] list  (section: 13.3.1 Processing of the INVITE)
+      2. If the request is a mid-dialog request, the method-independent
+         processing described in Section 12.2.2 is first applied.  It
+         might also modify the session; Section 14 provides details.
+
+### [657] list  (section: 13.3.1 Processing of the INVITE)
+      3. If the request has a tag in the To header field but the dialog
+         identifier does not match any of the existing dialogs, the UAS
+         may have crashed and restarted, or may have received a request
+         for a different (possibly failed) UAS.  Section 12.2.2 provides
+         guidelines to achieve a robust behavior under such a situation.
+
+### [658] prose  (section: 13.3.1 Processing of the INVITE)
+Processing from here forward assumes that the INVITE is outside of a dialog, and is thus for the purposes of establishing a new session.
+
+### [659] prose  (section: 13.3.1 Processing of the INVITE)
+The INVITE may contain a session description, in which case the UAS is being presented with an offer for that session.  It is possible that the user is already a participant in that session, even though the INVITE is outside of a dialog.  This can happen when a user is invited to the same multicast conference by multiple other participants.  If desired, the UAS MAY use identifiers within the session description to detect this duplication.  For example, SDP contains a session id and version number in the origin (o) field.  If the user is already a member of the session, and the session parameters contained in the session description have not changed, the UAS MAY silently accept the INVITE (that is, send a 2xx response without prompting the user).
+
+### [660] prose  (section: 13.3.1 Processing of the INVITE)
+If the INVITE does not contain a session description, the UAS is being asked to participate in a session, and the UAC has asked that the UAS provide the offer of the session.  It MUST provide the offer in its first non-failure reliable message back to the UAC.  In this specification, that is a 2xx response to the INVITE.
+
+### [661] prose  (section: 13.3.1 Processing of the INVITE)
+The UAS can indicate progress, accept, redirect, or reject the invitation.  In all of these cases, it formulates a response using the procedures described in Section 8.2.6.
+
+### [662] heading  (section: 13.3.1.1 Progress)
+Progress
+
+### [663] prose  (section: 13.3.1.1 Progress)
+If the UAS is not able to answer the invitation immediately, it can choose to indicate some kind of progress to the UAC (for example, an indication that a phone is ringing).  This is accomplished with a provisional response between 101 and 199.  These provisional responses establish early dialogs and therefore follow the procedures of Section 12.1.1 in addition to those of Section 8.2.6.  A UAS MAY send as many provisional responses as it likes.  Each of these MUST indicate the same dialog ID.  However, these will not be delivered reliably.
+
+### [664] prose  (section: 13.3.1.1 Progress)
+If the UAS desires an extended period of time to answer the INVITE, it will need to ask for an "extension" in order to prevent proxies from canceling the transaction.  A proxy has the option of canceling a transaction when there is a gap of 3 minutes between responses in a transaction.  To prevent cancellation, the UAS MUST send a non-100 provisional response at every minute, to handle the possibility of lost provisional responses.
+
+### [665] prose  (section: 13.3.1.1 Progress)
+An INVITE transaction can go on for extended durations when the user is placed on hold, or when interworking with PSTN systems which allow communications to take place without answering the call.  The latter is common in Interactive Voice Response (IVR) systems.
+
+### [666] heading  (section: 13.3.1.2 The INVITE is Redirected)
+The INVITE is Redirected
+
+### [667] prose  (section: 13.3.1.2 The INVITE is Redirected)
+If the UAS decides to redirect the call, a 3xx response is sent.  A 300 (Multiple Choices), 301 (Moved Permanently) or 302 (Moved Temporarily) response SHOULD contain a Contact header field containing one or more URIs of new addresses to be tried.  The response is passed to the INVITE server transaction, which will deal with its retransmissions.
+
+### [668] heading  (section: 13.3.1.3 The INVITE is Rejected)
+The INVITE is Rejected
+
+### [669] prose  (section: 13.3.1.3 The INVITE is Rejected)
+A common scenario occurs when the callee is currently not willing or able to take additional calls at this end system.  A 486 (Busy Here) SHOULD be returned in such a scenario.  If the UAS knows that no other end system will be able to accept this call, a 600 (Busy Everywhere) response SHOULD be sent instead.  However, it is unlikely that a UAS will be able to know this in general, and thus this response will not usually be used.  The response is passed to the INVITE server transaction, which will deal with its retransmissions.

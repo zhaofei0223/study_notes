@@ -1,0 +1,116 @@
+### [899] prose  (section: 16.7 Response Processing)
+Final responses received are stored in the response context until a final response is generated on the server transaction associated with this context.  The response may be a candidate for the best final response to be returned on that server transaction.  Information from this response may be needed in forming the best response, even if this response is not chosen.
+
+### [900] prose  (section: 16.7 Response Processing)
+If the proxy chooses to recurse on any contacts in a 3xx response by adding them to the target set, it MUST remove them from the response before adding the response to the response context.  However, a proxy SHOULD NOT recurse to a non-SIPS URI if the Request-URI of the original request was a SIPS URI.  If the proxy recurses on all of the contacts in a 3xx response, the proxy SHOULD NOT add the resulting contactless response to the response context.
+
+### [901] prose  (section: 16.7 Response Processing)
+Removing the contact before adding the response to the response context prevents the next element upstream from retrying a location this proxy has already attempted.
+
+### [902] prose  (section: 16.7 Response Processing)
+3xx responses may contain a mixture of SIP, SIPS, and non-SIP URIs.  A proxy may choose to recurse on the SIP and SIPS URIs and place the remainder into the response context to be returned, potentially in the final response.
+
+### [903] prose  (section: 16.7 Response Processing)
+If a proxy receives a 416 (Unsupported URI Scheme) response to a request whose Request-URI scheme was not SIP, but the scheme in the original received request was SIP or SIPS (that is, the proxy changed the scheme from SIP or SIPS to something else when it proxied a request), the proxy SHOULD add a new URI to the target set.  This URI SHOULD be a SIP URI version of the non-SIP URI that was just tried.  In the case of the tel URL, this is accomplished by placing the telephone-subscriber part of the tel URL into the user part of the SIP URI, and setting the hostpart to the domain where the prior request was sent. See Section 19.1.6 for more detail on forming SIP URIs from tel URLs.
+
+### [904] prose  (section: 16.7 Response Processing)
+As with a 3xx response, if a proxy "recurses" on the 416 by trying a SIP or SIPS URI instead, the 416 response SHOULD NOT be added to the response context.
+
+### [905] list  (section: 16.7 Response Processing)
+      5.  Check response for forwarding
+
+### [906] prose  (section: 16.7 Response Processing)
+Until a final response has been sent on the server transaction, the following responses MUST be forwarded immediately:
+
+### [907] prose  (section: 16.7 Response Processing)
+-  Any provisional response other than 100 (Trying)
+
+### [908] prose  (section: 16.7 Response Processing)
+-  Any 2xx response
+
+### [909] prose  (section: 16.7 Response Processing)
+If a 6xx response is received, it is not immediately forwarded, but the stateful proxy SHOULD cancel all client pending transactions as described in Section 10, and it MUST NOT create any new branches in this context.
+
+### [910] prose  (section: 16.7 Response Processing)
+This is a change from RFC 2543, which mandated that the proxy was to forward the 6xx response immediately.  For an INVITE transaction, this approach had the problem that a 2xx response could arrive on another branch, in which case the proxy would have to forward the 2xx.  The result was that the UAC could receive a 6xx response followed by a 2xx response, which should never be allowed to happen.  Under the new rules, upon receiving a 6xx, a proxy will issue a CANCEL request, which will generally result in 487 responses from all outstanding client transactions, and then at that point the 6xx is forwarded upstream.
+
+### [911] prose  (section: 16.7 Response Processing)
+After a final response has been sent on the server transaction, the following responses MUST be forwarded immediately:
+
+### [912] prose  (section: 16.7 Response Processing)
+-  Any 2xx response to an INVITE request
+
+### [913] prose  (section: 16.7 Response Processing)
+A stateful proxy MUST NOT immediately forward any other responses.  In particular, a stateful proxy MUST NOT forward any 100 (Trying) response.  Those responses that are candidates for forwarding later as the "best" response have been gathered as described in step "Add Response to Context".
+
+### [914] prose  (section: 16.7 Response Processing)
+Any response chosen for immediate forwarding MUST be processed as described in steps "Aggregate Authorization Header Field Values" through "Record-Route".
+
+### [915] prose  (section: 16.7 Response Processing)
+This step, combined with the next, ensures that a stateful proxy will forward exactly one final response to a non-INVITE request, and either exactly one non-2xx response or one or more 2xx responses to an INVITE request.
+
+### [916] list  (section: 16.7 Response Processing)
+      6.  Choosing the best response
+
+### [917] prose  (section: 16.7 Response Processing)
+A stateful proxy MUST send a final response to a response context's server transaction if no final responses have been immediately forwarded by the above rules and all client transactions in this response context have been terminated.
+
+### [918] prose  (section: 16.7 Response Processing)
+The stateful proxy MUST choose the "best" final response among those received and stored in the response context.
+
+### [919] prose  (section: 16.7 Response Processing)
+If there are no final responses in the context, the proxy MUST send a 408 (Request Timeout) response to the server transaction.
+
+### [920] prose  (section: 16.7 Response Processing)
+Otherwise, the proxy MUST forward a response from the responses stored in the response context.  It MUST choose from the 6xx class responses if any exist in the context.  If no 6xx class responses are present, the proxy SHOULD choose from the lowest response class stored in the response context.  The proxy MAY select any response within that chosen class.  The proxy SHOULD give preference to responses that provide information affecting resubmission of this request, such as 401, 407, 415, 420, and 484 if the 4xx class is chosen.
+
+### [921] prose  (section: 16.7 Response Processing)
+A proxy which receives a 503 (Service Unavailable) response SHOULD NOT forward it upstream unless it can determine that any subsequent requests it might proxy will also generate a 503. In other words, forwarding a 503 means that the proxy knows it cannot service any requests, not just the one for the Request-URI in the request which generated the 503.  If the only response that was received is a 503, the proxy SHOULD generate a 500 response and forward that upstream.
+
+### [922] prose  (section: 16.7 Response Processing)
+The forwarded response MUST be processed as described in steps "Aggregate Authorization Header Field Values" through "Record-Route".
+
+### [923] prose  (section: 16.7 Response Processing)
+For example, if a proxy forwarded a request to 4 locations, and received 503, 407, 501, and 404 responses, it may choose to forward the 407 (Proxy Authentication Required) response.
+
+### [924] prose  (section: 16.7 Response Processing)
+1xx and 2xx responses may be involved in the establishment of dialogs.  When a request does not contain a To tag, the To tag in the response is used by the UAC to distinguish multiple responses to a dialog creating request.  A proxy MUST NOT insert a tag into the To header field of a 1xx or 2xx response if the request did not contain one.  A proxy MUST NOT modify the tag in the To header field of a 1xx or 2xx response.
+
+### [925] prose  (section: 16.7 Response Processing)
+Since a proxy may not insert a tag into the To header field of a 1xx response to a request that did not contain one, it cannot issue non-100 provisional responses on its own.  However, it can branch the request to a UAS sharing the same element as the proxy.  This UAS can return its own provisional responses, entering into an early dialog with the initiator of the request.  The UAS does not have to be a discreet process from the proxy.  It could be a virtual UAS implemented in the same code space as the proxy.
+
+### [926] prose  (section: 16.7 Response Processing)
+3-6xx responses are delivered hop-by-hop.  When issuing a 3-6xx response, the element is effectively acting as a UAS, issuing its own response, usually based on the responses received from downstream elements.  An element SHOULD preserve the To tag when simply forwarding a 3-6xx response to a request that did not contain a To tag.
+
+### [927] prose  (section: 16.7 Response Processing)
+A proxy MUST NOT modify the To tag in any forwarded response to a request that contains a To tag.
+
+### [928] prose  (section: 16.7 Response Processing)
+While it makes no difference to the upstream elements if the proxy replaced the To tag in a forwarded 3-6xx response, preserving the original tag may assist with debugging.
+
+### [929] prose  (section: 16.7 Response Processing)
+When the proxy is aggregating information from several responses, choosing a To tag from among them is arbitrary, and generating a new To tag may make debugging easier.  This happens, for instance, when combining 401 (Unauthorized) and 407 (Proxy Authentication Required) challenges, or combining Contact values from unencrypted and unauthenticated 3xx responses.
+
+### [930] list  (section: 16.7 Response Processing)
+      7.  Aggregate Authorization Header Field Values
+
+### [931] prose  (section: 16.7 Response Processing)
+If the selected response is a 401 (Unauthorized) or 407 (Proxy Authentication Required), the proxy MUST collect any WWW-Authenticate and Proxy-Authenticate header field values from all other 401 (Unauthorized) and 407 (Proxy Authentication Required) responses received so far in this response context and add them to this response without modification before forwarding.  The resulting 401 (Unauthorized) or 407 (Proxy Authentication Required) response could have several WWW-Authenticate AND Proxy-Authenticate header field values.
+
+### [932] prose  (section: 16.7 Response Processing)
+This is necessary because any or all of the destinations the request was forwarded to may have requested credentials.  The client needs to receive all of those challenges and supply credentials for each of them when it retries the request. Motivation for this behavior is provided in Section 26.
+
+### [933] list  (section: 16.7 Response Processing)
+      8.  Record-Route
+
+### [934] prose  (section: 16.7 Response Processing)
+If the selected response contains a Record-Route header field value originally provided by this proxy, the proxy MAY choose to rewrite the value before forwarding the response.  This allows the proxy to provide different URIs for itself to the next upstream and downstream elements.  A proxy may choose to use this mechanism for any reason.  For instance, it is useful for multi-homed hosts.
+
+### [935] prose  (section: 16.7 Response Processing)
+If the proxy received the request over TLS, and sent it out over a non-TLS connection, the proxy MUST rewrite the URI in the Record-Route header field to be a SIPS URI.  If the proxy received the request over a non-TLS connection, and sent it out over TLS, the proxy MUST rewrite the URI in the Record-Route header field to be a SIP URI.
+
+### [937] prose  (section: 16.7 Response Processing)
+The new URI provided by the proxy MUST satisfy the same constraints on URIs placed in Record-Route header fields in requests (see Step 4 of Section 16.6) with the following modifications:
+
+### [938] prose  (section: 16.7 Response Processing)
+The URI SHOULD NOT contain the transport parameter unless the proxy has knowledge that the next upstream (as opposed to downstream) element that will be in the path of subsequent requests supports that transport.

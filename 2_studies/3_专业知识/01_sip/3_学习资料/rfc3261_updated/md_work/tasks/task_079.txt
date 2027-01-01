@@ -1,0 +1,41 @@
+### [2186] prose  (section: 26.4.2 S/MIME)
+The largest outstanding defect with the S/MIME mechanism is the lack of a prevalent public key infrastructure for end users.  If self-signed certificates (or certificates that cannot be verified by one of the participants in a dialog) are used, the SIP-based key exchange mechanism described in Section 23.2 is susceptible to a man-in-the-middle attack with which an attacker can potentially inspect and modify S/MIME bodies.  The attacker needs to intercept the first exchange of keys between the two parties in a dialog, remove the existing CMS-detached signatures from the request and response, and insert a different CMS-detached signature containing a certificate supplied by the attacker (but which seems to be a certificate for the proper address-of-record).  Each party will think they have exchanged keys with the other, when in fact each has the public key of the attacker.
+
+### [2187] prose  (section: 26.4.2 S/MIME)
+It is important to note that the attacker can only leverage this vulnerability on the first exchange of keys between two parties - on subsequent occasions, the alteration of the key would be noticeable to the UAs.  It would also be difficult for the attacker to remain in the path of all future dialogs between the two parties over time (as potentially days, weeks, or years pass).
+
+### [2188] prose  (section: 26.4.2 S/MIME)
+SSH is susceptible to the same man-in-the-middle attack on the first exchange of keys; however, it is widely acknowledged that while SSH is not perfect, it does improve the security of connections.  The use of key fingerprints could provide some assistance to SIP, just as it does for SSH.  For example, if two parties use SIP to establish a voice communications session, each could read off the fingerprint of the key they received from the other, which could be compared against the original.  It would certainly be more difficult for the man-in-the-middle to emulate the voices of the participants than their signaling (a practice that was used with the Clipper chip-based secure telephone).
+
+### [2189] prose  (section: 26.4.2 S/MIME)
+The S/MIME mechanism allows UAs to send encrypted requests without preamble if they possess a certificate for the destination address-of-record on their keyring.  However, it is possible that any particular device registered for an address-of-record will not hold the certificate that has been previously employed by the device's current user, and that it will therefore be unable to process an encrypted request properly, which could lead to some avoidable error signaling.  This is especially likely when an encrypted request is forked.
+
+### [2190] prose  (section: 26.4.2 S/MIME)
+The keys associated with S/MIME are most useful when associated with a particular user (an address-of-record) rather than a device (a UA). When users move between devices, it may be difficult to transport private keys securely between UAs; how such keys might be acquired by a device is outside the scope of this document.
+
+### [2191] prose  (section: 26.4.2 S/MIME)
+Another, more prosaic difficulty with the S/MIME mechanism is that it can result in very large messages, especially when the SIP tunneling mechanism described in Section 23.4 is used.  For that reason, it is RECOMMENDED that TCP should be used as a transport protocol when S/MIME tunneling is employed.
+
+### [2192] heading  (section: 26.4.3 TLS)
+TLS
+
+### [2193] prose  (section: 26.4.3 TLS)
+The most commonly voiced concern about TLS is that it cannot run over UDP; TLS requires a connection-oriented underlying transport protocol, which for the purposes of this document means TCP.
+
+### [2194] prose  (section: 26.4.3 TLS)
+It may also be arduous for a local outbound proxy server and/or registrar to maintain many simultaneous long-lived TLS connections with numerous UAs.  This introduces some valid scalability concerns, especially for intensive ciphersuites.  Maintaining redundancy of long-lived TLS connections, especially when a UA is solely responsible for their establishment, could also be cumbersome.
+
+### [2195] prose  (section: 26.4.3 TLS)
+TLS only allows SIP entities to authenticate servers to which they are adjacent; TLS offers strictly hop-by-hop security.  Neither TLS, nor any other mechanism specified in this document, allows clients to authenticate proxy servers to whom they cannot form a direct TCP connection.
+
+### [2196] heading  (section: 26.4.4 SIPS URIs)
+SIPS URIs
+
+### [2197] prose  (section: 26.4.4 SIPS URIs)
+Actually using TLS on every segment of a request path entails that the terminating UAS must be reachable over TLS (perhaps registering with a SIPS URI as a contact address).  This is the preferred use of SIPS.  Many valid architectures, however, use TLS to secure part of the request path, but rely on some other mechanism for the final hop to a UAS, for example.  Thus SIPS cannot guarantee that TLS usage will be truly end-to-end.  Note that since many UAs will not accept incoming TLS connections, even those UAs that do support TLS may be required to maintain persistent TLS connections as described in the TLS limitations section above in order to receive requests over TLS as a UAS.
+
+### [2198] prose  (section: 26.4.4 SIPS URIs)
+Location services are not required to provide a SIPS binding for a SIPS Request-URI.  Although location services are commonly populated by user registrations (as described in Section 10.2.1), various other protocols and interfaces could conceivably supply contact addresses for an AOR, and these tools are free to map SIPS URIs to SIP URIs as appropriate.  When queried for bindings, a location service returns its contact addresses without regard for whether it received a request with a SIPS Request-URI.  If a redirect server is accessing the location service, it is up to the entity that processes the Contact header field of a redirection to determine the propriety of the contact addresses.
+
+### [2199] prose  (section: 26.4.4 SIPS URIs)
+Ensuring that TLS will be used for all of the request segments up to the target domain is somewhat complex.  It is possible that cryptographically authenticated proxy servers along the way that are non-compliant or compromised may choose to disregard the forwarding rules associated with SIPS (and the general forwarding rules in Section 16.6).  Such malicious intermediaries could, for example, retarget a request from a SIPS URI to a SIP URI in an attempt to downgrade security.

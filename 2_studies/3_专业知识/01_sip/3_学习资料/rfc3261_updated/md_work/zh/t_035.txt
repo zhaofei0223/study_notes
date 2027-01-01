@@ -1,0 +1,230 @@
+@@1570 prose
+Timestamp 头字段描述 UAC 向 UAS 发送该请求的时间。
+
+@@1571 prose
+关于如何对含有该头字段的请求生成响应，详见第 8.2.6 节。尽管这里没有定义利用该头字段的规范性行为，但它允许扩展或 SIP 应用获得 RTT 估计。
+
+@@1572 prose
+示例：
+
+@@1573 prose
+Timestamp: 54
+
+@@1574 heading
+To
+
+@@1575 prose
+To 头字段指定该请求的逻辑接收方。
+
+@@1576 prose
+可选的 "display-name" 意在被人类用户界面呈现。"tag" 参数充当对话标识的一种通用机制。
+
+@@1577 prose
+关于 "tag" 参数的细节见第 19.3 节。
+
+@@1578 prose
+To 头字段的相等比较与 From 头字段的比较相同。解析显示名、URI 与 URI 参数以及头字段参数的规则见第 20.10 节。
+
+@@1579 prose
+To 头字段的紧凑形式是 t。
+
+@@1580 prose
+以下是合法的 To 头字段示例：
+
+@@1581 prose
+To: The Operator <sip:operator@cs.columbia.edu>;tag=287447 t: sip:+12125551212@server.phone2net.com
+
+@@1582 heading
+Unsupported
+
+@@1583 prose
+Unsupported 头字段列出 UAS 不支持的特性。其动机见第 20.32 节。
+
+@@1584 prose
+示例：
+
+@@1585 prose
+Unsupported: foo
+
+@@1586 heading
+User-Agent
+
+@@1587 prose
+User-Agent 头字段含有关于发起该请求的 UAC 的信息。该头字段的语义在 [H14.43] 中定义。
+
+@@1588 prose
+泄露用户代理的具体软件版本，可能使用户代理更容易受到针对已知含有安全漏洞的软件的攻击。实现者 SHOULD 把 User-Agent 头字段做成可配置选项。
+
+@@1589 prose
+示例：
+
+@@1590 prose
+User-Agent: Softphone Beta1.5
+
+@@1591 heading
+Via
+
+@@1592 prose
+Via 头字段表明该请求迄今所经过的路径，并表明在路由响应时应遵循的路径。Via 头字段值中的 branch ID 参数充当事务标识符，并被代理用来检测环路。
+
+@@1593 prose
+Via 头字段值含有用于发送该消息的传输协议、客户端的主机名或网络地址，以及（可能的）它希望接收响应的端口号。Via 头字段值还可以含有诸如 "maddr"、"ttl"、"received" 和 "branch" 等参数，其含义和用法在其他章节中描述。对于符合本规范的实现，branch 参数的值 MUST 以魔法 cookie "z9hG4bK" 开头，如第 8.1.1.7 节所讨论。
+
+@@1594 prose
+这里定义的传输协议有 "UDP"、"TCP"、"TLS" 和 "SCTP"。"TLS" 表示承载于 TCP 之上的 TLS。当请求被发往 SIPS URI 时，协议仍指示 "SIP"，而传输协议为 TLS。
+
+@@1596 prose
+Via 头字段的紧凑形式是 v。
+
+@@1597 prose
+在本示例中，该消息来自一台具有两个地址（192.0.2.1 和 192.0.2.207）的多宿主主机。发送方关于将使用哪个网络接口的猜测是错误的。Erlang.bell-telephone.com 注意到了这一不匹配，并向前一跳的 Via 头字段值添加了一个参数，其中含有该数据包实际来自的地址。
+
+@@1598 prose
+主机或网络地址以及端口号不要求遵循 SIP URI 语法。具体而言，"：" 或 "/" 两侧允许有 LWS，如下所示：
+
+@@1600 prose
+尽管本规范要求 branch 参数出现在所有请求中，该头字段的 BNF 却表明它是可选的。这允许与不必插入 branch 参数的 RFC 2543 网元进行互操作。
+
+@@1601 prose
+如果两个 Via 头字段的 sent-protocol 和 sent-by 字段相等、两者具有相同的参数集合，且所有参数的值都相等，则这两个 Via 头字段相等。
+
+@@1602 heading
+Warning
+
+@@1603 prose
+Warning 头字段用于携带关于响应状态的附加信息。Warning 头字段值随响应发送，含有三位数字的警告码、主机名和警告文本。
+
+@@1604 prose
+"warn-text" 应使用最有可能被接收该响应的人类用户所理解的自然语言。这一决定可以基于任何可用的知识，例如用户所在位置、请求中的 Accept-Language 字段，或响应中的 Content-Language 字段。默认语言为 i-default [21]。
+
+@@1605 prose
+下面列出当前已定义的 "warn-code"，附有推荐的英文 warn-text 及其含义说明。这些警告描述由会话描述引起的失败。以 "3" 开头的警告码的第一位数字表示 SIP 特有的警告。警告 300 到 329 保留用于指示会话描述中关键词的问题，330 到 339 是与会话描述中所请求的基本网络服务相关的警告，370 到 379 是与会话描述中所请求的定量 QoS 参数相关的警告，390 到 399 是不属于上述任何类别的杂项警告。
+
+@@1606 prose
+300 Incompatible network protocol（不兼容的网络协议）：会话描述中所含的一个或多个网络协议不可用。
+
+@@1607 prose
+301 Incompatible network address formats（不兼容的网络地址格式）：会话描述中所含的一个或多个网络地址格式不可用。
+
+@@1608 prose
+302 Incompatible transport protocol（不兼容的传输协议）：会话描述中所描述的一个或多个传输协议不可用。
+
+@@1609 prose
+303 Incompatible bandwidth units（不兼容的带宽单位）：会话描述中所含的一个或多个带宽计量单位未被理解。
+
+@@1610 prose
+304 Media type not available（媒体类型不可用）：会话描述中所含的一个或多个媒体类型不可用。
+
+@@1611 prose
+305 Incompatible media format（不兼容的媒体格式）：会话描述中所含的一个或多个媒体格式不可用。
+
+@@1612 prose
+306 Attribute not understood（属性未被理解）：会话描述中的一个或多个媒体属性不受支持。
+
+@@1613 prose
+307 Session description parameter not understood（会话描述参数未被理解）：某个未在上述列出的参数未被理解。
+
+@@1614 prose
+330 Multicast not available（多播不可用）：用户所在的站点不支持多播。
+
+@@1615 prose
+331 Unicast not available（单播不可用）：用户所在的站点不支持单播通信（通常由于存在防火墙）。
+
+@@1616 prose
+370 Insufficient bandwidth（带宽不足）：会话描述中所指定或由媒体所定义的带宽超过了已知可用的带宽。
+
+@@1617 prose
+399 Miscellaneous warning（杂项警告）：警告文本可以含有呈现给人类用户或被记录下来的任意信息。收到该警告的系统 MUST NOT 采取任何自动动作。
+
+@@1619 prose
+可以通过 IANA 定义额外的 "warn-code"，如第 27.2 节所规定。
+
+@@1620 prose
+示例：
+
+@@1623 heading
+WWW-Authenticate
+
+@@1624 prose
+WWW-Authenticate 头字段值含有一个认证挑战。关于其用法的更多细节见第 22.2 节。
+
+@@1625 prose
+示例：
+
+@@1628 heading
+响应码
+
+@@1629 prose
+这些响应码与 HTTP/1.1 响应码一致并对其进行了扩展。并非所有 HTTP/1.1 响应码都适用，这里只给出适用的那些。其他 HTTP/1.1 响应码 SHOULD NOT 被使用。此外，SIP 定义了一个新类别，即 6xx。
+
+@@1630 heading
+临时响应 1xx
+
+@@1631 prose
+临时响应（也称为信息性响应）表明所联系的服务器正在执行某些进一步的动作，且尚无确定的响应。如果服务器预期需要超过 200 ms 才能获得最终响应，它就发送一个 1xx 响应。请注意，1xx 响应不被可靠地传输。它们绝不会导致客户端发送 ACK。临时（1xx）响应 MAY 含有消息体，包括会话描述。
+
+@@1632 heading
+100 Trying
+
+@@1633 prose
+该响应表明该请求已被下一跳服务器收到，并且正在代表本次呼叫采取某种未指明的动作（例如正在查询数据库）。该响应与所有其他临时响应一样，会停止 UAC 对 INVITE 的重传。100（Trying）响应与其他临时响应不同之处在于，它绝不会被有状态代理向上游转发。
+
+@@1634 heading
+180 Ringing
+
+@@1635 prose
+收到 INVITE 的 UA 正在试图提醒用户。该响应 MAY 用于启动本地回铃音。
+
+@@1636 heading
+181 Call Is Being Forwarded
+
+@@1637 prose
+服务器 MAY 使用该状态码来表明该呼叫正在被转发到另一组目的地。
+
+@@1638 heading
+182 Queued
+
+@@1639 prose
+被叫方暂时不可用，但服务器已决定把该呼叫排队而不是拒绝它。当被叫方变得可用时，它将返回适当的最终状态响应。原因短语 MAY 给出关于该呼叫状态的更多细节，例如 "5 calls queued; expected waiting time is 15 minutes"（已排队 5 个呼叫；预计等待 15 分钟）。服务器 MAY 发出若干个 182（Queued）响应，以向主叫方更新该排队呼叫的状态。
+
+@@1640 heading
+183 Session Progress
+
+@@1641 prose
+183（Session Progress，会话进展）响应用于传达关于该呼叫进展的、未另行分类的信息。Reason-Phrase、头字段或消息体 MAY 用于传达关于呼叫进展的更多细节。
+
+@@1642 heading
+成功 2xx
+
+@@1643 prose
+请求已成功。
+
+@@1644 heading
+200 OK
+
+@@1645 prose
+请求已成功。随响应返回的信息取决于请求所使用的方法。
+
+@@1646 heading
+重定向 3xx
+
+@@1647 prose
+3xx 响应给出关于用户新位置的信息，或关于可能满足该呼叫的替代服务的信息。
+
+@@1648 heading
+300 Multiple Choices
+
+@@1649 prose
+该请求中的地址解析为若干个选择，每个都有其自己的特定位置，用户（或 UA）可以选定一个首选的通信端点并把其请求重定向到该位置。
+
+@@1650 prose
+如果 Accept 请求头字段允许，该响应 MAY 包含一个消息体，其中含有一组资源特征和位置，用户或 UA 可以从中选择最合适的一个。然而，尚未为该消息体定义任何 MIME 类型。
+
+@@1651 prose
+这些选择也应该以 Contact 字段的形式列出（第 20.10 节）。与 HTTP 不同，SIP 响应 MAY 含有多个 Contact 字段，或一个 Contact 字段中的一列地址。UA MAY 使用 Contact 头字段值进行自动重定向，或 MAY 要求用户确认某个选择。然而，本规范未定义此类自动选择的任何标准。
+
+@@1652 prose
+如果被叫方可以在若干个不同位置被联系到，而服务器不能或不愿代理该请求，则该状态响应是适当的。
+
+@@1653 heading
+301 Moved Permanently

@@ -1,0 +1,105 @@
+### [1786] prose  (section: 22.1 Framework)
+Although the CANCEL method does take a response (a 2xx), servers MUST NOT attempt to challenge CANCEL requests since these requests cannot be resubmitted.  Generally, a CANCEL request SHOULD be accepted by a server if it comes from the same hop that sent the request being canceled (provided that some sort of transport or network layer security association, as described in Section 26.2.1, is in place).
+
+### [1787] prose  (section: 22.1 Framework)
+When a UAC receives a challenge, it SHOULD render to the user the contents of the "realm" parameter in the challenge (which appears in either a WWW-Authenticate header field or Proxy-Authenticate header field) if the UAC device does not already know of a credential for the realm in question.  A service provider that pre-configures UAs with credentials for its realm should be aware that users will not have the opportunity to present their own credentials for this realm when challenged at a pre-configured device.
+
+### [1788] prose  (section: 22.1 Framework)
+Finally, note that even if a UAC can locate credentials that are associated with the proper realm, the potential exists that these credentials may no longer be valid or that the challenging server will not accept these credentials for whatever reason (especially when "anonymous" with no password is submitted).  In this instance a server may repeat its challenge, or it may respond with a 403 Forbidden.  A UAC MUST NOT re-attempt requests with the credentials that have just been rejected (though the request may be retried if the nonce was stale).
+
+### [1789] heading  (section: 22.2 User-to-User Authentication)
+User-to-User Authentication
+
+### [1790] prose  (section: 22.2 User-to-User Authentication)
+When a UAS receives a request from a UAC, the UAS MAY authenticate the originator before the request is processed.  If no credentials (in the Authorization header field) are provided in the request, the UAS can challenge the originator to provide credentials by rejecting the request with a 401 (Unauthorized) status code.
+
+### [1791] prose  (section: 22.2 User-to-User Authentication)
+The WWW-Authenticate response-header field MUST be included in 401 (Unauthorized) response messages.  The field value consists of at least one challenge that indicates the authentication scheme(s) and parameters applicable to the realm.
+
+### [1792] prose  (section: 22.2 User-to-User Authentication)
+An example of the WWW-Authenticate header field in a 401 challenge is:
+
+### [1794] prose  (section: 22.2 User-to-User Authentication)
+When the originating UAC receives the 401 (Unauthorized), it SHOULD, if it is able, re-originate the request with the proper credentials. The UAC may require input from the originating user before proceeding.  Once authentication credentials have been supplied (either directly by the user, or discovered in an internal keyring), UAs SHOULD cache the credentials for a given value of the To header field and "realm" and attempt to re-use these values on the next request for that destination.  UAs MAY cache credentials in any way they would like.
+
+### [1795] prose  (section: 22.2 User-to-User Authentication)
+If no credentials for a realm can be located, UACs MAY attempt to retry the request with a username of "anonymous" and no password (a password of "").
+
+### [1796] prose  (section: 22.2 User-to-User Authentication)
+Once credentials have been located, any UA that wishes to authenticate itself with a UAS or registrar -- usually, but not necessarily, after receiving a 401 (Unauthorized) response -- MAY do so by including an Authorization header field with the request.  The Authorization field value consists of credentials containing the authentication information of the UA for the realm of the resource being requested as well as parameters required in support of authentication and replay protection.
+
+### [1797] prose  (section: 22.2 User-to-User Authentication)
+An example of the Authorization header field is:
+
+### [1799] prose  (section: 22.2 User-to-User Authentication)
+When a UAC resubmits a request with its credentials after receiving a 401 (Unauthorized) or 407 (Proxy Authentication Required) response, it MUST increment the CSeq header field value as it would normally when sending an updated request.
+
+### [1802] heading  (section: 22.3 Proxy-to-User Authentication)
+Proxy-to-User Authentication
+
+### [1803] prose  (section: 22.3 Proxy-to-User Authentication)
+Similarly, when a UAC sends a request to a proxy server, the proxy server MAY authenticate the originator before the request is processed.  If no credentials (in the Proxy-Authorization header field) are provided in the request, the proxy can challenge the originator to provide credentials by rejecting the request with a 407 (Proxy Authentication Required) status code.  The proxy MUST populate the 407 (Proxy Authentication Required) message with a Proxy-Authenticate header field value applicable to the proxy for the requested resource.
+
+### [1804] prose  (section: 22.3 Proxy-to-User Authentication)
+The use of Proxy-Authenticate and Proxy-Authorization parallel that described in [17], with one difference.  Proxies MUST NOT add values to the Proxy-Authorization header field.  All 407 (Proxy Authentication Required) responses MUST be forwarded upstream toward the UAC following the procedures for any other response.  It is the UAC's responsibility to add the Proxy-Authorization header field value containing credentials for the realm of the proxy that has asked for authentication.
+
+### [1805] prose  (section: 22.3 Proxy-to-User Authentication)
+If a proxy were to resubmit a request adding a Proxy-Authorization header field value, it would need to increment the CSeq in the new request.  However, this would cause the UAC that submitted the original request to discard a response from the UAS, as the CSeq value would be different.
+
+### [1806] prose  (section: 22.3 Proxy-to-User Authentication)
+When the originating UAC receives the 407 (Proxy Authentication Required) it SHOULD, if it is able, re-originate the request with the proper credentials.  It should follow the same procedures for the display of the "realm" parameter that are given above for responding to 401.
+
+### [1807] prose  (section: 22.3 Proxy-to-User Authentication)
+If no credentials for a realm can be located, UACs MAY attempt to retry the request with a username of "anonymous" and no password (a password of "").
+
+### [1808] prose  (section: 22.3 Proxy-to-User Authentication)
+The UAC SHOULD also cache the credentials used in the re-originated request.
+
+### [1809] prose  (section: 22.3 Proxy-to-User Authentication)
+The following rule is RECOMMENDED for proxy credential caching:
+
+### [1810] prose  (section: 22.3 Proxy-to-User Authentication)
+If a UA receives a Proxy-Authenticate header field value in a 401/407 response to a request with a particular Call-ID, it should incorporate credentials for that realm in all subsequent requests that contain the same Call-ID.  These credentials MUST NOT be cached across dialogs; however, if a UA is configured with the realm of its local outbound proxy, when one exists, then the UA MAY cache credentials for that realm across dialogs.  Note that this does mean a future request in a dialog could contain credentials that are not needed by any proxy along the Route header path.
+
+### [1811] prose  (section: 22.3 Proxy-to-User Authentication)
+Any UA that wishes to authenticate itself to a proxy server --usually, but not necessarily, after receiving a 407 (Proxy Authentication Required) response -- MAY do so by including a Proxy-Authorization header field value with the request.  The Proxy-Authorization request-header field allows the client to identify itself (or its user) to a proxy that requires authentication.  The Proxy-Authorization header field value consists of credentials containing the authentication information of the UA for the proxy and/or realm of the resource being requested.
+
+### [1812] prose  (section: 22.3 Proxy-to-User Authentication)
+A Proxy-Authorization header field value applies only to the proxy whose realm is identified in the "realm" parameter (this proxy may previously have demanded authentication using the Proxy-Authenticate field).  When multiple proxies are used in a chain, a Proxy-Authorization header field value MUST NOT be consumed by any proxy whose realm does not match the "realm" parameter specified in that value.
+
+### [1813] prose  (section: 22.3 Proxy-to-User Authentication)
+Note that if an authentication scheme that does not support realms is used in the Proxy-Authorization header field, a proxy server MUST attempt to parse all Proxy-Authorization header field values to determine whether one of them has what the proxy server considers to be valid credentials.  Because this is potentially very time-consuming in large networks, proxy servers SHOULD use an authentication scheme that supports realms in the Proxy-Authorization header field.
+
+### [1814] prose  (section: 22.3 Proxy-to-User Authentication)
+If a request is forked (as described in Section 16.7), various proxy servers and/or UAs may wish to challenge the UAC.  In this case, the forking proxy server is responsible for aggregating these challenges into a single response.  Each WWW-Authenticate and Proxy-Authenticate value received in responses to the forked request MUST be placed into the single response that is sent by the forking proxy to the UA; the ordering of these header field values is not significant.
+
+### [1815] prose  (section: 22.3 Proxy-to-User Authentication)
+When a proxy server issues a challenge in response to a request, it will not proxy the request until the UAC has retried the request with valid credentials.  A forking proxy may forward a request simultaneously to multiple proxy servers that require authentication, each of which in turn will not forward the request until the originating UAC has authenticated itself in their respective realm.  If the UAC does not provide credentials for each challenge, the proxy servers that issued the challenges will not forward requests to the UA where the destination user might be located, and therefore, the virtues of forking are largely lost.
+
+### [1816] prose  (section: 22.3 Proxy-to-User Authentication)
+When resubmitting its request in response to a 401 (Unauthorized) or 407 (Proxy Authentication Required) that contains multiple challenges, a UAC MAY include an Authorization value for each WWW-Authenticate value and a Proxy-Authorization value for each Proxy-Authenticate value for which the UAC wishes to supply a credential. As noted above, multiple credentials in a request SHOULD be differentiated by the "realm" parameter.
+
+### [1817] prose  (section: 22.3 Proxy-to-User Authentication)
+It is possible for multiple challenges associated with the same realm to appear in the same 401 (Unauthorized) or 407 (Proxy Authentication Required).  This can occur, for example, when multiple proxies within the same administrative domain, which use a common realm, are reached by a forking request.  When it retries a request, a UAC MAY therefore supply multiple credentials in Authorization or Proxy-Authorization header fields with the same "realm" parameter value.  The same credentials SHOULD be used for the same realm.
+
+### [1818] heading  (section: 22.4 The Digest Authentication Scheme)
+The Digest Authentication Scheme
+
+### [1819] prose  (section: 22.4 The Digest Authentication Scheme)
+This section describes the modifications and clarifications required to apply the HTTP Digest authentication scheme to SIP.  The SIP scheme usage is almost completely identical to that for HTTP [17].
+
+### [1820] prose  (section: 22.4 The Digest Authentication Scheme)
+Since RFC 2543 is based on HTTP Digest as defined in RFC 2069 [39], SIP servers supporting RFC 2617 MUST ensure they are backwards compatible with RFC 2069.  Procedures for this backwards compatibility are specified in RFC 2617.  Note, however, that SIP servers MUST NOT accept or request Basic authentication.
+
+### [1821] prose  (section: 22.4 The Digest Authentication Scheme)
+The rules for Digest authentication follow those defined in [17], with "HTTP/1.1" replaced by "SIP/2.0" in addition to the following differences:
+
+### [1822] list  (section: 22.4 The Digest Authentication Scheme)
+      1.  The URI included in the challenge has the following BNF:
+
+### [1824] list  (section: 22.4 The Digest Authentication Scheme)
+      2.  The BNF in RFC 2617 has an error in that the 'uri' parameter
+          of the Authorization header field for HTTP Digest
+
+### [1826] list  (section: 22.4 The Digest Authentication Scheme)
+      3.  The BNF for digest-uri-value is:

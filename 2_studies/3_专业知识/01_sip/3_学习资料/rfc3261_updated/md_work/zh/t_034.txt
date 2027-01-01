@@ -1,0 +1,290 @@
+@@1463 prose
+SIP UAC 的用户界面能力各不相同，从 PC 软客户端的弹出窗口和音频，到“黑电话”或经网关连接的端点上仅有音频。Error-Info 头字段使服务器无需在“发送带有详细原因短语的错误状态码”与“播放一段录音”之间作出选择，而是允许两者都发送。随后 UAC 可以选择向主叫方呈现哪一种错误指示。
+
+@@1464 prose
+UAC MAY 把 Error-Info 头字段中的 SIP 或 SIPS URI 视为重定向中的 Contact 一样处理，并生成一个新的 INVITE，从而建立一个录音通告会话。非 SIP URI MAY 被呈现给用户。
+
+@@1465 prose
+示例：
+
+@@1467 heading
+Expires
+
+@@1468 prose
+Expires 头字段给出该消息（或内容）过期之后的相对时间。
+
+@@1469 prose
+其确切含义取决于方法。
+
+@@1470 prose
+INVITE 中的过期时间不影响可能因该邀请而产生的实际会话的持续时间。不过，会话描述协议可能提供表达会话持续时间时限的能力。
+
+@@1471 prose
+该字段的值为介于 0 与 (2**32)-1 之间的整数秒数（十进制），自收到该请求时起算。
+
+@@1472 prose
+示例：
+
+@@1473 prose
+Expires: 5
+
+@@1474 heading
+From
+
+@@1475 prose
+From 头字段表明该请求的发起方。它可能与对话的发起方不同。被叫方向主叫方发送的请求在 From 头字段中使用被叫方的地址。
+
+@@1476 prose
+可选的 "display-name" 意在被人类用户界面呈现。如果客户端身份需要保持隐藏，系统 SHOULD 使用显示名 "Anonymous"。即使 "display-name" 为空，如果 "addr-spec" 含有逗号、问号或分号，也 MUST 使用 "name-addr" 形式。语法问题在第 7.3.1 节中讨论。
+
+@@1477 prose
+如果两个 From 头字段的 URI 匹配且其参数匹配，则它们是等价的。为比较目的，一方头字段中存在而另一方不存在的扩展参数被忽略。这意味着显示名以及尖括号的有无都不影响匹配。
+
+@@1478 prose
+解析显示名、URI 与 URI 参数以及头字段参数的规则见第 20.10 节。
+
+@@1479 prose
+From 头字段的紧凑形式是 f。
+
+@@1480 prose
+示例：
+
+@@1482 heading
+In-Reply-To
+
+@@1483 prose
+In-Reply-To 头字段枚举本次呼叫所引用或所回复的 Call-ID。这些 Call-ID 可能已被客户端缓存，然后包含在一次回呼的该头字段中。
+
+@@1484 prose
+这允许自动呼叫分配系统把回呼路由到首次呼叫的发起方。这也允许被叫方过滤呼叫，从而只接受针对其自己发起的呼叫的回呼。该字段不能替代请求认证。
+
+@@1485 prose
+示例：
+
+@@1486 prose
+In-Reply-To: 70710@saturn.bell-tel.com, 17320@saturn.bell-tel.com
+
+@@1487 heading
+Max-Forwards
+
+@@1488 prose
+Max-Forwards 头字段必须与任何 SIP 方法一起使用，以限制可以把请求转发到下一个下游服务器的代理或网关数量。当客户端试图追踪一条看起来在链中部失败或成环的请求链时，这也很有用。
+
+@@1489 prose
+Max-Forwards 值为 0-255 范围内的一个整数，表明该请求消息被允许转发的剩余次数。该计数由每个转发该请求的服务器递减。推荐的初始值为 70。
+
+@@1490 prose
+该头字段应由无法以其他方式保证环路检测的网元插入。例如，B2BUA 应插入一个 Max-Forwards 头字段。
+
+@@1491 prose
+示例：
+
+@@1492 prose
+Max-Forwards: 6
+
+@@1493 heading
+Min-Expires
+
+@@1494 prose
+Min-Expires 头字段传达该服务器所管理的软状态元素所支持的最小刷新间隔。这包括由注册服务器保存的 Contact 头字段。该头字段含有 0 到 (2**32)-1 的十进制整数秒数。该头字段在 423（Interval Too Brief，间隔过短）响应中的用法在第 10.2.8 节、第 10.3 节和第 21.4.17 节中描述。
+
+@@1495 prose
+示例：
+
+@@1496 prose
+Min-Expires: 60
+
+@@1497 heading
+MIME-Version
+
+@@1498 prose
+见 [H19.4.1]。
+
+@@1499 prose
+示例：
+
+@@1500 prose
+MIME-Version: 1.0
+
+@@1501 heading
+Organization
+
+@@1502 prose
+Organization 头字段传达发出该请求或响应的 SIP 网元所属组织的名称。
+
+@@1503 prose
+客户端软件 MAY 使用该字段来过滤呼叫。
+
+@@1504 prose
+示例：
+
+@@1505 prose
+Organization: Boxes by Bob
+
+@@1506 heading
+Priority
+
+@@1507 prose
+Priority 头字段表明客户端所感知的请求紧急程度。Priority 头字段描述该 SIP 请求对于接收方人员或其代理而言应具有的优先级。例如，它可以被纳入关于呼叫路由和接受的决定。对于这些决定，不含 Priority 头字段的消息 SHOULD 被当作指定了 "normal" 的 Priority 对待。Priority 头字段不影响通信资源的使用，例如路由器中的数据包转发优先级或对 PSTN 网关中电路的使用。该头字段可以取值为 "non-urgent"、"normal"、"urgent" 和 "emergency"，但其他取值可以在别处定义。推荐（RECOMMENDED）仅当生命、肢体或财产处于紧迫危险时才使用 "emergency" 值。除此之外，没有为该头字段定义任何语义。
+
+@@1508 prose
+这些是 RFC 2076 [38] 的取值，另加 "emergency"。
+
+@@1509 prose
+示例：
+
+@@1512 prose
+或
+
+@@1514 heading
+Proxy-Authenticate
+
+@@1515 prose
+Proxy-Authenticate 头字段值含有一个认证挑战。
+
+@@1516 prose
+该头字段的用法在 [H14.33] 中定义。关于其用法的更多细节见第 22.3 节。
+
+@@1517 prose
+示例：
+
+@@1519 heading
+Proxy-Authorization
+
+@@1520 prose
+Proxy-Authorization 头字段允许客户端向要求认证的代理表明自身（或其用户）身份。Proxy-Authorization 字段值由凭据组成，其中含有用户代理针对该代理和/或所请求资源的 realm 的认证信息。
+
+@@1521 prose
+关于该头字段用法的定义见第 22.3 节。
+
+@@1522 prose
+该头字段与 Authorization 一起，打破了关于多个头字段名的一般规则。尽管不是逗号分隔的列表，该头字段名可以出现多次，并且 MUST NOT 使用第 7.3.1 节所述的通常规则合并为单个头条。
+
+@@1523 prose
+示例：
+
+@@1525 heading
+Proxy-Require
+
+@@1526 prose
+Proxy-Require 头字段用于指示代理敏感的特性，这些特性必须由代理支持。关于该消息的机制和用法示例的更多细节，见第 20.32 节。
+
+@@1527 prose
+示例：
+
+@@1528 prose
+Proxy-Require: foo
+
+@@1529 heading
+Record-Route
+
+@@1530 prose
+Record-Route 头字段由代理插入请求中，以强制该对话中今后的请求都经该代理路由。
+
+@@1531 prose
+其与 Route 头字段一起使用的示例在第 16.12.1 节中描述。
+
+@@1532 prose
+示例：
+
+@@1534 heading
+Reply-To
+
+@@1535 prose
+Reply-To 头字段含有一个逻辑回呼 URI，它可能与 From 头字段不同。例如，该 URI MAY 用于回呼未接听的呼叫或未建立的会话。如果用户希望保持匿名，则该头字段 SHOULD 要么从请求中省略，要么以不泄露任何私人信息的方式填充。
+
+@@1536 prose
+即使 "display-name" 为空，如果 "addr-spec" 含有逗号、问号或分号，也 MUST 使用 "name-addr" 形式。语法问题在第 7.3.1 节中讨论。
+
+@@1537 prose
+示例：
+
+@@1538 prose
+Reply-To: Bob <sip:bob@biloxi.com>
+
+@@1539 heading
+Require
+
+@@1540 prose
+Require 头字段由 UAC 用来告知 UAS：UAC 期望 UAS 支持哪些选项才能处理该请求。虽然是一个可选头字段，但如果 Require 存在，则 MUST NOT 被忽略。
+
+@@1541 prose
+Require 头字段含有第 19.2 节所述的一组 option tag。每个 option tag 定义一个必须被理解才能处理该请求的 SIP 扩展。通常用其来表明需要理解一组特定的扩展头字段。符合本规范的 UAC MUST 只包含与标准跟踪 RFC 对应的 option tag。
+
+@@1542 prose
+示例：
+
+@@1543 prose
+Require: 100rel
+
+@@1544 heading
+Retry-After
+
+@@1545 prose
+Retry-After 头字段可以与 500（Server Internal Error）或 503（Service Unavailable）响应一起使用，以表明该服务预期对请求客户端不可用的时长；也可以与 404（Not Found）、413（Request Entity Too Large）、480（Temporarily Unavailable）、486（Busy Here）、600（Busy）或 603（Decline）响应一起使用，以表明被叫方预期何时再次可用。该字段的值为该响应时刻之后的正整数秒数（十进制）。
+
+@@1546 prose
+可使用一个可选注释来表明关于回呼时间的附加信息。可选的 "duration" 参数表明被叫方自最初可用时刻起将可被联系多久。如果未给出 duration 参数，则假定该服务无限期可用。
+
+@@1547 prose
+示例：
+
+@@1549 heading
+Route
+
+@@1550 prose
+Route 头字段用于强制使某个请求经所列的一组代理路由。Route 头字段的使用示例在第 16.12.1 节中。
+
+@@1551 prose
+示例：
+
+@@1553 heading
+Server
+
+@@1554 prose
+Server 头字段含有关于 UAS 处理该请求所用软件的信息。
+
+@@1555 prose
+泄露服务器的具体软件版本，可能使服务器更容易受到针对已知含有安全漏洞的软件的攻击。实现者 SHOULD 把 Server 头字段做成可配置选项。
+
+@@1556 prose
+示例：
+
+@@1557 prose
+Server: HomeServer v2
+
+@@1558 heading
+Subject
+
+@@1559 prose
+Subject 头字段提供一个摘要或表明呼叫的性质，从而无需解析会话描述即可进行呼叫过滤。会话描述不必使用与邀请相同的主题指示。
+
+@@1560 prose
+Subject 头字段的紧凑形式是 s。
+
+@@1561 prose
+示例：
+
+@@1562 prose
+Subject: Need more boxes s: Tech Support
+
+@@1563 heading
+Supported
+
+@@1564 prose
+Supported 头字段枚举由 UAC 或 UAS 所支持的全部扩展。
+
+@@1565 prose
+Supported 头字段含有第 19.2 节所述的一组 option tag，它们是 UAC 或 UAS 所理解的。符合本规范的 UA MUST 只包含与标准跟踪 RFC 对应的 option tag。如果为空，意味着不支持任何扩展。
+
+@@1566 prose
+Supported 头字段的紧凑形式是 k。
+
+@@1567 prose
+示例：
+
+@@1568 prose
+Supported: 100rel
+
+@@1569 heading
+Timestamp

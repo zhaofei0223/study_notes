@@ -1,0 +1,110 @@
+@@1857 prose
+不带任何证书而发送的 493（Undecipherable）表明响应方不能或不愿使用 S/MIME 加密消息，尽管它们可能仍支持 S/MIME 签名。
+
+@@1858 prose
+请注意，收到含有非可选（Content-Disposition 头 "handling" 参数为 "required"）S/MIME 消息体的请求的用户代理，如果该 MIME 类型不被理解，MUST 以 415 Unsupported Media Type 响应拒绝该请求。当发送 S/MIME 而收到此类响应的用户代理 SHOULD 通知其用户远端设备不支持 S/MIME，并且如果适当，它可以随后在不再使用 S/MIME 的情况下重发该请求；不过，该 415 响应可能构成降级攻击。
+
+@@1859 prose
+如果用户代理在请求中发送了 S/MIME 消息体，但收到的响应含有未加密保护的消息体，则 UAC SHOULD 通知其用户该会话无法被保护。然而，如果支持 S/MIME 的用户代理收到带有未保护消息体的请求，它 SHOULD NOT 以受保护的消息体作答；但若它期望来自发送方的 S/MIME（例如因为发送方的 From 头字段值对应于其密钥链上的某个身份），则 UAS SHOULD 通知其用户该会话无法被保护。
+
+@@1860 prose
+上文中有若干情形要求在某项异常的证书管理事件发生时通知用户。用户可能会问在这种情况下应当怎么做。首先也是最重要的，证书的意外变化、或在本应安全时却缺乏安全保护，都是值得警惕的理由，但并不必然是正在遭受攻击的迹象。用户可以中止任何连接尝试，或拒绝其收到的连接请求；用电话术语说，他们可以挂断并回呼。用户可能希望寻求另一种方式联系对方，并确认其密钥确已合法变更。请注意，用户有时是被迫更换其证书的，例如当他们怀疑其私钥的机密性已受损时。当他们的私钥不再保密时，用户必须合法地生成新密钥，并与任何持有其旧密钥的用户重新建立信任。
+
+@@1861 prose
+最后，如果在一次对话过程中 UA 在某个 CMS SignedData 消息中收到的证书与对话期间先前交换的证书不对应，则 UA MUST 通知其用户这一变化，最好用表明这可能是安全遭到破坏的措辞。
+
+@@1862 heading
+保护 MIME 体
+
+@@1863 prose
+SIP 关心的安全 MIME 体有两类：这些消息体的使用应遵循 S/MIME 规范 [24]，并有以下少量变化。
+
+@@1864 list
+- "multipart/signed" MUST 只与 CMS 分离签名（detached signature）一起使用。
+
+@@1865 prose
+这允许与不遵循 S/MIME 的接收方保持向后兼容。
+
+@@1866 list
+- S/MIME 体 SHOULD 含有一个 Content-Disposition 头字段，且 "handling" 参数的值 SHOULD 为 "required"。
+
+@@1867 list
+- 如果 UAC 在其密钥环上没有与其希望发送请求的地址记录相关联的证书，它就无法发送加密的 "application/pkcs7-mime" MIME 消息。UAC MAY 发送诸如带有 CMS 分离签名的 OPTIONS 消息之类的初始请求，以索取远端的证书（该签名 SHOULD 是针对第 23.4 节所述类型的 "message/sip" 体的）。
+
+@@1868 prose
+请注意，未来关于 S/MIME 的标准化工作可能定义非证书基础的密钥。
+
+@@1869 list
+- S/MIME 体的发送方 SHOULD 使用 "SMIMECapabilities" 属性（见 [24] 第 2.5.2 节）来表达其对进一步通信的能力与偏好。特别注意，发送方 MAY 使用 "preferSignedData" 能力来鼓励接收方以 CMS SignedData 消息响应（例如，在如上所述发送 OPTIONS 请求时）。
+
+@@1870 list
+- S/MIME 实现 MUST 至少支持 SHA1 作为数字签名算法、3DES 作为加密算法。所有其他签名和加密算法 MAY 被支持。实现可以通过 "SMIMECapabilities" 属性协商对这些算法的支持。
+
+@@1872 list
+- SIP 消息中的每个 S/MIME 体 SHOULD 只用一个证书签名。如果 UA 收到含多个签名的消息，则最外层签名应被视为该消息体的单个证书。SHOULD NOT 使用并行签名。
+
+@@1873 prose
+以下是一个 SIP 消息内加密的 S/MIME SDP 消息体的示例：
+
+@@1876 heading
+使用 S/MIME 的 SIP 头部隐私与完整性：SIP 隧道化
+
+@@1877 prose
+作为为 SIP 头字段提供某种程度的端到端认证、完整性或机密性的手段，S/MIME 可以把整个 SIP 消息封装在类型为 "message/sip" 的 MIME 体之中，然后以与典型 SIP 消息体相同的方式对这些消息体应用 MIME 安全。这些被封装的 SIP 请求和响应不构成单独的对话或事务；它们是"外层"消息的副本，用于验证完整性或提供附加信息。
+
+@@1878 prose
+如果 UAS 收到含有隧道化 "message/sip" S/MIME 消息体的请求，它 SHOULD 在响应中包含一个具有相同 smime-type 的隧道化 "message/sip" 体。
+
+@@1879 prose
+任何传统的 MIME 体（如 SDP）SHOULD 被附加到"内层"消息上，以便它们也能受益于 S/MIME 安全。请注意，如果请求中还需要传输任何未受保护的 MIME 类型，"message/sip" 体可以作为 MIME "multipart/mixed" 体的一部分被发送。
+
+@@1880 heading
+SIP 头部的完整性与机密性属性
+
+@@1881 prose
+当使用 S/MIME 完整性或机密性机制时，"内层"消息中的值与"外层"消息中的值之间可能存在差异。本节给出针对本文档所述所有头字段处理此类差异的规则。
+
+@@1882 prose
+请注意，为宽松的时间戳目的，所有隧道化 "message/sip" 的 SIP 消息 SHOULD 在"内层"和"外层"头部中都含有一个 Date 头。
+
+@@1883 heading
+完整性
+
+@@1884 prose
+每当执行完整性检查时，应根据第 20 节所述 SIP 的比较规则，把被签名消息体中的头字段值与"外层"消息中的头字段值相匹配来确定该头字段的完整性。
+
+@@1885 prose
+可被代理服务器合法修改的头字段有：Request-URI、Via、Record-Route、Route、Max-Forwards 和 Proxy-Authorization。如果这些头字段在端到端上不完整，实现 SHOULD NOT 认为这是安全遭到破坏。对本文档中定义的其他任何头字段的更改均构成完整性违规；MUST 就此差异通知用户。
+
+@@1886 heading
+机密性
+
+@@1887 prose
+当消息被加密时，头字段可以被包含在加密体中，而不出现在"外层"消息中。
+
+@@1888 prose
+某些头字段必须始终具有明文版本，因为它们是请求和响应中的必需头字段——这些包括：
+
+@@1889 prose
+To、From、Call-ID、CSeq、Contact。尽管为 Call-ID、CSeq 或 Contact 提供加密替代项可能并无用处，但为"外层" To 或 From 中的信息提供替代项是被允许的。请注意，加密体中的值不用于标识事务或对话——它们仅供参考。如果加密体中的 From 头字段与"外层"消息中的值不同，则 SHOULD 把加密体内的值显示给用户，但 MUST NOT 在任何未来消息的"外层"头字段中使用它。
+
+@@1890 prose
+用户代理主要希望加密具有端到端语义的头字段，包括：Subject、Reply-To、Organization、Accept、Accept-Encoding、Accept-Language、Alert-Info、Error-Info、Authentication-Info、Expires、In-Reply-To、Require、Supported、Unsupported、Retry-After、User-Agent、Server 和 Warning。如果这些头字段中的任何一个存在于加密体中，则它们应被使用，而不是任何"外层"头字段，无论这是否涉及向用户显示头字段值或在 UA 中设置内部状态。然而，它们 SHOULD NOT 在任何未来消息的"外层"头部中被使用。
+
+@@1891 prose
+如果存在 Date 头字段，它在"内层"和"外层"头部中 MUST 始终相同。
+
+@@1892 prose
+由于 MIME 体被附加到"内层"消息上，实现通常会加密 MIME 特定的头字段，包括：MIME-Version、Content-Type、Content-Length、Content-Language、Content-Encoding 和 Content-Disposition。"外层"消息将具有针对 S/MIME 体的适当 MIME 头字段。这些头字段（以及它们所引导的任何 MIME 体）应被当作在 SIP 消息中收到的普通 MIME 头字段和消息体来处理。
+
+@@1893 prose
+加密以下头字段并无特别用处：Min-Expires、Timestamp、Authorization、Priority 和 WWW-Authenticate。这一类别还包括可被代理服务器更改的那些头字段（在上一节中描述）。如果这些头字段未包含在"外层"消息中，UA SHOULD 绝不在"内层"消息中包含它们。在加密体中收到这些头字段中任何一个的 UA SHOULD 忽略加密的值。
+
+@@1894 prose
+请注意，SIP 扩展可以定义额外的头字段；这些扩展的作者应描述此类头字段的完整性与机密性属性。如果某个 SIP UA 遇到具有完整性违规的未知头字段，它 MUST 忽略该头字段。
+
+@@1895 heading
+隧道化完整性与认证
+
+@@1896 prose
+在 S/MIME 体内隧道化 SIP 消息，可以为 SIP 头字段提供完整性，只要发送方希望保护的这些头字段被复制到一个用 CMS 分离签名签名的 "message/sip" MIME 体中。

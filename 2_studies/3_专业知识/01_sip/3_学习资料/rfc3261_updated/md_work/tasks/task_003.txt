@@ -1,0 +1,80 @@
+### [70] prose  (section: 4 Overview of Operation)
+In some cases, it may be useful for proxies in the SIP signaling path to see all the messaging between the endpoints for the duration of the session.  For example, if the biloxi.com proxy server wished to remain in the SIP messaging path beyond the initial INVITE, it would add to the INVITE a required routing header field known as Record-Route that contained a URI resolving to the hostname or IP address of the proxy.  This information would be received by both Bob's SIP phone and (due to the Record-Route header field being passed back in the 200 (OK)) Alice's softphone and stored for the duration of the dialog.  The biloxi.com proxy server would then receive and proxy the ACK, BYE, and 200 (OK) to the BYE.  Each proxy can independently decide to receive subsequent messages, and those messages will pass through all proxies that elect to receive it.  This capability is frequently used for proxies that are providing mid-call features.
+
+### [71] prose  (section: 4 Overview of Operation)
+Registration is another common operation in SIP.  Registration is one way that the biloxi.com server can learn the current location of Bob. Upon initialization, and at periodic intervals, Bob's SIP phone sends REGISTER messages to a server in the biloxi.com domain known as a SIP registrar.  The REGISTER messages associate Bob's SIP or SIPS URI (sip:bob@biloxi.com) with the machine into which he is currently logged (conveyed as a SIP or SIPS URI in the Contact header field). The registrar writes this association, also called a binding, to a database, called the location service, where it can be used by the proxy in the biloxi.com domain.  Often, a registrar server for a domain is co-located with the proxy for that domain.  It is an important concept that the distinction between types of SIP servers is logical, not physical.
+
+### [72] prose  (section: 4 Overview of Operation)
+Bob is not limited to registering from a single device.  For example, both his SIP phone at home and the one in the office could send registrations.  This information is stored together in the location service and allows a proxy to perform various types of searches to locate Bob.  Similarly, more than one user can be registered on a single device at the same time.
+
+### [73] prose  (section: 4 Overview of Operation)
+The location service is just an abstract concept.  It generally contains information that allows a proxy to input a URI and receive a set of zero or more URIs that tell the proxy where to send the request.  Registrations are one way to create this information, but not the only way.  Arbitrary mapping functions can be configured at the discretion of the administrator.
+
+### [74] prose  (section: 4 Overview of Operation)
+Finally, it is important to note that in SIP, registration is used for routing incoming SIP requests and has no role in authorizing outgoing requests.  Authorization and authentication are handled in SIP either on a request-by-request basis with a challenge/response mechanism, or by using a lower layer scheme as discussed in Section 26.
+
+### [75] prose  (section: 4 Overview of Operation)
+The complete set of SIP message details for this registration example is in Section 24.1.
+
+### [76] prose  (section: 4 Overview of Operation)
+Additional operations in SIP, such as querying for the capabilities of a SIP server or client using OPTIONS, or canceling a pending request using CANCEL, will be introduced in later sections.
+
+### [77] heading  (section: 5 Structure of the Protocol)
+Structure of the Protocol
+
+### [78] prose  (section: 5 Structure of the Protocol)
+SIP is structured as a layered protocol, which means that its behavior is described in terms of a set of fairly independent processing stages with only a loose coupling between each stage.  The protocol behavior is described as layers for the purpose of presentation, allowing the description of functions common across elements in a single section.  It does not dictate an implementation in any way.  When we say that an element "contains" a layer, we mean it is compliant to the set of rules defined by that layer.
+
+### [79] prose  (section: 5 Structure of the Protocol)
+Not every element specified by the protocol contains every layer. Furthermore, the elements specified by SIP are logical elements, not physical ones.  A physical realization can choose to act as different logical elements, perhaps even on a transaction-by-transaction basis.
+
+### [80] prose  (section: 5 Structure of the Protocol)
+The lowest layer of SIP is its syntax and encoding.  Its encoding is specified using an augmented Backus-Naur Form grammar (BNF).  The complete BNF is specified in Section 25; an overview of a SIP message's structure can be found in Section 7.
+
+### [81] prose  (section: 5 Structure of the Protocol)
+The second layer is the transport layer.  It defines how a client sends requests and receives responses and how a server receives requests and sends responses over the network.  All SIP elements contain a transport layer.  The transport layer is described in Section 18.
+
+### [82] prose  (section: 5 Structure of the Protocol)
+The third layer is the transaction layer.  Transactions are a fundamental component of SIP.  A transaction is a request sent by a client transaction (using the transport layer) to a server transaction, along with all responses to that request sent from the server transaction back to the client.  The transaction layer handles application-layer retransmissions, matching of responses to requests, and application-layer timeouts.  Any task that a user agent client (UAC) accomplishes takes place using a series of transactions. Discussion of transactions can be found in Section 17.  User agents contain a transaction layer, as do stateful proxies.  Stateless proxies do not contain a transaction layer.  The transaction layer has a client component (referred to as a client transaction) and a server component (referred to as a server transaction), each of which are represented by a finite state machine that is constructed to process a particular request.
+
+### [83] prose  (section: 5 Structure of the Protocol)
+The layer above the transaction layer is called the transaction user (TU).  Each of the SIP entities, except the stateless proxy, is a transaction user.  When a TU wishes to send a request, it creates a client transaction instance and passes it the request along with the destination IP address, port, and transport to which to send the request.  A TU that creates a client transaction can also cancel it. When a client cancels a transaction, it requests that the server stop further processing, revert to the state that existed before the transaction was initiated, and generate a specific error response to that transaction.  This is done with a CANCEL request, which constitutes its own transaction, but references the transaction to be cancelled (Section 9).
+
+### [84] prose  (section: 5 Structure of the Protocol)
+The SIP elements, that is, user agent clients and servers, stateless and stateful proxies and registrars, contain a core that distinguishes them from each other.  Cores, except for the stateless proxy, are transaction users.  While the behavior of the UAC and UAS cores depends on the method, there are some common rules for all methods (Section 8).  For a UAC, these rules govern the construction of a request; for a UAS, they govern the processing of a request and generating a response.  Since registrations play an important role in SIP, a UAS that handles a REGISTER is given the special name registrar.  Section 10 describes UAC and UAS core behavior for the REGISTER method.  Section 11 describes UAC and UAS core behavior for the OPTIONS method, used for determining the capabilities of a UA.
+
+### [85] prose  (section: 5 Structure of the Protocol)
+Certain other requests are sent within a dialog.  A dialog is a peer-to-peer SIP relationship between two user agents that persists for some time.  The dialog facilitates sequencing of messages and proper routing of requests between the user agents.  The INVITE method is the only way defined in this specification to establish a dialog.  When a UAC sends a request that is within the context of a dialog, it follows the common UAC rules as discussed in Section 8 but also the rules for mid-dialog requests.  Section 12 discusses dialogs and presents the procedures for their construction and maintenance, in addition to construction of requests within a dialog.
+
+### [86] prose  (section: 5 Structure of the Protocol)
+The most important method in SIP is the INVITE method, which is used to establish a session between participants.  A session is a collection of participants, and streams of media between them, for the purposes of communication.  Section 13 discusses how sessions are initiated, resulting in one or more SIP dialogs.  Section 14 discusses how characteristics of that session are modified through the use of an INVITE request within a dialog.  Finally, section 15 discusses how a session is terminated.
+
+### [87] prose  (section: 5 Structure of the Protocol)
+The procedures of Sections 8, 10, 11, 12, 13, 14, and 15 deal entirely with the UA core (Section 9 describes cancellation, which applies to both UA core and proxy core).  Section 16 discusses the proxy element, which facilitates routing of messages between user agents.
+
+### [88] heading  (section: 6 Definitions)
+Definitions
+
+### [89] prose  (section: 6 Definitions)
+The following terms have special significance for SIP.
+
+### [90] prose  (section: 6 Definitions)
+Address-of-Record: An address-of-record (AOR) is a SIP or SIPS URI that points to a domain with a location service that can map the URI to another URI where the user might be available. Typically, the location service is populated through registrations.  An AOR is frequently thought of as the "public address" of the user.
+
+### [91] prose  (section: 6 Definitions)
+Back-to-Back User Agent: A back-to-back user agent (B2BUA) is a logical entity that receives a request and processes it as a user agent server (UAS).  In order to determine how the request should be answered, it acts as a user agent client (UAC) and generates requests.  Unlike a proxy server, it maintains dialog state and must participate in all requests sent on the dialogs it has established.  Since it is a concatenation of a UAC and UAS, no explicit definitions are needed for its behavior.
+
+### [92] prose  (section: 6 Definitions)
+Call: A call is an informal term that refers to some communication between peers, generally set up for the purposes of a multimedia conversation.
+
+### [93] prose  (section: 6 Definitions)
+Call Leg: Another name for a dialog [31]; no longer used in this specification.
+
+### [94] prose  (section: 6 Definitions)
+Call Stateful: A proxy is call stateful if it retains state for a dialog from the initiating INVITE to the terminating BYE request.  A call stateful proxy is always transaction stateful, but the converse is not necessarily true.
+
+### [95] prose  (section: 6 Definitions)
+Client: A client is any network element that sends SIP requests and receives SIP responses.  Clients may or may not interact directly with a human user.  User agent clients and proxies are clients.
+
+### [96] prose  (section: 6 Definitions)
+Conference: A multimedia session (see below) that contains multiple participants.

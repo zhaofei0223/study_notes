@@ -1,0 +1,171 @@
+### [2286] list  (section: 28.1 Major Functional Changes)
+   o  A UA cannot send a BYE for a call until it has received an ACK for
+      the initial INVITE.  This was allowed in RFC 2543 but leads to a
+      potential race condition.
+
+### [2287] list  (section: 28.1 Major Functional Changes)
+   o  A UA or proxy cannot send CANCEL for a transaction until it gets a
+      provisional response for the request.  This was allowed in RFC
+      2543 but leads to potential race conditions.
+
+### [2288] list  (section: 28.1 Major Functional Changes)
+   o  The action parameter in registrations has been deprecated.  It was
+      insufficient for any useful services, and caused conflicts when
+      application processing was applied in proxies.
+
+### [2289] list  (section: 28.1 Major Functional Changes)
+   o  RFC 2543 had a number of special cases for multicast.  For
+      example, certain responses were suppressed, timers were adjusted,
+      and so on.  Multicast now plays a more limited role, and the
+      protocol operation is unaffected by usage of multicast as opposed
+      to unicast.  The limitations as a result of that are documented.
+
+### [2290] list  (section: 28.1 Major Functional Changes)
+   o  Basic authentication has been removed entirely and its usage
+      forbidden.
+
+### [2291] list  (section: 28.1 Major Functional Changes)
+   o  Proxies no longer forward a 6xx immediately on receiving it.
+      Instead, they CANCEL pending branches immediately.  This avoids a
+      potential race condition that would result in a UAC getting a 6xx
+      followed by a 2xx.  In all cases except this race condition, the
+      result will be the same - the 6xx is forwarded upstream.
+
+### [2292] list  (section: 28.1 Major Functional Changes)
+   o  RFC 2543 did not address the problem of request merging.  This
+      occurs when a request forks at a proxy and later rejoins at an
+      element.  Handling of merging is done only at a UA, and procedures
+      are defined for rejecting all but the first request.
+
+### [2293] heading  (section: 28.2 Minor Functional Changes)
+Minor Functional Changes
+
+### [2294] list  (section: 28.2 Minor Functional Changes)
+   o  Added the Alert-Info, Error-Info, and Call-Info header fields for
+      optional content presentation to users.
+
+### [2295] list  (section: 28.2 Minor Functional Changes)
+   o  Added the Content-Language, Content-Disposition and MIME-Version
+      header fields.
+
+### [2296] list  (section: 28.2 Minor Functional Changes)
+   o  Added a "glare handling" mechanism to deal with the case where
+      both parties send each other a re-INVITE simultaneously.  It uses
+      the new 491 (Request Pending) error code.
+
+### [2297] list  (section: 28.2 Minor Functional Changes)
+   o  Added the In-Reply-To and Reply-To header fields for supporting
+      the return of missed calls or messages at a later time.
+
+### [2298] list  (section: 28.2 Minor Functional Changes)
+   o  Added TLS and SCTP as valid SIP transports.
+
+### [2299] list  (section: 28.2 Minor Functional Changes)
+   o  There were a variety of mechanisms described for handling failures
+      at any time during a call; those are now generally unified.  BYE
+      is sent to terminate.
+
+### [2300] list  (section: 28.2 Minor Functional Changes)
+   o  RFC 2543 mandated retransmission of INVITE responses over TCP, but
+      noted it was really only needed for 2xx.  That was an artifact of
+      insufficient protocol layering.  With a more coherent transaction
+      layer defined here, that is no longer needed.  Only 2xx responses
+      to INVITEs are retransmitted over TCP.
+
+### [2301] list  (section: 28.2 Minor Functional Changes)
+   o  Client and server transaction machines are now driven based on
+      timeouts rather than retransmit counts.  This allows the state
+      machines to be properly specified for TCP and UDP.
+
+### [2302] list  (section: 28.2 Minor Functional Changes)
+   o  The Date header field is used in REGISTER responses to provide a
+      simple means for auto-configuration of dates in user agents.
+
+### [2303] list  (section: 28.2 Minor Functional Changes)
+   o  Allowed a registrar to reject registrations with expirations that
+      are too short in duration.  Defined the 423 response code and the
+      Min-Expires for this purpose.
+
+### [2304] heading  (section: 29 Normative References)
+Normative References
+
+### [2305] prose  (section: 29 Normative References)
+[1]  Handley, M. and V. Jacobson, "SDP: Session Description Protocol", RFC 2327, April 1998.
+
+### [2306] prose  (section: 29 Normative References)
+[2]  Bradner, S., "Key words for use in RFCs to Indicate Requirement Levels", BCP 14, RFC 2119, March 1997.
+
+### [2307] prose  (section: 29 Normative References)
+[3]  Resnick, P., "Internet Message Format", RFC 2822, April 2001.
+
+### [2308] prose  (section: 29 Normative References)
+[4]  Rosenberg, J. and H. Schulzrinne, "SIP: Locating SIP Servers", RFC 3263, June 2002.
+
+### [2309] prose  (section: 29 Normative References)
+[5]  Berners-Lee, T., Fielding, R. and L. Masinter, "Uniform Resource Identifiers (URI): Generic Syntax", RFC 2396, August 1998.
+
+### [2310] prose  (section: 29 Normative References)
+[6]  Chown, P., "Advanced Encryption Standard (AES) Ciphersuites for Transport Layer Security (TLS)", RFC 3268, June 2002.
+
+### [2311] prose  (section: 29 Normative References)
+[7]  Yergeau, F., "UTF-8, a transformation format of ISO 10646", RFC 2279, January 1998.
+
+### [2312] prose  (section: 29 Normative References)
+[8]  Fielding, R., Gettys, J., Mogul, J., Frystyk, H., Masinter, L., Leach, P. and T. Berners-Lee, "Hypertext Transfer Protocol --HTTP/1.1", RFC 2616, June 1999.
+
+### [2313] prose  (section: 29 Normative References)
+[9]  Vaha-Sipila, A., "URLs for Telephone Calls", RFC 2806, April 2000.
+
+### [2314] prose  (section: 29 Normative References)
+[10] Crocker, D. and P. Overell, "Augmented BNF for Syntax Specifications: ABNF", RFC 2234, November 1997.
+
+### [2315] prose  (section: 29 Normative References)
+[11] Freed, F. and N. Borenstein, "Multipurpose Internet Mail Extensions (MIME) Part Two: Media Types", RFC 2046, November 1996.
+
+### [2316] prose  (section: 29 Normative References)
+[12] Eastlake, D., Crocker, S. and J. Schiller, "Randomness Recommendations for Security", RFC 1750, December 1994.
+
+### [2317] prose  (section: 29 Normative References)
+[13] Rosenberg, J. and H. Schulzrinne, "An Offer/Answer Model with SDP", RFC 3264, June 2002.
+
+### [2318] prose  (section: 29 Normative References)
+[14] Postel, J., "User Datagram Protocol", STD 6, RFC 768, August 1980.
+
+### [2319] prose  (section: 29 Normative References)
+[15] Postel, J., "DoD Standard Transmission Control Protocol", RFC 761, January 1980.
+
+### [2320] prose  (section: 29 Normative References)
+[16] Stewart, R., Xie, Q., Morneault, K., Sharp, C., Schwarzbauer, H., Taylor, T., Rytina, I., Kalla, M., Zhang, L. and V. Paxson, "Stream Control Transmission Protocol", RFC 2960, October 2000.
+
+### [2321] prose  (section: 29 Normative References)
+[17] Franks, J., Hallam-Baker, P., Hostetler, J., Lawrence, S., Leach, P., Luotonen, A. and L. Stewart, "HTTP authentication: Basic and Digest Access Authentication", RFC 2617, June 1999.
+
+### [2322] prose  (section: 29 Normative References)
+[18] Troost, R., Dorner, S. and K. Moore, "Communicating Presentation Information in Internet Messages: The Content-Disposition Header Field", RFC 2183, August 1997.
+
+### [2323] prose  (section: 29 Normative References)
+[19] Zimmerer, E., Peterson, J., Vemuri, A., Ong, L., Audet, F., Watson, M. and M. Zonoun, "MIME media types for ISUP and QSIG Objects", RFC 3204, December 2001.
+
+### [2324] prose  (section: 29 Normative References)
+[20] Braden, R., "Requirements for Internet Hosts - Application and Support", STD 3, RFC 1123, October 1989.
+
+### [2325] prose  (section: 29 Normative References)
+[21] Alvestrand, H., "IETF Policy on Character Sets and Languages", BCP 18, RFC 2277, January 1998.
+
+### [2326] prose  (section: 29 Normative References)
+[22] Galvin, J., Murphy, S., Crocker, S. and N. Freed, "Security Multiparts for MIME: Multipart/Signed and Multipart/Encrypted", RFC 1847, October 1995.
+
+### [2327] prose  (section: 29 Normative References)
+[23] Housley, R., "Cryptographic Message Syntax", RFC 2630, June 1999.
+
+### [2328] prose  (section: 29 Normative References)
+[24] Ramsdell B., "S/MIME Version 3 Message Specification", RFC 2633, June 1999.
+
+### [2329] prose  (section: 29 Normative References)
+[25] Dierks, T. and C. Allen, "The TLS Protocol Version 1.0", RFC 2246, January 1999.
+
+### [2330] prose  (section: 29 Normative References)
+[26] Kent, S. and R. Atkinson, "Security Architecture for the Internet Protocol", RFC 2401, November 1998.
+
+### [2331] heading  (section: 30 Informative References)
+Informative References

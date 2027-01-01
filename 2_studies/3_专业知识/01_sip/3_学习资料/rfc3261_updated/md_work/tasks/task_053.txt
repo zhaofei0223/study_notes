@@ -1,0 +1,68 @@
+### [1216] prose  (section: 19.1.1 SIP and SIPS URI Components)
+The transport parameter determines the transport mechanism to be used for sending SIP messages, as specified in [4].  SIP can use any network transport protocol.  Parameter names are defined for UDP (RFC 768 [14]), TCP (RFC 761 [15]), and SCTP (RFC 2960 [16]).  For a SIPS URI, the transport parameter MUST indicate a reliable transport.
+
+### [1217] prose  (section: 19.1.1 SIP and SIPS URI Components)
+The maddr parameter indicates the server address to be contacted for this user, overriding any address derived from the host field.  When an maddr parameter is present, the port and transport components of the URI apply to the address indicated in the maddr parameter value.  [4] describes the proper interpretation of the transport, maddr, and hostport in order to obtain the destination address, port, and transport for sending a request.
+
+### [1218] prose  (section: 19.1.1 SIP and SIPS URI Components)
+The maddr field has been used as a simple form of loose source routing.  It allows a URI to specify a proxy that must be traversed en-route to the destination.  Continuing to use the maddr parameter this way is strongly discouraged (the mechanisms that enable it are deprecated).  Implementations should instead use the Route mechanism described in this document, establishing a pre-existing route set if necessary (see Section 8.1.1.1).  This provides a full URI to describe the node to be traversed.
+
+### [1219] prose  (section: 19.1.1 SIP and SIPS URI Components)
+The ttl parameter determines the time-to-live value of the UDP multicast packet and MUST only be used if maddr is a multicast address and the transport protocol is UDP.  For example, to specify a call to alice@atlanta.com using multicast to 239.255.255.1 with a ttl of 15, the following URI would be used:
+
+### [1220] prose  (section: 19.1.1 SIP and SIPS URI Components)
+sip:alice@atlanta.com;maddr=239.255.255.1;ttl=15
+
+### [1221] prose  (section: 19.1.1 SIP and SIPS URI Components)
+The set of valid telephone-subscriber strings is a subset of valid user strings.  The user URI parameter exists to distinguish telephone numbers from user names that happen to look like telephone numbers.  If the user string contains a telephone number formatted as a telephone-subscriber, the user parameter value "phone" SHOULD be present.  Even without this parameter, recipients of SIP and SIPS URIs MAY interpret the pre-@ part as a telephone number if local restrictions on the name space for user name allow it.
+
+### [1222] prose  (section: 19.1.1 SIP and SIPS URI Components)
+The method of the SIP request constructed from the URI can be specified with the method parameter.
+
+### [1223] prose  (section: 19.1.1 SIP and SIPS URI Components)
+The lr parameter, when present, indicates that the element responsible for this resource implements the routing mechanisms specified in this document.  This parameter will be used in the URIs proxies place into Record-Route header field values, and may appear in the URIs in a pre-existing route set.
+
+### [1224] prose  (section: 19.1.1 SIP and SIPS URI Components)
+This parameter is used to achieve backwards compatibility with systems implementing the strict-routing mechanisms of RFC 2543 and the rfc2543bis drafts up to bis-05.  An element preparing to send a request based on a URI not containing this parameter can assume the receiving element implements strict-routing and reformat the message to preserve the information in the Request-URI.
+
+### [1225] prose  (section: 19.1.1 SIP and SIPS URI Components)
+Since the uri-parameter mechanism is extensible, SIP elements MUST silently ignore any uri-parameters that they do not understand.
+
+### [1226] prose  (section: 19.1.1 SIP and SIPS URI Components)
+Headers: Header fields to be included in a request constructed from the URI.
+
+### [1227] prose  (section: 19.1.1 SIP and SIPS URI Components)
+Headers fields in the SIP request can be specified with the "?" mechanism within a URI.  The header names and values are encoded in ampersand separated hname = hvalue pairs.  The special hname "body" indicates that the associated hvalue is the message-body of the SIP request.
+
+### [1228] prose  (section: 19.1.1 SIP and SIPS URI Components)
+Table 1 summarizes the use of SIP and SIPS URI components based on the context in which the URI appears.  The external column describes URIs appearing anywhere outside of a SIP message, for instance on a web page or business card.  Entries marked "m" are mandatory, those marked "o" are optional, and those marked "-" are not allowed. Elements processing URIs SHOULD ignore any disallowed components if they are present.  The second column indicates the default value of an optional element if it is not present.  "--" indicates that the element is either not optional, or has no default value.
+
+### [1229] prose  (section: 19.1.1 SIP and SIPS URI Components)
+URIs in Contact header fields have different restrictions depending on the context in which the header field appears.  One set applies to messages that establish and maintain dialogs (INVITE and its 200 (OK) response).  The other applies to registration and redirection messages (REGISTER, its 200 (OK) response, and 3xx class responses to any method).
+
+### [1230] heading  (section: 19.1.2 Character Escaping Requirements)
+Character Escaping Requirements
+
+### [1232] prose  (section: 19.1.2 Character Escaping Requirements)
+(1): The default port value is transport and scheme dependent.  The default  is  5060  for  sip: using UDP, TCP, or SCTP.  The default is 5061 for sip: using TLS over TCP and sips: over TCP.
+
+### [1233] prose  (section: 19.1.2 Character Escaping Requirements)
+(2): The default transport is scheme dependent.  For sip:, it is UDP. For sips:, it is TCP.
+
+### [1234] prose  (section: 19.1.2 Character Escaping Requirements)
+Table 1: Use and default values of URI components for SIP header field values, Request-URI and references
+
+### [1235] prose  (section: 19.1.2 Character Escaping Requirements)
+SIP follows the requirements and guidelines of RFC 2396 [5] when defining the set of characters that must be escaped in a SIP URI, and uses its ""%" HEX HEX" mechanism for escaping.  From RFC 2396 [5]:
+
+### [1236] prose  (section: 19.1.2 Character Escaping Requirements)
+The set of characters actually reserved within any given URI component is defined by that component.  In general, a character is reserved if the semantics of the URI changes if the character is replaced with its escaped US-ASCII encoding [5].  Excluded US-ASCII characters (RFC 2396 [5]), such as space and control characters and characters used as URI delimiters, also MUST be escaped.  URIs MUST NOT contain unescaped space and control characters.
+
+### [1237] prose  (section: 19.1.2 Character Escaping Requirements)
+For each component, the set of valid BNF expansions defines exactly which characters may appear unescaped.  All other characters MUST be escaped.
+
+### [1238] prose  (section: 19.1.2 Character Escaping Requirements)
+For example, "@" is not in the set of characters in the user component, so the user "j@s0n" must have at least the @ sign encoded, as in "j%40s0n".
+
+### [1239] prose  (section: 19.1.2 Character Escaping Requirements)
+Expanding the hname and hvalue tokens in Section 25 show that all URI reserved characters in header field names and values MUST be escaped.

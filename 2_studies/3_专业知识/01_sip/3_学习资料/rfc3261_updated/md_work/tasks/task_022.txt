@@ -1,0 +1,144 @@
+### [846] prose  (section: 16.6 Request Forwarding)
+If the proxy has a local policy that mandates that the request visit one specific proxy, an alternative to pushing a Route value into the Route header field is to bypass the forwarding logic of item 10 below, and instead just send the request to the address, port, and transport for that specific proxy.  If the request has a Route header field, this alternative MUST NOT be used unless it is known that next hop proxy is a loose router.  Otherwise, this approach MAY be used, but the Route insertion mechanism above is preferred for its robustness, flexibility, generality and consistency of operation. Furthermore, if the Request-URI contains a SIPS URI, TLS MUST be used to communicate with that proxy.
+
+### [847] prose  (section: 16.6 Request Forwarding)
+If the copy contains a Route header field, the proxy MUST inspect the URI in its first value.  If that URI does not contain an lr parameter, the proxy MUST modify the copy as follows:
+
+### [850] prose  (section: 16.6 Request Forwarding)
+Appending the Request-URI to the Route header field is part of a mechanism used to pass the information in that Request-URI through strict-routing elements.  "Popping" the first Route header field value into the Request-URI formats the message the way a strict-routing element expects to receive it (with its own URI in the Request-URI and the next location to visit in the first Route header field value).
+
+### [851] list  (section: 16.6 Request Forwarding)
+      7. Determine Next-Hop Address, Port, and Transport
+
+### [852] prose  (section: 16.6 Request Forwarding)
+The proxy MAY have a local policy to send the request to a specific IP address, port, and transport, independent of the values of the Route and Request-URI.  Such a policy MUST NOT be used if the proxy is not certain that the IP address, port, and transport correspond to a server that is a loose router. However, this mechanism for sending the request through a specific next hop is NOT RECOMMENDED; instead a Route header field should be used for that purpose as described above.
+
+### [853] prose  (section: 16.6 Request Forwarding)
+In the absence of such an overriding mechanism, the proxy applies the procedures listed in [4] as follows to determine where to send the request.  If the proxy has reformatted the request to send to a strict-routing element as described in step 6 above, the proxy MUST apply those procedures to the Request-URI of the request.  Otherwise, the proxy MUST apply the procedures to the first value in the Route header field, if present, else the Request-URI.  The procedures will produce an ordered set of (address, port, transport) tuples. Independently of which URI is being used as input to the procedures of [4], if the Request-URI specifies a SIPS resource, the proxy MUST follow the procedures of [4] as if the input URI were a SIPS URI.
+
+### [854] prose  (section: 16.6 Request Forwarding)
+As described in [4], the proxy MUST attempt to deliver the message to the first tuple in that set, and proceed through the set in order until the delivery attempt succeeds.
+
+### [855] prose  (section: 16.6 Request Forwarding)
+For each tuple attempted, the proxy MUST format the message as appropriate for the tuple and send the request using a new client transaction as detailed in steps 8 through 10.
+
+### [856] prose  (section: 16.6 Request Forwarding)
+Since each attempt uses a new client transaction, it represents a new branch.  Thus, the branch parameter provided with the Via header field inserted in step 8 MUST be different for each attempt.
+
+### [857] prose  (section: 16.6 Request Forwarding)
+If the client transaction reports failure to send the request or a timeout from its state machine, the proxy continues to the next address in that ordered set.  If the ordered set is exhausted, the request cannot be forwarded to this element in the target set.  The proxy does not need to place anything in the response context, but otherwise acts as if this element of the target set returned a 408 (Request Timeout) final response.
+
+### [858] list  (section: 16.6 Request Forwarding)
+      8. Add a Via header field value
+
+### [859] prose  (section: 16.6 Request Forwarding)
+The proxy MUST insert a Via header field value into the copy before the existing Via header field values.  The construction of this value follows the same guidelines of Section 8.1.1.7. This implies that the proxy will compute its own branch parameter, which will be globally unique for that branch, and contain the requisite magic cookie. Note that this implies that the branch parameter will be different for different instances of a spiraled or looped request through a proxy.
+
+### [860] prose  (section: 16.6 Request Forwarding)
+Proxies choosing to detect loops have an additional constraint in the value they use for construction of the branch parameter. A proxy choosing to detect loops SHOULD create a branch parameter separable into two parts by the implementation.  The first part MUST satisfy the constraints of Section 8.1.1.7 as described above.  The second is used to perform loop detection and distinguish loops from spirals.
+
+### [861] prose  (section: 16.6 Request Forwarding)
+Loop detection is performed by verifying that, when a request returns to a proxy, those fields having an impact on the processing of the request have not changed.  The value placed in this part of the branch parameter SHOULD reflect all of those fields (including any Route, Proxy-Require and Proxy-Authorization header fields).  This is to ensure that if the request is routed back to the proxy and one of those fields changes, it is treated as a spiral and not a loop (see Section 16.3).  A common way to create this value is to compute a cryptographic hash of the To tag, From tag, Call-ID header field, the Request-URI of the request received (before translation), the topmost Via header, and the sequence number from the CSeq header field, in addition to any Proxy-Require and Proxy-Authorization header fields that may be present.  The algorithm used to compute the hash is implementation-dependent, but MD5 (RFC 1321 [35]), expressed in hexadecimal, is a reasonable choice.  (Base64 is not permissible for a token.)
+
+### [862] prose  (section: 16.6 Request Forwarding)
+If a proxy wishes to detect loops, the "branch" parameter it supplies MUST depend on all information affecting processing of a request, including the incoming Request-URI and any header fields affecting the request's admission or routing.  This is necessary to distinguish looped requests from requests whose routing parameters have changed before returning to this server.
+
+### [863] prose  (section: 16.6 Request Forwarding)
+The request method MUST NOT be included in the calculation of the branch parameter.  In particular, CANCEL and ACK requests (for non-2xx responses) MUST have the same branch value as the corresponding request they cancel or acknowledge.  The branch parameter is used in correlating those requests at the server handling them (see Sections 17.2.3 and 9.2).
+
+### [865] list  (section: 16.6 Request Forwarding)
+      9. Add a Content-Length header field if necessary
+
+### [866] prose  (section: 16.6 Request Forwarding)
+If the request will be sent to the next hop using a stream-based transport and the copy contains no Content-Length header field, the proxy MUST insert one with the correct value for the body of the request (see Section 20.14).
+
+### [867] list  (section: 16.6 Request Forwarding)
+      10. Forward Request
+
+### [868] prose  (section: 16.6 Request Forwarding)
+A stateful proxy MUST create a new client transaction for this request as described in Section 17.1 and instructs the transaction to send the request using the address, port and transport determined in step 7.
+
+### [869] list  (section: 16.6 Request Forwarding)
+      11. Set timer C
+
+### [870] prose  (section: 16.6 Request Forwarding)
+In order to handle the case where an INVITE request never generates a final response, the TU uses a timer which is called timer C.  Timer C MUST be set for each client transaction when an INVITE request is proxied.  The timer MUST be larger than 3 minutes.  Section 16.7 bullet 2 discusses how this timer is updated with provisional responses, and Section 16.8 discusses processing when it fires.
+
+### [871] heading  (section: 16.7 Response Processing)
+Response Processing
+
+### [872] prose  (section: 16.7 Response Processing)
+When a response is received by an element, it first tries to locate a client transaction (Section 17.1.3) matching the response.  If none is found, the element MUST process the response (even if it is an informational response) as a stateless proxy (described below).  If a match is found, the response is handed to the client transaction.
+
+### [873] prose  (section: 16.7 Response Processing)
+Forwarding responses for which a client transaction (or more generally any knowledge of having sent an associated request) is not found improves robustness.  In particular, it ensures that "late" 2xx responses to INVITE requests are forwarded properly.
+
+### [874] prose  (section: 16.7 Response Processing)
+As client transactions pass responses to the proxy layer, the following processing MUST take place:
+
+### [877] list  (section: 16.7 Response Processing)
+      1.  Find the appropriate response context
+
+### [878] list  (section: 16.7 Response Processing)
+      2.  Update timer C for provisional responses
+
+### [879] list  (section: 16.7 Response Processing)
+      3.  Remove the topmost Via
+
+### [880] list  (section: 16.7 Response Processing)
+      4.  Add the response to the response context
+
+### [881] list  (section: 16.7 Response Processing)
+      5.  Check to see if this response should be forwarded immediately
+
+### [882] list  (section: 16.7 Response Processing)
+      6.  When necessary, choose the best final response from the
+          response context
+
+### [883] prose  (section: 16.7 Response Processing)
+If no final response has been forwarded after every client transaction associated with the response context has been terminated, the proxy must choose and forward the "best" response from those it has seen so far.
+
+### [884] prose  (section: 16.7 Response Processing)
+The following processing MUST be performed on each response that is forwarded.  It is likely that more than one response to each request will be forwarded: at least each provisional and one final response.
+
+### [885] list  (section: 16.7 Response Processing)
+      7.  Aggregate authorization header field values if necessary
+
+### [886] list  (section: 16.7 Response Processing)
+      8.  Optionally rewrite Record-Route header field values
+
+### [887] list  (section: 16.7 Response Processing)
+      9.  Forward the response
+
+### [888] list  (section: 16.7 Response Processing)
+      10. Generate any necessary CANCEL requests
+
+### [889] prose  (section: 16.7 Response Processing)
+Each of the above steps are detailed below:
+
+### [890] list  (section: 16.7 Response Processing)
+      1.  Find Context
+
+### [891] prose  (section: 16.7 Response Processing)
+The proxy locates the "response context" it created before forwarding the original request using the key described in Section 16.6.  The remaining processing steps take place in this context.
+
+### [892] list  (section: 16.7 Response Processing)
+      2.  Update timer C for provisional responses
+
+### [893] prose  (section: 16.7 Response Processing)
+For an INVITE transaction, if the response is a provisional response with status codes 101 to 199 inclusive (i.e., anything but 100), the proxy MUST reset timer C for that client transaction.  The timer MAY be reset to a different value, but this value MUST be greater than 3 minutes.
+
+### [894] list  (section: 16.7 Response Processing)
+      3.  Via
+
+### [895] prose  (section: 16.7 Response Processing)
+The proxy removes the topmost Via header field value from the response.
+
+### [896] prose  (section: 16.7 Response Processing)
+If no Via header field values remain in the response, the response was meant for this element and MUST NOT be forwarded. The remainder of the processing described in this section is not performed on this message, the UAC processing rules described in Section 8.1.3 are followed instead (transport layer processing has already occurred).
+
+### [897] prose  (section: 16.7 Response Processing)
+This will happen, for instance, when the element generates CANCEL requests as described in Section 10.
+
+### [898] list  (section: 16.7 Response Processing)
+      4.  Add response to context

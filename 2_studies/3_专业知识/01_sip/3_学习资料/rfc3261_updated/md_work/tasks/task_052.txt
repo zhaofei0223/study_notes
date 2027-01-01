@@ -1,0 +1,98 @@
+### [1182] prose  (section: 18.3 Framing)
+In the case of message-oriented transports (such as UDP), if the message has a Content-Length header field, the message body is assumed to contain that many bytes.  If there are additional bytes in the transport packet beyond the end of the body, they MUST be discarded.  If the transport packet ends before the end of the message body, this is considered an error.  If the message is a response, it MUST be discarded.  If the message is a request, the element SHOULD generate a 400 (Bad Request) response.  If the message has no Content-Length header field, the message body is assumed to end at the end of the transport packet.
+
+### [1183] prose  (section: 18.3 Framing)
+In the case of stream-oriented transports such as TCP, the Content-Length header field indicates the size of the body.  The Content-Length header field MUST be used with stream oriented transports.
+
+### [1184] heading  (section: 18.4 Error Handling)
+Error Handling
+
+### [1185] prose  (section: 18.4 Error Handling)
+Error handling is independent of whether the message was a request or response.
+
+### [1186] prose  (section: 18.4 Error Handling)
+If the transport user asks for a message to be sent over an unreliable transport, and the result is an ICMP error, the behavior depends on the type of ICMP error.  Host, network, port or protocol unreachable errors, or parameter problem errors SHOULD cause the transport layer to inform the transport user of a failure in sending. Source quench and TTL exceeded ICMP errors SHOULD be ignored.
+
+### [1187] prose  (section: 18.4 Error Handling)
+If the transport user asks for a request to be sent over a reliable transport, and the result is a connection failure, the transport layer SHOULD inform the transport user of a failure in sending.
+
+### [1188] heading  (section: 19 Common Message Components)
+Common Message Components
+
+### [1189] prose  (section: 19 Common Message Components)
+There are certain components of SIP messages that appear in various places within SIP messages (and sometimes, outside of them) that merit separate discussion.
+
+### [1190] heading  (section: 19.1 SIP and SIPS Uniform Resource Indicators)
+SIP and SIPS Uniform Resource Indicators
+
+### [1191] prose  (section: 19.1 SIP and SIPS Uniform Resource Indicators)
+A SIP or SIPS URI identifies a communications resource.  Like all URIs, SIP and SIPS URIs may be placed in web pages, email messages, or printed literature.  They contain sufficient information to initiate and maintain a communication session with the resource.
+
+### [1192] prose  (section: 19.1 SIP and SIPS Uniform Resource Indicators)
+Examples of communications resources include the following:
+
+### [1193] list  (section: 19.1 SIP and SIPS Uniform Resource Indicators)
+      o  a user of an online service
+
+### [1194] list  (section: 19.1 SIP and SIPS Uniform Resource Indicators)
+      o  an appearance on a multi-line phone
+
+### [1195] list  (section: 19.1 SIP and SIPS Uniform Resource Indicators)
+      o  a mailbox on a messaging system
+
+### [1196] list  (section: 19.1 SIP and SIPS Uniform Resource Indicators)
+      o  a PSTN number at a gateway service
+
+### [1197] list  (section: 19.1 SIP and SIPS Uniform Resource Indicators)
+      o  a group (such as "sales" or "helpdesk") in an organization
+
+### [1198] prose  (section: 19.1 SIP and SIPS Uniform Resource Indicators)
+A SIPS URI specifies that the resource be contacted securely.  This means, in particular, that TLS is to be used between the UAC and the domain that owns the URI.  From there, secure communications are used to reach the user, where the specific security mechanism depends on the policy of the domain.  Any resource described by a SIP URI can be "upgraded" to a SIPS URI by just changing the scheme, if it is desired to communicate with that resource securely.
+
+### [1200] heading  (section: 19.1.1 SIP and SIPS URI Components)
+SIP and SIPS URI Components
+
+### [1201] prose  (section: 19.1.1 SIP and SIPS URI Components)
+The "sip:" and "sips:" schemes follow the guidelines in RFC 2396 [5]. They use a form similar to the mailto URL, allowing the specification of SIP request-header fields and the SIP message-body.  This makes it possible to specify the subject, media type, or urgency of sessions initiated by using a URI on a web page or in an email message.  The formal syntax for a SIP or SIPS URI is presented in Section 25.  Its general form, in the case of a SIP URI, is:
+
+### [1202] prose  (section: 19.1.1 SIP and SIPS URI Components)
+sip:user:password@host:port;uri-parameters?headers
+
+### [1203] prose  (section: 19.1.1 SIP and SIPS URI Components)
+The format for a SIPS URI is the same, except that the scheme is "sips" instead of sip.  These tokens, and some of the tokens in their expansions, have the following meanings:
+
+### [1204] prose  (section: 19.1.1 SIP and SIPS URI Components)
+user: The identifier of a particular resource at the host being addressed.  The term "host" in this context frequently refers to a domain.  The "userinfo" of a URI consists of this user field, the password field, and the @ sign following them.  The userinfo part of a URI is optional and MAY be absent when the destination host does not have a notion of users or when the host itself is the resource being identified.  If the @ sign is present in a SIP or SIPS URI, the user field MUST NOT be empty.
+
+### [1205] prose  (section: 19.1.1 SIP and SIPS URI Components)
+If the host being addressed can process telephone numbers, for instance, an Internet telephony gateway, a telephone-subscriber field defined in RFC 2806 [9] MAY be used to populate the user field.  There are special escaping rules for encoding telephone-subscriber fields in SIP and SIPS URIs described in Section 19.1.2.
+
+### [1206] prose  (section: 19.1.1 SIP and SIPS URI Components)
+password: A password associated with the user.  While the SIP and SIPS URI syntax allows this field to be present, its use is NOT RECOMMENDED, because the passing of authentication information in clear text (such as URIs) has proven to be a security risk in almost every case where it has been used.  For instance, transporting a PIN number in this field exposes the PIN.
+
+### [1207] prose  (section: 19.1.1 SIP and SIPS URI Components)
+Note that the password field is just an extension of the user portion.  Implementations not wishing to give special significance to the password portion of the field MAY simply treat "user:password" as a single string.
+
+### [1208] prose  (section: 19.1.1 SIP and SIPS URI Components)
+host: The host providing the SIP resource.  The host part contains either a fully-qualified domain name or numeric IPv4 or IPv6 address.  Using the fully-qualified domain name form is RECOMMENDED whenever possible.
+
+### [1209] prose  (section: 19.1.1 SIP and SIPS URI Components)
+port: The port number where the request is to be sent.
+
+### [1210] prose  (section: 19.1.1 SIP and SIPS URI Components)
+URI parameters: Parameters affecting a request constructed from the URI.
+
+### [1211] prose  (section: 19.1.1 SIP and SIPS URI Components)
+URI parameters are added after the hostport component and are separated by semi-colons.
+
+### [1212] prose  (section: 19.1.1 SIP and SIPS URI Components)
+URI parameters take the form:
+
+### [1213] prose  (section: 19.1.1 SIP and SIPS URI Components)
+parameter-name "=" parameter-value
+
+### [1214] prose  (section: 19.1.1 SIP and SIPS URI Components)
+Even though an arbitrary number of URI parameters may be included in a URI, any given parameter-name MUST NOT appear more than once.
+
+### [1215] prose  (section: 19.1.1 SIP and SIPS URI Components)
+This extensible mechanism includes the transport, maddr, ttl, user, method and lr parameters.

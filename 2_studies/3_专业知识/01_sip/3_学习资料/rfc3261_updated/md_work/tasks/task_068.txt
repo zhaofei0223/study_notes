@@ -1,0 +1,35 @@
+### [1841] prose  (section: 23.1 S/MIME Certificates)
+The certificates that are used to identify an end-user for the purposes of S/MIME differ from those used by servers in one important respect - rather than asserting that the identity of the holder corresponds to a particular hostname, these certificates assert that the holder is identified by an end-user address.  This address is composed of the concatenation of the "userinfo" "@" and "domainname" portions of a SIP or SIPS URI (in other words, an email address of the form "bob@biloxi.com"), most commonly corresponding to a user's address-of-record.
+
+### [1842] prose  (section: 23.1 S/MIME Certificates)
+These certificates are also associated with keys that are used to sign or encrypt bodies of SIP messages.  Bodies are signed with the private key of the sender (who may include their public key with the message as appropriate), but bodies are encrypted with the public key of the intended recipient.  Obviously, senders must have foreknowledge of the public key of recipients in order to encrypt message bodies.  Public keys can be stored within a UA on a virtual keyring.
+
+### [1843] prose  (section: 23.1 S/MIME Certificates)
+Each user agent that supports S/MIME MUST contain a keyring specifically for end-users' certificates.  This keyring should map between addresses of record and corresponding certificates.  Over time, users SHOULD use the same certificate when they populate the originating URI of signaling (the From header field) with the same address-of-record.
+
+### [1844] prose  (section: 23.1 S/MIME Certificates)
+Any mechanisms depending on the existence of end-user certificates are seriously limited in that there is virtually no consolidated authority today that provides certificates for end-user applications. However, users SHOULD acquire certificates from known public certificate authorities.  As an alternative, users MAY create self-signed certificates.  The implications of self-signed certificates are explored further in Section 26.4.2.  Implementations may also use pre-configured certificates in deployments in which a previous trust relationship exists between all SIP entities.
+
+### [1845] prose  (section: 23.1 S/MIME Certificates)
+Above and beyond the problem of acquiring an end-user certificate, there are few well-known centralized directories that distribute end-user certificates.  However, the holder of a certificate SHOULD publish their certificate in any public directories as appropriate. Similarly, UACs SHOULD support a mechanism for importing (manually or automatically) certificates discovered in public directories corresponding to the target URIs of SIP requests.
+
+### [1846] heading  (section: 23.2 S/MIME Key Exchange)
+S/MIME Key Exchange
+
+### [1847] prose  (section: 23.2 S/MIME Key Exchange)
+SIP itself can also be used as a means to distribute public keys in the following manner.
+
+### [1848] prose  (section: 23.2 S/MIME Key Exchange)
+Whenever the CMS SignedData message is used in S/MIME for SIP, it MUST contain the certificate bearing the public key necessary to verify the signature.
+
+### [1849] prose  (section: 23.2 S/MIME Key Exchange)
+When a UAC sends a request containing an S/MIME body that initiates a dialog, or sends a non-INVITE request outside the context of a dialog, the UAC SHOULD structure the body as an S/MIME 'multipart/signed' CMS SignedData body.  If the desired CMS service is EnvelopedData (and the public key of the target user is known), the UAC SHOULD send the EnvelopedData message encapsulated within a SignedData message.
+
+### [1851] prose  (section: 23.2 S/MIME Key Exchange)
+When a UAS receives a request containing an S/MIME CMS body that includes a certificate, the UAS SHOULD first validate the certificate, if possible, with any available root certificates for certificate authorities.  The UAS SHOULD also determine the subject of the certificate (for S/MIME, the SubjectAltName will contain the appropriate identity) and compare this value to the From header field of the request.  If the certificate cannot be verified, because it is self-signed, or signed by no known authority, or if it is verifiable but its subject does not correspond to the From header field of request, the UAS MUST notify its user of the status of the certificate (including the subject of the certificate, its signer, and any key fingerprint information) and request explicit permission before proceeding.  If the certificate was successfully verified and the subject of the certificate corresponds to the From header field of the SIP request, or if the user (after notification) explicitly authorizes the use of the certificate, the UAS SHOULD add this certificate to a local keyring, indexed by the address-of-record of the holder of the certificate.
+
+### [1852] prose  (section: 23.2 S/MIME Key Exchange)
+When a UAS sends a response containing an S/MIME body that answers the first request in a dialog, or a response to a non-INVITE request outside the context of a dialog, the UAS SHOULD structure the body as an S/MIME 'multipart/signed' CMS SignedData body.  If the desired CMS service is EnvelopedData, the UAS SHOULD send the EnvelopedData message encapsulated within a SignedData message.
+
+### [1853] prose  (section: 23.2 S/MIME Key Exchange)
+When a UAC receives a response containing an S/MIME CMS body that includes a certificate, the UAC SHOULD first validate the certificate, if possible, with any appropriate root certificate.  The UAC SHOULD also determine the subject of the certificate and compare this value to the To field of the response; although the two may very well be different, and this is not necessarily indicative of a security breach.  If the certificate cannot be verified because it is self-signed, or signed by no known authority, the UAC MUST notify its user of the status of the certificate (including the subject of the certificate, its signator, and any key fingerprint information) and request explicit permission before proceeding.  If the certificate was successfully verified, and the subject of the certificate corresponds to the To header field in the response, or if the user (after notification) explicitly authorizes the use of the certificate, the UAC SHOULD add this certificate to a local keyring, indexed by the address-of-record of the holder of the certificate. If the UAC had not transmitted its own certificate to the UAS in any previous transaction, it SHOULD use a CMS SignedData body for its next request or response.

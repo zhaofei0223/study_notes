@@ -1,0 +1,155 @@
+### [794] prose  (section: 16.5 Determining Request Targets)
+For example, a trivial location service is a "no-op", where the target URI is equal to the incoming request URI.  The request is sent to a specific next hop proxy for further processing.  During request forwarding of Section 16.6, Item 6, the identity of that next hop, expressed as a SIP or SIPS URI, is inserted as the top-most Route header field value into the request.
+
+### [795] prose  (section: 16.5 Determining Request Targets)
+If the Request-URI indicates a resource at this proxy that does not exist, the proxy MUST return a 404 (Not Found) response.
+
+### [796] prose  (section: 16.5 Determining Request Targets)
+If the target set remains empty after applying all of the above, the proxy MUST return an error response, which SHOULD be the 480 (Temporarily Unavailable) response.
+
+### [797] heading  (section: 16.6 Request Forwarding)
+Request Forwarding
+
+### [798] prose  (section: 16.6 Request Forwarding)
+As soon as the target set is non-empty, a proxy MAY begin forwarding the request.  A stateful proxy MAY process the set in any order.  It MAY process multiple targets serially, allowing each client transaction to complete before starting the next.  It MAY start client transactions with every target in parallel.  It also MAY arbitrarily divide the set into groups, processing the groups serially and processing the targets in each group in parallel.
+
+### [799] prose  (section: 16.6 Request Forwarding)
+A common ordering mechanism is to use the qvalue parameter of targets obtained from Contact header fields (see Section 20.10).  Targets are processed from highest qvalue to lowest.  Targets with equal qvalues may be processed in parallel.
+
+### [800] prose  (section: 16.6 Request Forwarding)
+A stateful proxy must have a mechanism to maintain the target set as responses are received and associate the responses to each forwarded request with the original request.  For the purposes of this model, this mechanism is a "response context" created by the proxy layer before forwarding the first request.
+
+### [801] prose  (section: 16.6 Request Forwarding)
+For each target, the proxy forwards the request following these steps:
+
+### [802] list  (section: 16.6 Request Forwarding)
+      1.  Make a copy of the received request
+
+### [803] list  (section: 16.6 Request Forwarding)
+      2.  Update the Request-URI
+
+### [804] list  (section: 16.6 Request Forwarding)
+      3.  Update the Max-Forwards header field
+
+### [805] list  (section: 16.6 Request Forwarding)
+      4.  Optionally add a Record-route header field value
+
+### [806] list  (section: 16.6 Request Forwarding)
+      5.  Optionally add additional header fields
+
+### [807] list  (section: 16.6 Request Forwarding)
+      6.  Postprocess routing information
+
+### [808] list  (section: 16.6 Request Forwarding)
+      7.  Determine the next-hop address, port, and transport
+
+### [809] list  (section: 16.6 Request Forwarding)
+      8.  Add a Via header field value
+
+### [810] list  (section: 16.6 Request Forwarding)
+      9.  Add a Content-Length header field if necessary
+
+### [811] list  (section: 16.6 Request Forwarding)
+      10. Forward the new request
+
+### [812] list  (section: 16.6 Request Forwarding)
+      11. Set timer C
+
+### [813] prose  (section: 16.6 Request Forwarding)
+Each of these steps is detailed below:
+
+### [814] list  (section: 16.6 Request Forwarding)
+      1. Copy request
+
+### [815] prose  (section: 16.6 Request Forwarding)
+The proxy starts with a copy of the received request.  The copy MUST initially contain all of the header fields from the received request.  Fields not detailed in the processing described below MUST NOT be removed.  The copy SHOULD maintain the ordering of the header fields as in the received request. The proxy MUST NOT reorder field values with a common field name (See Section 7.3.1).  The proxy MUST NOT add to, modify, or remove the message body.
+
+### [816] prose  (section: 16.6 Request Forwarding)
+An actual implementation need not perform a copy; the primary requirement is that the processing for each next hop begin with the same request.
+
+### [817] list  (section: 16.6 Request Forwarding)
+      2. Request-URI
+
+### [818] prose  (section: 16.6 Request Forwarding)
+The Request-URI in the copy's start line MUST be replaced with the URI for this target.  If the URI contains any parameters not allowed in a Request-URI, they MUST be removed.
+
+### [819] prose  (section: 16.6 Request Forwarding)
+This is the essence of a proxy's role.  This is the mechanism through which a proxy routes a request toward its destination.
+
+### [820] prose  (section: 16.6 Request Forwarding)
+In some circumstances, the received Request-URI is placed into the target set without being modified.  For that target, the replacement above is effectively a no-op.
+
+### [821] list  (section: 16.6 Request Forwarding)
+      3. Max-Forwards
+
+### [822] prose  (section: 16.6 Request Forwarding)
+If the copy contains a Max-Forwards header field, the proxy MUST decrement its value by one (1).
+
+### [823] prose  (section: 16.6 Request Forwarding)
+If the copy does not contain a Max-Forwards header field, the proxy MUST add one with a field value, which SHOULD be 70.
+
+### [824] prose  (section: 16.6 Request Forwarding)
+Some existing UAs will not provide a Max-Forwards header field in a request.
+
+### [825] list  (section: 16.6 Request Forwarding)
+      4. Record-Route
+
+### [826] prose  (section: 16.6 Request Forwarding)
+If this proxy wishes to remain on the path of future requests in a dialog created by this request (assuming the request creates a dialog), it MUST insert a Record-Route header field value into the copy before any existing Record-Route header field values, even if a Route header field is already present.
+
+### [827] prose  (section: 16.6 Request Forwarding)
+Requests establishing a dialog may contain a preloaded Route header field.
+
+### [828] prose  (section: 16.6 Request Forwarding)
+If this request is already part of a dialog, the proxy SHOULD insert a Record-Route header field value if it wishes to remain on the path of future requests in the dialog.  In normal endpoint operation as described in Section 12, these Record-Route header field values will not have any effect on the route sets used by the endpoints.
+
+### [829] prose  (section: 16.6 Request Forwarding)
+The proxy will remain on the path if it chooses to not insert a Record-Route header field value into requests that are already part of a dialog.  However, it would be removed from the path when an endpoint that has failed reconstitutes the dialog.
+
+### [830] prose  (section: 16.6 Request Forwarding)
+A proxy MAY insert a Record-Route header field value into any request.  If the request does not initiate a dialog, the endpoints will ignore the value.  See Section 12 for details on how endpoints use the Record-Route header field values to construct Route header fields.
+
+### [831] prose  (section: 16.6 Request Forwarding)
+Each proxy in the path of a request chooses whether to add a Record-Route header field value independently - the presence of a Record-Route header field in a request does not obligate this proxy to add a value.
+
+### [832] prose  (section: 16.6 Request Forwarding)
+The URI placed in the Record-Route header field value MUST be a SIP or SIPS URI.  This URI MUST contain an lr parameter (see Section 19.1.1).  This URI MAY be different for each destination the request is forwarded to.  The URI SHOULD NOT contain the transport parameter unless the proxy has knowledge (such as in a private network) that the next downstream element that will be in the path of subsequent requests supports that transport.
+
+### [833] prose  (section: 16.6 Request Forwarding)
+The URI this proxy provides will be used by some other element to make a routing decision.  This proxy, in general, has no way of knowing the capabilities of that element, so it must restrict itself to the mandatory elements of a SIP implementation: SIP URIs and either the TCP or UDP transports.
+
+### [834] prose  (section: 16.6 Request Forwarding)
+The URI placed in the Record-Route header field MUST resolve to the element inserting it (or a suitable stand-in) when the server location procedures of [4] are applied to it, so that subsequent requests reach the same SIP element.  If the Request-URI contains a SIPS URI, or the topmost Route header field value (after the post processing of bullet 6) contains a SIPS URI, the URI placed into the Record-Route header field MUST be a SIPS URI.  Furthermore, if the request was not received over TLS, the proxy MUST insert a Record-Route header field.  In a similar fashion, a proxy that receives a request over TLS, but generates a request without a SIPS URI in the Request-URI or topmost Route header field value (after the post processing of bullet 6), MUST insert a Record-Route header field that is not a SIPS URI.
+
+### [835] prose  (section: 16.6 Request Forwarding)
+A proxy at a security perimeter must remain on the perimeter throughout the dialog.
+
+### [836] prose  (section: 16.6 Request Forwarding)
+If the URI placed in the Record-Route header field needs to be rewritten when it passes back through in a response, the URI MUST be distinct enough to locate at that time.  (The request may spiral through this proxy, resulting in more than one Record-Route header field value being added).  Item 8 of Section 16.7 recommends a mechanism to make the URI sufficiently distinct.
+
+### [837] prose  (section: 16.6 Request Forwarding)
+The proxy MAY include parameters in the Record-Route header field value.  These will be echoed in some responses to the request such as the 200 (OK) responses to INVITE.  Such parameters may be useful for keeping state in the message rather than the proxy.
+
+### [838] prose  (section: 16.6 Request Forwarding)
+If a proxy needs to be in the path of any type of dialog (such as one straddling a firewall), it SHOULD add a Record-Route header field value to every request with a method it does not understand since that method may have dialog semantics.
+
+### [839] prose  (section: 16.6 Request Forwarding)
+The URI a proxy places into a Record-Route header field is only valid for the lifetime of any dialog created by the transaction in which it occurs.  A dialog-stateful proxy, for example, MAY refuse to accept future requests with that value in the Request-URI after the dialog has terminated.  Non-dialog-stateful proxies, of course, have no concept of when the dialog has terminated, but they MAY encode enough information in the value to compare it against the dialog identifier of future requests and MAY reject requests not matching that information. Endpoints MUST NOT use a URI obtained from a Record-Route header field outside the dialog in which it was provided.  See Section 12 for more information on an endpoint's use of Record-Route header fields.
+
+### [840] prose  (section: 16.6 Request Forwarding)
+Record-routing may be required by certain services where the proxy needs to observe all messages in a dialog.  However, it slows down processing and impairs scalability and thus proxies should only record-route if required for a particular service.
+
+### [841] prose  (section: 16.6 Request Forwarding)
+The Record-Route process is designed to work for any SIP request that initiates a dialog.  INVITE is the only such request in this specification, but extensions to the protocol MAY define others.
+
+### [842] list  (section: 16.6 Request Forwarding)
+      5. Add Additional Header Fields
+
+### [843] prose  (section: 16.6 Request Forwarding)
+The proxy MAY add any other appropriate header fields to the copy at this point.
+
+### [844] list  (section: 16.6 Request Forwarding)
+      6. Postprocess routing information
+
+### [845] prose  (section: 16.6 Request Forwarding)
+A proxy MAY have a local policy that mandates that a request visit a specific set of proxies before being delivered to the destination.  A proxy MUST ensure that all such proxies are loose routers.  Generally, this can only be known with certainty if the proxies are within the same administrative domain.  This set of proxies is represented by a set of URIs (each of which contains the lr parameter).  This set MUST be pushed into the Route header field of the copy ahead of any existing values, if present.  If the Route header field is absent, it MUST be added, containing that list of URIs.

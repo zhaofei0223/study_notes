@@ -1,0 +1,62 @@
+### [2112] prose  (section: 26.2.1 Transport and Network Layer Security)
+In many architectures IPSec does not require integration with SIP applications; IPSec is perhaps best suited to deployments in which adding security directly to SIP hosts would be arduous.  UAs that have a pre-shared keying relationship with their first-hop proxy server are also good candidates to use IPSec.  Any deployment of IPSec for SIP would require an IPSec profile describing the protocol tools that would be required to secure SIP.  No such profile is given in this document.
+
+### [2113] prose  (section: 26.2.1 Transport and Network Layer Security)
+TLS provides transport-layer security over connection-oriented protocols (for the purposes of this document, TCP); "tls" (signifying TLS over TCP) can be specified as the desired transport protocol within a Via header field value or a SIP-URI.  TLS is most suited to architectures in which hop-by-hop security is required between hosts with no pre-existing trust association.  For example, Alice trusts her local proxy server, which after a certificate exchange decides to trust Bob's local proxy server, which Bob trusts, hence Bob and Alice can communicate securely.
+
+### [2114] prose  (section: 26.2.1 Transport and Network Layer Security)
+TLS must be tightly coupled with a SIP application.  Note that transport mechanisms are specified on a hop-by-hop basis in SIP, thus a UA that sends requests over TLS to a proxy server has no assurance that TLS will be used end-to-end.
+
+### [2115] prose  (section: 26.2.1 Transport and Network Layer Security)
+The TLS_RSA_WITH_AES_128_CBC_SHA ciphersuite [6] MUST be supported at a minimum by implementers when TLS is used in a SIP application.  For purposes of backwards compatibility, proxy servers, redirect servers, and registrars SHOULD support TLS_RSA_WITH_3DES_EDE_CBC_SHA. Implementers MAY also support any other ciphersuite.
+
+### [2117] heading  (section: 26.2.2 SIPS URI Scheme)
+SIPS URI Scheme
+
+### [2118] prose  (section: 26.2.2 SIPS URI Scheme)
+The SIPS URI scheme adheres to the syntax of the SIP URI (described in 19), although the scheme string is "sips" rather than "sip".  The semantics of SIPS are very different from the SIP URI, however.  SIPS allows resources to specify that they should be reached securely.
+
+### [2119] prose  (section: 26.2.2 SIPS URI Scheme)
+A SIPS URI can be used as an address-of-record for a particular user - the URI by which the user is canonically known (on their business cards, in the From header field of their requests, in the To header field of REGISTER requests).  When used as the Request-URI of a request, the SIPS scheme signifies that each hop over which the request is forwarded, until the request reaches the SIP entity responsible for the domain portion of the Request-URI, must be secured with TLS; once it reaches the domain in question it is handled in accordance with local security and routing policy, quite possibly using TLS for any last hop to a UAS.  When used by the originator of a request (as would be the case if they employed a SIPS URI as the address-of-record of the target), SIPS dictates that the entire request path to the target domain be so secured.
+
+### [2121] prose  (section: 26.2.2 SIPS URI Scheme)
+The SIPS scheme is applicable to many of the other ways in which SIP URIs are used in SIP today in addition to the Request-URI, including in addresses-of-record, contact addresses (the contents of Contact headers, including those of REGISTER methods), and Route headers.  In each instance, the SIPS URI scheme allows these existing fields to designate secure resources.  The manner in which a SIPS URI is dereferenced in any of these contexts has its own security properties which are detailed in [4].
+
+### [2122] prose  (section: 26.2.2 SIPS URI Scheme)
+The use of SIPS in particular entails that mutual TLS authentication SHOULD be employed, as SHOULD the ciphersuite TLS_RSA_WITH_AES_128_CBC_SHA.  Certificates received in the authentication process SHOULD be validated with root certificates held by the client; failure to validate a certificate SHOULD result in the failure of the request.
+
+### [2123] prose  (section: 26.2.2 SIPS URI Scheme)
+Note that in the SIPS URI scheme, transport is independent of TLS, and thus "sips:alice@atlanta.com;transport=tcp" and "sips:alice@atlanta.com;transport=sctp" are both valid (although note that UDP is not a valid transport for SIPS).  The use of "transport=tls" has consequently been deprecated, partly because it was specific to a single hop of the request.  This is a change since RFC 2543.
+
+### [2124] prose  (section: 26.2.2 SIPS URI Scheme)
+Users that distribute a SIPS URI as an address-of-record may elect to operate devices that refuse requests over insecure transports.
+
+### [2125] heading  (section: 26.2.3 HTTP Authentication)
+HTTP Authentication
+
+### [2126] prose  (section: 26.2.3 HTTP Authentication)
+SIP provides a challenge capability, based on HTTP authentication, that relies on the 401 and 407 response codes as well as header fields for carrying challenges and credentials.  Without significant modification, the reuse of the HTTP Digest authentication scheme in SIP allows for replay protection and one-way authentication.
+
+### [2127] prose  (section: 26.2.3 HTTP Authentication)
+The usage of Digest authentication in SIP is detailed in Section 22.
+
+### [2128] heading  (section: 26.2.4 S/MIME)
+S/MIME
+
+### [2129] prose  (section: 26.2.4 S/MIME)
+As is discussed above, encrypting entire SIP messages end-to-end for the purpose of confidentiality is not appropriate because network intermediaries (like proxy servers) need to view certain header fields in order to route messages correctly, and if these intermediaries are excluded from security associations, then SIP messages will essentially be non-routable.
+
+### [2130] prose  (section: 26.2.4 S/MIME)
+However, S/MIME allows SIP UAs to encrypt MIME bodies within SIP, securing these bodies end-to-end without affecting message headers. S/MIME can provide end-to-end confidentiality and integrity for message bodies, as well as mutual authentication.  It is also possible to use S/MIME to provide a form of integrity and confidentiality for SIP header fields through SIP message tunneling.
+
+### [2131] prose  (section: 26.2.4 S/MIME)
+The usage of S/MIME in SIP is detailed in Section 23.
+
+### [2132] heading  (section: 26.3 Implementing Security Mechanisms)
+Implementing Security Mechanisms
+
+### [2133] heading  (section: 26.3.1 Requirements for Implementers of SIP)
+Requirements for Implementers of SIP
+
+### [2134] prose  (section: 26.3.1 Requirements for Implementers of SIP)
+Proxy servers, redirect servers, and registrars MUST implement TLS, and MUST support both mutual and one-way authentication.  It is strongly RECOMMENDED that UAs be capable initiating TLS; UAs MAY also be capable of acting as a TLS server.  Proxy servers, redirect servers, and registrars SHOULD possess a site certificate whose

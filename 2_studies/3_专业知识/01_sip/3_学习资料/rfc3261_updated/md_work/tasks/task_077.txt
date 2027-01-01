@@ -1,0 +1,35 @@
+### [2156] prose  (section: 26.3.2.2 Interdomain Requests)
+Now let's say that Alice's UA would like to initiate a session with a user in a remote administrative domain, namely "bob@biloxi.com".  We will also say that the local administrative domain (atlanta.com) has a local outbound proxy.
+
+### [2157] prose  (section: 26.3.2.2 Interdomain Requests)
+The proxy server that handles inbound requests for an administrative domain MAY also act as a local outbound proxy; for simplicity's sake we'll assume this to be the case for atlanta.com (otherwise the user agent would initiate a new TLS connection to a separate server at this point).  Assuming that the client has completed the registration process described in the preceding section, it SHOULD reuse the TLS connection to the local proxy server when it sends an INVITE request to another user.  The UA SHOULD reuse cached credentials in the INVITE to avoid prompting the user unnecessarily.
+
+### [2158] prose  (section: 26.3.2.2 Interdomain Requests)
+When the local outbound proxy server has validated the credentials presented by the UA in the INVITE, it SHOULD inspect the Request-URI to determine how the message should be routed (see [4]).  If the "domainname" portion of the Request-URI had corresponded to the local domain (atlanta.com) rather than biloxi.com, then the proxy server would have consulted its location service to determine how best to reach the requested user.
+
+### [2159] prose  (section: 26.3.2.2 Interdomain Requests)
+Had "alice@atlanta.com" been attempting to contact, say, "alex@atlanta.com", the local proxy would have proxied to the request to the TLS connection Alex had established with the registrar when he registered.  Since Alex would receive this request over his authenticated channel, he would be assured that Alice's request had been authorized by the proxy server of the local administrative domain.
+
+### [2160] prose  (section: 26.3.2.2 Interdomain Requests)
+However, in this instance the Request-URI designates a remote domain. The local outbound proxy server at atlanta.com SHOULD therefore establish a TLS connection with the remote proxy server at biloxi.com.  Since both of the participants in this TLS connection are servers that possess site certificates, mutual TLS authentication SHOULD occur.  Each side of the connection SHOULD verify and inspect the certificate of the other, noting the domain name that appears in the certificate for comparison with the header fields of SIP messages.  The atlanta.com proxy server, for example, SHOULD verify at this stage that the certificate received from the remote side corresponds with the biloxi.com domain.  Once it has done so, and TLS negotiation has completed, resulting in a secure channel between the two proxies, the atlanta.com proxy can forward the INVITE request to biloxi.com.
+
+### [2161] prose  (section: 26.3.2.2 Interdomain Requests)
+The proxy server at biloxi.com SHOULD inspect the certificate of the proxy server at atlanta.com in turn and compare the domain asserted by the certificate with the "domainname" portion of the From header field in the INVITE request.  The biloxi proxy MAY have a strict security policy that requires it to reject requests that do not match the administrative domain from which they have been proxied.
+
+### [2162] prose  (section: 26.3.2.2 Interdomain Requests)
+Such security policies could be instituted to prevent the SIP equivalent of SMTP 'open relays' that are frequently exploited to generate spam.
+
+### [2163] prose  (section: 26.3.2.2 Interdomain Requests)
+This policy, however, only guarantees that the request came from the domain it ascribes to itself; it does not allow biloxi.com to ascertain how atlanta.com authenticated Alice.  Only if biloxi.com has some other way of knowing atlanta.com's authentication policies could it possibly ascertain how Alice proved her identity. biloxi.com might then institute an even stricter policy that forbids requests that come from domains that are not known administratively to share a common authentication policy with biloxi.com.
+
+### [2164] prose  (section: 26.3.2.2 Interdomain Requests)
+Once the INVITE has been approved by the biloxi proxy, the proxy server SHOULD identify the existing TLS channel, if any, associated with the user targeted by this request (in this case "bob@biloxi.com").  The INVITE should be proxied through this channel to Bob.  Since the request is received over a TLS connection that had previously been authenticated as the biloxi proxy, Bob knows that the From header field was not tampered with and that atlanta.com has validated Alice, although not necessarily whether or not to trust Alice's identity.
+
+### [2165] prose  (section: 26.3.2.2 Interdomain Requests)
+Before they forward the request, both proxy servers SHOULD add a Record-Route header field to the request so that all future requests in this dialog will pass through the proxy servers.  The proxy servers can thereby continue to provide security services for the lifetime of this dialog.  If the proxy servers do not add themselves to the Record-Route, future messages will pass directly end-to-end between Alice and Bob without any security services (unless the two parties agree on some independent end-to-end security such as S/MIME).  In this respect the SIP trapezoid model can provide a nice structure where conventions of agreement between the site proxies can provide a reasonably secure channel between Alice and Bob.
+
+### [2166] prose  (section: 26.3.2.2 Interdomain Requests)
+An attacker preying on this architecture would, for example, be unable to forge a BYE request and insert it into the signaling stream between Bob and Alice because the attacker has no way of ascertaining the parameters of the session and also because the integrity mechanism transitively protects the traffic between Alice and Bob.
+
+### [2167] heading  (section: 26.3.2.3 Peer-to-Peer Requests)
+Peer-to-Peer Requests

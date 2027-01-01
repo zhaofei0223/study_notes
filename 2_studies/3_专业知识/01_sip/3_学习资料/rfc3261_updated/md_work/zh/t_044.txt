@@ -1,0 +1,71 @@
+@@2146 prose
+在对等层面，UA 通常信任网络来相互认证；然而，当网络不提供认证、或者网络本身不被信任时，S/MIME 也可以用于提供直接认证。
+
+@@2147 prose
+以下是说明性示例，其中各种 UA 和服务器使用这些安全机制来防范第 26.1 节所述的各种威胁。尽管实现者和网络管理员 MAY 遵循本节其余部分给出的规范性指南，但这些示例只是作为示例性实现提供。
+
+@@2148 heading
+注册
+
+@@2149 prose
+当 UA 上线并向其本地管理域注册时，它 SHOULD 与其注册服务器建立 TLS 连接（第 10 节描述了 UA 如何到达其注册服务器）。注册服务器 SHOULD 向 UA 提供证书，且该证书所标识的站点 MUST 与 UA 打算注册的域相对应；例如，如果 UA 打算注册地址记录 'alice@atlanta.com'，则该站点证书必须标识 atlanta.com 域内的某个主机（如 sip.atlanta.com）。当 UA 收到 TLS Certificate 消息时，它 SHOULD 验证该证书并检查该证书所标识的站点。如果该证书无效、已被吊销，或者它没有标识适当的一方，则 UA MUST NOT 发送 REGISTER 消息，也不得继续进行注册。
+
+@@2150 prose
+当注册服务器提供了一个有效证书时，UA 就知道该注册服务器不是可能重定向 UA、窃取口令或尝试任何类似攻击的攻击者。
+
+@@2151 prose
+然后 UA 创建一个 REGISTER 请求，其 SHOULD 寻址到与从注册服务器收到的站点证书相对应的 Request-URI。当 UA 通过现有 TLS 连接发送该 REGISTER 请求时，注册服务器 SHOULD 以 401（Proxy Authentication Required）响应对该请求发起挑战。该响应的 Proxy-Authenticate 头字段中的 "realm" 参数 SHOULD 与站点证书此前给出的域相对应。当 UAC 收到该挑战时，它 SHOULD 提示用户提供凭据，或从与挑战中 "realm" 参数相对应的密钥环中取用适当的凭据。该凭据的用户名 SHOULD 与 REGISTER 请求的 To 头字段中 URI 的 "userinfo" 部分相对应。一旦 Digest 凭据被插入适当的 Proxy-Authorization 头字段，就应把该 REGISTER 重新提交给注册服务器。
+
+@@2152 prose
+由于注册服务器要求用户代理认证自身，攻击者将很难为该用户的地址记录伪造 REGISTER 请求。还请注意，由于 REGISTER 是经机密的 TLS 连接发送的，攻击者将无法截获该 REGISTER 以记录凭据用于任何可能的重放攻击。
+
+@@2153 prose
+一旦注册被注册服务器接受，只要该注册服务器同时也充当向该管理域内用户发送请求的代理服务器，UA SHOULD 保持这条 TLS 连接打开。该现有 TLS 连接将被复用以把进入的请求交付给刚刚完成注册的 UA。
+
+@@2154 prose
+由于 UA 已经认证了 TLS 连接另一侧的服务器，因此通过该连接到达的所有请求都已知经过了该代理服务器——攻击者无法创建看起来像是通过该代理服务器发送的伪造请求。
+
+@@2155 heading
+域间请求
+
+@@2156 prose
+现在假设 Alice 的 UA 希望与某个远程管理域中的用户发起会话，即 "bob@biloxi.com"。我们还假设其本地管理域（atlanta.com）有一个本地出站代理。
+
+@@2157 prose
+处理某个管理域入站请求的代理服务器 MAY 也充当本地出站代理；为简便起见，我们假定 atlanta.com 就是这种情况（否则此时用户代理将向一台独立服务器发起新的 TLS 连接）。假定客户端已完成上一节所述的注册过程，则当它向另一个用户发送 INVITE 请求时，它 SHOULD 复用与该本地代理服务器的 TLS 连接。UA SHOULD 在 INVITE 中复用缓存的凭据，以免不必要地提示用户。
+
+@@2158 prose
+当本地出站代理服务器已验证 UA 在 INVITE 中提交的凭据时，它 SHOULD 检查 Request-URI 以确定该消息应如何路由（见 [4]）。如果 Request-URI 的 "domainname" 部分是本地域（atlanta.com）而非 biloxi.com，则代理服务器会查询其位置服务以确定如何最好地到达被请求的用户。
+
+@@2159 prose
+如果 "alice@atlanta.com" 试图联系的是 "alex@atlanta.com"，则本地代理会把该请求代理到 Alex 注册时与注册服务器建立的 TLS 连接上。由于 Alex 会经其已认证的信道收到该请求，他就可以确信 Alice 的请求已获本地管理域代理服务器的授权。
+
+@@2160 prose
+然而，在本情形中 Request-URI 指定的是一个远程域。因此 atlanta.com 上的本地出站代理服务器 SHOULD 与 biloxi.com 上的远程代理服务器建立 TLS 连接。由于该 TLS 连接的两个参与者都是持有站点证书的服务器，因此 SHOULD 进行双向 TLS 认证。连接的每一方都 SHOULD 验证并检查对方的证书，记下证书中出现的域名，以便与 SIP 消息的头字段进行比较。例如，atlanta.com 代理服务器在这一阶段 SHOULD 验证从远端收到的证书是否与 biloxi.com 域相对应。一旦完成这一点且 TLS 协商完成，从而在两代理之间形成安全信道，atlanta.com 代理就可以把该 INVITE 请求转发给 biloxi.com。
+
+@@2161 prose
+biloxi.com 上的代理服务器则应依次检查 atlanta.com 上代理服务器的证书，并把该证书所声称的域与 INVITE 请求 From 头字段的 "domainname" 部分进行比较。biloxi 代理 MAY 有一条严格的安全策略，要求它拒绝来自并非其管理域的代理的请求。
+
+@@2162 prose
+可以设立此类安全策略，以防止出现 SIP 中相当于 SMTP“开放中继”的情形——后者常被利用来散发垃圾邮件。
+
+@@2163 prose
+然而，这一策略只保证该请求来自它所声称的域；它并不能使 biloxi.com 确定 atlanta.com 是如何认证 Alice 的。只有 biloxi.com 以某种其他方式知晓 atlanta.com 的认证策略，它才可能确认 Alice 是如何证明其身份的。随后 biloxi.com 可能设立一条更严格的策略，禁止来自在管理上未知与 biloxi.com 共享共同认证策略的域的请求。
+
+@@2164 prose
+一旦该 INVITE 获得 biloxi 代理的认可，该代理服务器 SHOULD 找出与该请求所针对的用户（本情形中为 "bob@biloxi.com"）相关联的现有 TLS 信道（若有）。该 INVITE 应经此信道被代理给 Bob。由于该请求是通过此前已被认证为 biloxi 代理的 TLS 连接收到的，Bob 知道该 From 头字段未被篡改，并且知道 atlanta.com 已对 Alice 作过验证——尽管并不必然知道是否应当信任 Alice 的身份。
+
+@@2165 prose
+在转发该请求之前，两个代理服务器都 SHOULD 向该请求添加一个 Record-Route 头字段，以便该对话中今后所有请求都经过这些代理服务器。这样代理服务器就可以在该对话的整个存续期内继续提供安全服务。如果这些代理服务器不把自身加入 Record-Route，则今后的消息将在 Alice 与 Bob 之间直接端到端传递，而没有任何安全服务（除非双方商定某种独立的端到端安全，如 S/MIME）。在这一点上，SIP 梯形模型能够提供一种良好的结构：各站点代理之间约定的惯例可以为 Alice 与 Bob 之间提供相当安全的信道。
+
+@@2166 prose
+例如，以此体系结构为猎物的攻击者将无法伪造一个 BYE 请求并把它插入 Bob 与 Alice 之间的信令流中，因为攻击者无法确定该会话的参数，并且也因为完整性机制可传递地保护 Alice 与 Bob 之间的流量。
+
+@@2167 heading
+对等请求
+
+@@2168 prose
+另一方面，考虑一个声明身份为 "carol@chicago.com"、没有本地出站代理的 UA。当 Carol 希望向 "bob@biloxi.com" 发送 INVITE 时，她的 UA SHOULD 直接与 biloxi 代理发起 TLS 连接（使用 [4] 中所述的机制来确定如何最好地到达给定的 Request-URI）。当她的 UA 从 biloxi 代理收到证书时，SHOULD 在像通常那样验证它之后，才经该 TLS 连接传送她的 INVITE。然而，Carol 无法向 biloxi 代理证明其身份，但她在该 INVITE 中的 "message/sip" 体上确实带有一个 CMS 分离签名。在这种情况下，Carol 不太可能在 biloxi.com 域中拥有任何凭据，因为她与 biloxi.com 没有正式关联。biloxi 代理也可能有一条严格策略，使其甚至不必对 From 头字段 "domainname" 部分不含 biloxi.com 的请求发起挑战——它把这些用户视为未认证的。
+
+@@2169 prose
+biloxi 代理对 Bob 有一条策略：所有未认证的请求都应当被重定向到针对 'bob@biloxi.com' 注册的适当联系地址，即 <sip:bob@192.0.2.4>。Carol 通过她与 biloxi 代理建立的 TLS 连接收到该重定向响应，因此她信任该联系地址的真实性。

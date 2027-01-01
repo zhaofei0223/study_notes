@@ -1,0 +1,64 @@
+### [2200] prose  (section: 26.4.4 SIPS URIs)
+Alternatively, an intermediary might legitimately retarget a request from a SIP to a SIPS URI.  Recipients of a request whose Request-URI uses the SIPS URI scheme thus cannot assume on the basis of the Request-URI alone that SIPS was used for the entire request path (from the client onwards).
+
+### [2201] prose  (section: 26.4.4 SIPS URIs)
+To address these concerns, it is RECOMMENDED that recipients of a request whose Request-URI contains a SIP or SIPS URI inspect the To header field value to see if it contains a SIPS URI (though note that it does not constitute a breach of security if this URI has the same scheme but is not equivalent to the URI in the To header field). Although clients may choose to populate the Request-URI and To header field of a request differently, when SIPS is used this disparity could be interpreted as a possible security violation, and the request could consequently be rejected by its recipient.  Recipients MAY also inspect the Via header chain in order to double-check whether or not TLS was used for the entire request path until the local administrative domain was reached.  S/MIME may also be used by the originating UAC to help ensure that the original form of the To header field is carried end-to-end.
+
+### [2202] prose  (section: 26.4.4 SIPS URIs)
+If the UAS has reason to believe that the scheme of the Request-URI has been improperly modified in transit, the UA SHOULD notify its user of a potential security breach.
+
+### [2203] prose  (section: 26.4.4 SIPS URIs)
+As a further measure to prevent downgrade attacks, entities that accept only SIPS requests MAY also refuse connections on insecure ports.
+
+### [2204] prose  (section: 26.4.4 SIPS URIs)
+End users will undoubtedly discern the difference between SIPS and SIP URIs, and they may manually edit them in response to stimuli. This can either benefit or degrade security.  For example, if an attacker corrupts a DNS cache, inserting a fake record set that effectively removes all SIPS records for a proxy server, then any SIPS requests that traverse this proxy server may fail.  When a user, however, sees that repeated calls to a SIPS AOR are failing, they could on some devices manually convert the scheme from SIPS to SIP and retry.  Of course, there are some safeguards against this (if the destination UA is truly paranoid it could refuse all non-SIPS requests), but it is a limitation worth noting.  On the bright side, users might also divine that 'SIPS' would be valid even when they are presented only with a SIP URI.
+
+### [2205] heading  (section: 26.5 Privacy)
+Privacy
+
+### [2206] prose  (section: 26.5 Privacy)
+SIP messages frequently contain sensitive information about their senders - not just what they have to say, but with whom they communicate, when they communicate and for how long, and from where they participate in sessions.  Many applications and their users require that this sort of private information be hidden from any parties that do not need to know it.
+
+### [2207] prose  (section: 26.5 Privacy)
+Note that there are also less direct ways in which private information can be divulged.  If a user or service chooses to be reachable at an address that is guessable from the person's name and organizational affiliation (which describes most addresses-of-record), the traditional method of ensuring privacy by having an unlisted "phone number" is compromised.  A user location service can infringe on the privacy of the recipient of a session invitation by divulging their specific whereabouts to the caller; an implementation consequently SHOULD be able to restrict, on a per-user basis, what kind of location and availability information is given out to certain classes of callers.  This is a whole class of problem that is expected to be studied further in ongoing SIP work.
+
+### [2208] prose  (section: 26.5 Privacy)
+In some cases, users may want to conceal personal information in header fields that convey identity.  This can apply not only to the From and related headers representing the originator of the request, but also the To - it may not be appropriate to convey to the final destination a speed-dialing nickname, or an unexpanded identifier for a group of targets, either of which would be removed from the Request-URI as the request is routed, but not changed in the To header field if the two were initially identical.  Thus it MAY be desirable for privacy reasons to create a To header field that differs from the Request-URI.
+
+### [2210] heading  (section: 27 IANA Considerations)
+IANA Considerations
+
+### [2211] prose  (section: 27 IANA Considerations)
+All method names, header field names, status codes, and option tags used in SIP applications are registered with IANA through instructions in an IANA Considerations section in an RFC.
+
+### [2212] prose  (section: 27 IANA Considerations)
+The specification instructs the IANA to create four new sub-registries under http://www.iana.org/assignments/sip-parameters: Option Tags, Warning Codes (warn-codes), Methods and Response Codes, added to the sub-registry of Header Fields that is already present there.
+
+### [2213] heading  (section: 27.1 Option Tags)
+Option Tags
+
+### [2214] prose  (section: 27.1 Option Tags)
+This specification establishes the Option Tags sub-registry under http://www.iana.org/assignments/sip-parameters.
+
+### [2215] prose  (section: 27.1 Option Tags)
+Option tags are used in header fields such as Require, Supported, Proxy-Require, and Unsupported in support of SIP compatibility mechanisms for extensions (Section 19.2).  The option tag itself is a string that is associated with a particular SIP option (that is, an extension).  It identifies the option to SIP endpoints.
+
+### [2216] prose  (section: 27.1 Option Tags)
+Option tags are registered by the IANA when they are published in standards track RFCs.  The IANA Considerations section of the RFC must include the following information, which appears in the IANA registry along with the RFC number of the publication.
+
+### [2217] list  (section: 27.1 Option Tags)
+      o  Name of the option tag.  The name MAY be of any length, but
+         SHOULD be no more than twenty characters long.  The name MUST
+         consist of alphanum (Section 25) characters only.
+
+### [2218] list  (section: 27.1 Option Tags)
+      o  Descriptive text that describes the extension.
+
+### [2219] heading  (section: 27.2 Warn-Codes)
+Warn-Codes
+
+### [2220] prose  (section: 27.2 Warn-Codes)
+This specification establishes the Warn-codes sub-registry under http://www.iana.org/assignments/sip-parameters and initiates its population with the warn-codes listed in Section 20.43.  Additional warn-codes are registered by RFC publication.
+
+### [2221] prose  (section: 27.2 Warn-Codes)
+The descriptive text for the table of warn-codes is:

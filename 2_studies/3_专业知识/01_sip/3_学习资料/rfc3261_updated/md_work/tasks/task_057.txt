@@ -1,0 +1,95 @@
+### [1397] prose  (section: 20.7 Authorization)
+This header field, along with Proxy-Authorization, breaks the general rules about multiple header field values.  Although not a comma-separated list, this header field name may be present multiple times, and MUST NOT be combined into a single header line using the usual rules described in Section 7.3.
+
+### [1398] prose  (section: 20.7 Authorization)
+In the example below, there are no quotes around the Digest parameter:
+
+### [1400] heading  (section: 20.8 Call-ID)
+Call-ID
+
+### [1401] prose  (section: 20.8 Call-ID)
+The Call-ID header field uniquely identifies a particular invitation or all registrations of a particular client.  A single multimedia conference can give rise to several calls with different Call-IDs, for example, if a user invites a single individual several times to the same (long-running) conference.  Call-IDs are case-sensitive and are simply compared byte-by-byte.
+
+### [1402] prose  (section: 20.8 Call-ID)
+The compact form of the Call-ID header field is i.
+
+### [1403] prose  (section: 20.8 Call-ID)
+Examples:
+
+### [1404] prose  (section: 20.8 Call-ID)
+Call-ID: f81d4fae-7dec-11d0-a765-00a0c91e6bf6@biloxi.com i:f81d4fae-7dec-11d0-a765-00a0c91e6bf6@192.0.2.4
+
+### [1405] heading  (section: 20.9 Call-Info)
+Call-Info
+
+### [1406] prose  (section: 20.9 Call-Info)
+The Call-Info header field provides additional information about the caller or callee, depending on whether it is found in a request or response.  The purpose of the URI is described by the "purpose" parameter.  The "icon" parameter designates an image suitable as an iconic representation of the caller or callee.  The "info" parameter describes the caller or callee in general, for example, through a web page.  The "card" parameter provides a business card, for example, in vCard [36] or LDIF [37] formats.  Additional tokens can be registered using IANA and the procedures in Section 27.
+
+### [1407] prose  (section: 20.9 Call-Info)
+Use of the Call-Info header field can pose a security risk.  If a callee fetches the URIs provided by a malicious caller, the callee may be at risk for displaying inappropriate or offensive content, dangerous or illegal content, and so on.  Therefore, it is RECOMMENDED that a UA only render the information in the Call-Info header field if it can verify the authenticity of the element that originated the header field and trusts that element.  This need not be the peer UA; a proxy can insert this header field into requests.
+
+### [1408] prose  (section: 20.9 Call-Info)
+Example:
+
+### [1410] heading  (section: 20.10 Contact)
+Contact
+
+### [1411] prose  (section: 20.10 Contact)
+A Contact header field value provides a URI whose meaning depends on the type of request or response it is in.
+
+### [1412] prose  (section: 20.10 Contact)
+A Contact header field value can contain a display name, a URI with URI parameters, and header parameters.
+
+### [1413] prose  (section: 20.10 Contact)
+This document defines the Contact parameters "q" and "expires". These parameters are only used when the Contact is present in a REGISTER request or response, or in a 3xx response.  Additional parameters may be defined in other specifications.
+
+### [1414] prose  (section: 20.10 Contact)
+When the header field value contains a display name, the URI including all URI parameters is enclosed in "<" and ">".  If no "<" and ">" are present, all parameters after the URI are header parameters, not URI parameters.  The display name can be tokens, or a quoted string, if a larger character set is desired.
+
+### [1415] prose  (section: 20.10 Contact)
+Even if the "display-name" is empty, the "name-addr" form MUST be used if the "addr-spec" contains a comma, semicolon, or question mark.  There may or may not be LWS between the display-name and the "<".
+
+### [1416] prose  (section: 20.10 Contact)
+These rules for parsing a display name, URI and URI parameters, and header parameters also apply for the header fields To and From.
+
+### [1417] prose  (section: 20.10 Contact)
+The Contact header field has a role similar to the Location header field in HTTP.  However, the HTTP header field only allows one address, unquoted.  Since URIs can contain commas and semicolons as reserved characters, they can be mistaken for header or parameter delimiters, respectively.
+
+### [1418] prose  (section: 20.10 Contact)
+The compact form of the Contact header field is m (for "moved").
+
+### [1419] prose  (section: 20.10 Contact)
+Examples:
+
+### [1420] prose  (section: 20.10 Contact)
+Contact: "Mr. Watson" <sip:watson@worcester.bell-telephone.com> ;q=0.7; expires=3600, "Mr. Watson" <mailto:watson@bell-telephone.com> ;q=0.1 m: <sips:bob@192.0.2.4>;expires=60
+
+### [1421] heading  (section: 20.11 Content-Disposition)
+Content-Disposition
+
+### [1422] prose  (section: 20.11 Content-Disposition)
+The Content-Disposition header field describes how the message body or, for multipart messages, a message body part is to be interpreted by the UAC or UAS.  This SIP header field extends the MIME Content-Type (RFC 2183 [18]).
+
+### [1423] prose  (section: 20.11 Content-Disposition)
+Several new "disposition-types" of the Content-Disposition header are defined by SIP.  The value "session" indicates that the body part describes a session, for either calls or early (pre-call) media.  The value "render" indicates that the body part should be displayed or otherwise rendered to the user.  Note that the value "render" is used rather than "inline" to avoid the connotation that the MIME body is displayed as a part of the rendering of the entire message (since the MIME bodies of SIP messages oftentimes are not displayed to users). For backward-compatibility, if the Content-Disposition header field is missing, the server SHOULD assume bodies of Content-Type application/sdp are the disposition "session", while other content types are "render".
+
+### [1424] prose  (section: 20.11 Content-Disposition)
+The disposition type "icon" indicates that the body part contains an image suitable as an iconic representation of the caller or callee that could be rendered informationally by a user agent when a message has been received, or persistently while a dialog takes place.  The value "alert" indicates that the body part contains information, such as an audio clip, that should be rendered by the user agent in an attempt to alert the user to the receipt of a request, generally a request that initiates a dialog; this alerting body could for example be rendered as a ring tone for a phone call after a 180 Ringing provisional response has been sent.
+
+### [1425] prose  (section: 20.11 Content-Disposition)
+Any MIME body with a "disposition-type" that renders content to the user should only be processed when a message has been properly authenticated.
+
+### [1426] prose  (section: 20.11 Content-Disposition)
+The handling parameter, handling-param, describes how the UAS should react if it receives a message body whose content type or disposition type it does not understand.  The parameter has defined values of "optional" and "required".  If the handling parameter is missing, the value "required" SHOULD be assumed.  The handling parameter is described in RFC 3204 [19].
+
+### [1427] prose  (section: 20.11 Content-Disposition)
+If this header field is missing, the MIME type determines the default content disposition.  If there is none, "render" is assumed.
+
+### [1428] prose  (section: 20.11 Content-Disposition)
+Example:
+
+### [1429] prose  (section: 20.11 Content-Disposition)
+Content-Disposition: session
+
+### [1430] heading  (section: 20.12 Content-Encoding)
+Content-Encoding

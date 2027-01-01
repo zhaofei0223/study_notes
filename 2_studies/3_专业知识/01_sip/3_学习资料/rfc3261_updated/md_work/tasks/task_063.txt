@@ -1,0 +1,113 @@
+### [1693] prose  (section: 21.4.12 414 Request-URI Too Long)
+The server is refusing to service the request because the Request-URI is longer than the server is willing to interpret.
+
+### [1694] heading  (section: 21.4.13 415 Unsupported Media Type)
+415 Unsupported Media Type
+
+### [1695] prose  (section: 21.4.13 415 Unsupported Media Type)
+The server is refusing to service the request because the message body of the request is in a format not supported by the server for the requested method.  The server MUST return a list of acceptable formats using the Accept, Accept-Encoding, or Accept-Language header field, depending on the specific problem with the content.  UAC processing of this response is described in Section 8.1.3.5.
+
+### [1696] heading  (section: 21.4.14 416 Unsupported URI Scheme)
+416 Unsupported URI Scheme
+
+### [1697] prose  (section: 21.4.14 416 Unsupported URI Scheme)
+The server cannot process the request because the scheme of the URI in the Request-URI is unknown to the server.  Client processing of this response is described in Section 8.1.3.5.
+
+### [1698] heading  (section: 21.4.15 420 Bad Extension)
+420 Bad Extension
+
+### [1699] prose  (section: 21.4.15 420 Bad Extension)
+The server did not understand the protocol extension specified in a Proxy-Require (Section 20.29) or Require (Section 20.32) header field.  The server MUST include a list of the unsupported extensions in an Unsupported header field in the response.  UAC processing of this response is described in Section 8.1.3.5.
+
+### [1700] heading  (section: 21.4.16 421 Extension Required)
+421 Extension Required
+
+### [1701] prose  (section: 21.4.16 421 Extension Required)
+The UAS needs a particular extension to process the request, but this extension is not listed in a Supported header field in the request. Responses with this status code MUST contain a Require header field listing the required extensions.
+
+### [1702] prose  (section: 21.4.16 421 Extension Required)
+A UAS SHOULD NOT use this response unless it truly cannot provide any useful service to the client.  Instead, if a desirable extension is not listed in the Supported header field, servers SHOULD process the request using baseline SIP capabilities and any extensions supported by the client.
+
+### [1703] heading  (section: 21.4.17 423 Interval Too Brief)
+423 Interval Too Brief
+
+### [1704] prose  (section: 21.4.17 423 Interval Too Brief)
+The server is rejecting the request because the expiration time of the resource refreshed by the request is too short.  This response can be used by a registrar to reject a registration whose Contact header field expiration time was too small.  The use of this response and the related Min-Expires header field are described in Sections 10.2.8, 10.3, and 20.23.
+
+### [1705] heading  (section: 21.4.18 480 Temporarily Unavailable)
+480 Temporarily Unavailable
+
+### [1706] prose  (section: 21.4.18 480 Temporarily Unavailable)
+The callee's end system was contacted successfully but the callee is currently unavailable (for example, is not logged in, logged in but in a state that precludes communication with the callee, or has activated the "do not disturb" feature).  The response MAY indicate a better time to call in the Retry-After header field.  The user could also be available elsewhere (unbeknownst to this server).  The reason phrase SHOULD indicate a more precise cause as to why the callee is unavailable.  This value SHOULD be settable by the UA.  Status 486 (Busy Here) MAY be used to more precisely indicate a particular reason for the call failure.
+
+### [1707] prose  (section: 21.4.18 480 Temporarily Unavailable)
+This status is also returned by a redirect or proxy server that recognizes the user identified by the Request-URI, but does not currently have a valid forwarding location for that user.
+
+### [1708] heading  (section: 21.4.19 481 Call/Transaction Does Not Exist)
+481 Call/Transaction Does Not Exist
+
+### [1709] prose  (section: 21.4.19 481 Call/Transaction Does Not Exist)
+This status indicates that the UAS received a request that does not match any existing dialog or transaction.
+
+### [1710] heading  (section: 21.4.20 482 Loop Detected)
+482 Loop Detected
+
+### [1711] prose  (section: 21.4.20 482 Loop Detected)
+The server has detected a loop (Section 16.3 Item 4).
+
+### [1712] heading  (section: 21.4.21 483 Too Many Hops)
+483 Too Many Hops
+
+### [1713] prose  (section: 21.4.21 483 Too Many Hops)
+The server received a request that contains a Max-Forwards (Section 20.22) header field with the value zero.
+
+### [1714] heading  (section: 21.4.22 484 Address Incomplete)
+484 Address Incomplete
+
+### [1715] prose  (section: 21.4.22 484 Address Incomplete)
+The server received a request with a Request-URI that was incomplete. Additional information SHOULD be provided in the reason phrase.
+
+### [1716] prose  (section: 21.4.22 484 Address Incomplete)
+This status code allows overlapped dialing.  With overlapped dialing, the client does not know the length of the dialing string.  It sends strings of increasing lengths, prompting the user for more input, until it no longer receives a 484 (Address Incomplete) status response.
+
+### [1717] heading  (section: 21.4.23 485 Ambiguous)
+485 Ambiguous
+
+### [1718] prose  (section: 21.4.23 485 Ambiguous)
+The Request-URI was ambiguous.  The response MAY contain a listing of possible unambiguous addresses in Contact header fields.  Revealing alternatives can infringe on privacy of the user or the organization. It MUST be possible to configure a server to respond with status 404 (Not Found) or to suppress the listing of possible choices for ambiguous Request-URIs.
+
+### [1719] prose  (section: 21.4.23 485 Ambiguous)
+Example response to a request with the Request-URI sip:lee@example.com:
+
+### [1721] prose  (section: 21.4.23 485 Ambiguous)
+Some email and voice mail systems provide this functionality.  A status code separate from 3xx is used since the semantics are different: for 300, it is assumed that the same person or service will be reached by the choices provided.  While an automated choice or sequential search makes sense for a 3xx response, user intervention is required for a 485 (Ambiguous) response.
+
+### [1722] heading  (section: 21.4.24 486 Busy Here)
+486 Busy Here
+
+### [1723] prose  (section: 21.4.24 486 Busy Here)
+The callee's end system was contacted successfully, but the callee is currently not willing or able to take additional calls at this end system.  The response MAY indicate a better time to call in the Retry-After header field.  The user could also be available elsewhere, such as through a voice mail service.  Status 600 (Busy Everywhere) SHOULD be used if the client knows that no other end system will be able to accept this call.
+
+### [1724] heading  (section: 21.4.25 487 Request Terminated)
+487 Request Terminated
+
+### [1725] prose  (section: 21.4.25 487 Request Terminated)
+The request was terminated by a BYE or CANCEL request.  This response is never returned for a CANCEL request itself.
+
+### [1726] heading  (section: 21.4.26 488 Not Acceptable Here)
+488 Not Acceptable Here
+
+### [1727] prose  (section: 21.4.26 488 Not Acceptable Here)
+The response has the same meaning as 606 (Not Acceptable), but only applies to the specific resource addressed by the Request-URI and the request may succeed elsewhere.
+
+### [1728] prose  (section: 21.4.26 488 Not Acceptable Here)
+A message body containing a description of media capabilities MAY be present in the response, which is formatted according to the Accept header field in the INVITE (or application/sdp if not present), the same as a message body in a 200 (OK) response to an OPTIONS request.
+
+### [1729] heading  (section: 21.4.27 491 Request Pending)
+491 Request Pending
+
+### [1730] prose  (section: 21.4.27 491 Request Pending)
+The request was received by a UAS that had a pending request within the same dialog.  Section 14.2 describes how such "glare" situations are resolved.
+
+### [1731] heading  (section: 21.4.28 493 Undecipherable)
+493 Undecipherable

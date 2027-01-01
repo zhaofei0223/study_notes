@@ -1,0 +1,143 @@
+### [745] list  (section: 16.2 Stateful Proxy)
+      5. Process all responses (Section 16.7)
+
+### [746] heading  (section: 16.3 Request Validation)
+Request Validation
+
+### [747] prose  (section: 16.3 Request Validation)
+Before an element can proxy a request, it MUST verify the message's validity.  A valid message must pass the following checks:
+
+### [748] list  (section: 16.3 Request Validation)
+      1. Reasonable Syntax
+
+### [749] list  (section: 16.3 Request Validation)
+      2. URI scheme
+
+### [750] list  (section: 16.3 Request Validation)
+      3. Max-Forwards
+
+### [751] list  (section: 16.3 Request Validation)
+      4. (Optional) Loop Detection
+
+### [752] list  (section: 16.3 Request Validation)
+      5. Proxy-Require
+
+### [753] list  (section: 16.3 Request Validation)
+      6. Proxy-Authorization
+
+### [754] prose  (section: 16.3 Request Validation)
+If any of these checks fail, the element MUST behave as a user agent server (see Section 8.2) and respond with an error code.
+
+### [755] prose  (section: 16.3 Request Validation)
+Notice that a proxy is not required to detect merged requests and MUST NOT treat merged requests as an error condition.  The endpoints receiving the requests will resolve the merge as described in Section 8.2.2.2.
+
+### [756] list  (section: 16.3 Request Validation)
+   1. Reasonable syntax check
+
+### [757] prose  (section: 16.3 Request Validation)
+The request MUST be well-formed enough to be handled with a server transaction.  Any components involved in the remainder of these Request Validation steps or the Request Forwarding section MUST be well-formed.  Any other components, well-formed or not, SHOULD be ignored and remain unchanged when the message is forwarded.  For instance, an element would not reject a request because of a malformed Date header field.  Likewise, a proxy would not remove a malformed Date header field before forwarding a request.
+
+### [758] prose  (section: 16.3 Request Validation)
+This protocol is designed to be extended.  Future extensions may define new methods and header fields at any time.  An element MUST NOT refuse to proxy a request because it contains a method or header field it does not know about.
+
+### [759] list  (section: 16.3 Request Validation)
+   2. URI scheme check
+
+### [760] prose  (section: 16.3 Request Validation)
+If the Request-URI has a URI whose scheme is not understood by the proxy, the proxy SHOULD reject the request with a 416 (Unsupported URI Scheme) response.
+
+### [761] list  (section: 16.3 Request Validation)
+   3. Max-Forwards check
+
+### [762] prose  (section: 16.3 Request Validation)
+The Max-Forwards header field (Section 20.22) is used to limit the number of elements a SIP request can traverse.
+
+### [763] prose  (section: 16.3 Request Validation)
+If the request does not contain a Max-Forwards header field, this check is passed.
+
+### [764] prose  (section: 16.3 Request Validation)
+If the request contains a Max-Forwards header field with a field value greater than zero, the check is passed.
+
+### [765] prose  (section: 16.3 Request Validation)
+If the request contains a Max-Forwards header field with a field value of zero (0), the element MUST NOT forward the request.  If the request was for OPTIONS, the element MAY act as the final recipient and respond per Section 11.  Otherwise, the element MUST return a 483 (Too many hops) response.
+
+### [766] list  (section: 16.3 Request Validation)
+   4. Optional Loop Detection check
+
+### [767] prose  (section: 16.3 Request Validation)
+An element MAY check for forwarding loops before forwarding a request.  If the request contains a Via header field with a sent-by value that equals a value placed into previous requests by the proxy, the request has been forwarded by this element before.  The request has either looped or is legitimately spiraling through the element.  To determine if the request has looped, the element MAY perform the branch parameter calculation described in Step 8 of Section 16.6 on this message and compare it to the parameter received in that Via header field.  If the parameters match, the request has looped.  If they differ, the request is spiraling, and processing continues.  If a loop is detected, the element MAY return a 482 (Loop Detected) response.
+
+### [769] list  (section: 16.3 Request Validation)
+   5. Proxy-Require check
+
+### [770] prose  (section: 16.3 Request Validation)
+Future extensions to this protocol may introduce features that require special handling by proxies.  Endpoints will include a Proxy-Require header field in requests that use these features, telling the proxy not to process the request unless the feature is understood.
+
+### [771] prose  (section: 16.3 Request Validation)
+If the request contains a Proxy-Require header field (Section 20.29) with one or more option-tags this element does not understand, the element MUST return a 420 (Bad Extension) response.  The response MUST include an Unsupported (Section 20.40) header field listing those option-tags the element did not understand.
+
+### [772] list  (section: 16.3 Request Validation)
+   6. Proxy-Authorization check
+
+### [773] prose  (section: 16.3 Request Validation)
+If an element requires credentials before forwarding a request, the request MUST be inspected as described in Section 22.3.  That section also defines what the element must do if the inspection fails.
+
+### [774] heading  (section: 16.4 Route Information Preprocessing)
+Route Information Preprocessing
+
+### [775] prose  (section: 16.4 Route Information Preprocessing)
+The proxy MUST inspect the Request-URI of the request.  If the Request-URI of the request contains a value this proxy previously placed into a Record-Route header field (see Section 16.6 item 4), the proxy MUST replace the Request-URI in the request with the last value from the Route header field, and remove that value from the Route header field.  The proxy MUST then proceed as if it received this modified request.
+
+### [776] prose  (section: 16.4 Route Information Preprocessing)
+This will only happen when the element sending the request to the proxy (which may have been an endpoint) is a strict router.  This rewrite on receive is necessary to enable backwards compatibility with those elements.  It also allows elements following this specification to preserve the Request-URI through strict-routing proxies (see Section 12.2.1.1).
+
+### [777] prose  (section: 16.4 Route Information Preprocessing)
+This requirement does not obligate a proxy to keep state in order to detect URIs it previously placed in Record-Route header fields. Instead, a proxy need only place enough information in those URIs to recognize them as values it provided when they later appear.
+
+### [778] prose  (section: 16.4 Route Information Preprocessing)
+If the Request-URI contains a maddr parameter, the proxy MUST check to see if its value is in the set of addresses or domains the proxy is configured to be responsible for.  If the Request-URI has a maddr parameter with a value the proxy is responsible for, and the request was received using the port and transport indicated (explicitly or by default) in the Request-URI, the proxy MUST strip the maddr and any non-default port or transport parameter and continue processing as if those values had not been present in the request.
+
+### [779] prose  (section: 16.4 Route Information Preprocessing)
+A request may arrive with a maddr matching the proxy, but on a port or transport different from that indicated in the URI.  Such a request needs to be forwarded to the proxy using the indicated port and transport.
+
+### [780] prose  (section: 16.4 Route Information Preprocessing)
+If the first value in the Route header field indicates this proxy, the proxy MUST remove that value from the request.
+
+### [781] heading  (section: 16.5 Determining Request Targets)
+Determining Request Targets
+
+### [782] prose  (section: 16.5 Determining Request Targets)
+Next, the proxy calculates the target(s) of the request.  The set of targets will either be predetermined by the contents of the request or will be obtained from an abstract location service.  Each target in the set is represented as a URI.
+
+### [783] prose  (section: 16.5 Determining Request Targets)
+If the Request-URI of the request contains an maddr parameter, the Request-URI MUST be placed into the target set as the only target URI, and the proxy MUST proceed to Section 16.6.
+
+### [784] prose  (section: 16.5 Determining Request Targets)
+If the domain of the Request-URI indicates a domain this element is not responsible for, the Request-URI MUST be placed into the target set as the only target, and the element MUST proceed to the task of Request Forwarding (Section 16.6).
+
+### [785] prose  (section: 16.5 Determining Request Targets)
+There are many circumstances in which a proxy might receive a request for a domain it is not responsible for.  A firewall proxy handling outgoing calls (the way HTTP proxies handle outgoing requests) is an example of where this is likely to occur.
+
+### [786] prose  (section: 16.5 Determining Request Targets)
+If the target set for the request has not been predetermined as described above, this implies that the element is responsible for the domain in the Request-URI, and the element MAY use whatever mechanism it desires to determine where to send the request.  Any of these mechanisms can be modeled as accessing an abstract Location Service. This may consist of obtaining information from a location service created by a SIP Registrar, reading a database, consulting a presence server, utilizing other protocols, or simply performing an algorithmic substitution on the Request-URI.  When accessing the location service constructed by a registrar, the Request-URI MUST first be canonicalized as described in Section 10.3 before being used as an index.  The output of these mechanisms is used to construct the target set.
+
+### [787] prose  (section: 16.5 Determining Request Targets)
+If the Request-URI does not provide sufficient information for the proxy to determine the target set, it SHOULD return a 485 (Ambiguous) response.  This response SHOULD contain a Contact header field containing URIs of new addresses to be tried.  For example, an INVITE to sip:John.Smith@company.com may be ambiguous at a proxy whose location service has multiple John Smiths listed.  See Section 21.4.23 for details.
+
+### [788] prose  (section: 16.5 Determining Request Targets)
+Any information in or about the request or the current environment of the element MAY be used in the construction of the target set.  For instance, different sets may be constructed depending on contents or the presence of header fields and bodies, the time of day of the request's arrival, the interface on which the request arrived, failure of previous requests, or even the element's current level of utilization.
+
+### [789] prose  (section: 16.5 Determining Request Targets)
+As potential targets are located through these services, their URIs are added to the target set.  Targets can only be placed in the target set once.  If a target URI is already present in the set (based on the definition of equality for the URI type), it MUST NOT be added again.
+
+### [790] prose  (section: 16.5 Determining Request Targets)
+A proxy MUST NOT add additional targets to the target set if the Request-URI of the original request does not indicate a resource this proxy is responsible for.
+
+### [791] prose  (section: 16.5 Determining Request Targets)
+A proxy can only change the Request-URI of a request during forwarding if it is responsible for that URI.  If the proxy is not responsible for that URI, it will not recurse on 3xx or 416 responses as described below.
+
+### [792] prose  (section: 16.5 Determining Request Targets)
+If the Request-URI of the original request indicates a resource this proxy is responsible for, the proxy MAY continue to add targets to the set after beginning Request Forwarding.  It MAY use any information obtained during that processing to determine new targets. For instance, a proxy may choose to incorporate contacts obtained in a redirect response (3xx) into the target set.  If a proxy uses a dynamic source of information while building the target set (for instance, if it consults a SIP Registrar), it SHOULD monitor that source for the duration of processing the request.  New locations SHOULD be added to the target set as they become available.  As above, any given URI MUST NOT be added to the set more than once.
+
+### [793] prose  (section: 16.5 Determining Request Targets)
+Allowing a URI to be added to the set only once reduces unnecessary network traffic, and in the case of incorporating contacts from redirect requests prevents infinite recursion.

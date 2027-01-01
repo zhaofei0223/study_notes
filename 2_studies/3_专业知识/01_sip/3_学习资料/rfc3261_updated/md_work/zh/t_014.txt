@@ -1,0 +1,86 @@
+@@529 prose
+MAY 发送一个消息体，其类型由 OPTIONS 请求中的 Accept 头域确定（若不存在 Accept 头域，则默认为 application/sdp）。如果这些类型中包含可以描述媒体能力的一种，UAS SHOULD 在响应中为此目的包含一个消息体。关于在 application/sdp 情况下构造此类消息体的细节，见 [13]。
+
+@@530 prose
+由 UAS 生成的 OPTIONS 响应示例（对应于第 11.1 节中的请求）：
+
+@@532 prose
+（SDP 未给出）
+
+@@533 heading
+对话
+
+@@534 prose
+对用户代理而言，对话是一个关键概念。对话表示两个用户代理之间保持一段时间的对等 SIP 关系。对话便于用户代理之间消息的定序，以及在两者之间正确地路由请求。对话表示解释 SIP 消息的上下文。第 8 节讨论了对话外请求与响应的、与方法无关的 UA 处理。本节讨论如何利用这些请求与响应来建立对话，进而讨论后续请求与响应如何在对话内发送。
+
+@@535 prose
+每个 UA 都用对话 ID 来标识对话，对话 ID 由 Call-ID 值、本地 tag 和远端 tag 组成。参与对话的各 UA 上的对话 ID 并不相同。具体来说，一个 UA 的本地 tag 与对端 UA 的远端 tag 相同。tag 是不透明的 token，用于生成唯一的对话 ID。
+
+@@536 prose
+所有响应，以及任何在 To 字段中带有 tag 的请求，也都关联着一个对话 ID。计算消息的对话 ID 的规则取决于 SIP 元素是 UAC 还是 UAS。对于 UAC，对话 ID 的 Call-ID 值设为该消息的 Call-ID，远端 tag 设为消息 To 字段中的 tag，本地 tag 设为消息 From 字段中的 tag（这些规则对请求与响应都适用）。正如人们对 UAS 的预期，对话 ID 的 Call-ID 值设为该消息的 Call-ID，远端 tag 设为消息 From 字段中的 tag，本地 tag 设为消息 To 字段中的 tag。
+
+@@537 prose
+对话包含在对话内进一步发送消息所需的若干状态，包括：对话 ID、本地序号（用于给 UA 发往其对端的请求排序）、远端序号（用于给对端发往该 UA 的请求排序）、本地 URI、远端 URI、远端目标、一个称为 "secure" 的布尔标志，以及路由集（一个有序的 URI 列表）。路由集是把请求发送给对端需要经过的服务器列表。对话还可以处于“早期”（early）状态——这发生在对话由临时响应创建时；当 2xx 最终响应到达时，对话转为“已确认”（confirmed）状态。对于其他响应，或者该对话上完全没有响应到达，早期对话即终止。
+
+@@538 heading
+对话的建立
+
+@@539 prose
+对话是通过对特定方法的请求生成非失败响应而建立的。在本规范内，只有当请求为 INVITE 时，带 To tag 的 2xx 响应以及 101-199 响应才会建立对话。由对请求的非最终响应所建立的对话处于“早期”状态，称为早期对话。扩展 MAY 定义其他建立对话的方式。第 13 节给出了更多特定于 INVITE 方法的细节。这里我们描述不依赖于方法的对话状态建立过程。
+
+@@541 prose
+UA MUST 按下述方式为对话 ID 的各个组成部分赋值。
+
+@@542 heading
+UAS 行为
+
+@@543 prose
+当 UAS 用一个建立对话的响应（例如对 INVITE 的 2xx）应答请求时，UAS MUST 把请求中的所有 Record-Route 头域值（包括 URI、URI 参数以及任何 Record-Route 头域参数，无论 UAS 是否认识它们）复制到响应中，并且 MUST 保持这些值的顺序。UAS MUST 在响应中添加一个 Contact 头域。Contact 头域包含 UAS 希望在该对话的后续请求中（对于 INVITE，还包括对 2xx 响应的 ACK）被联系到的地址。通常该 URI 的主机部分是主机的 IP 地址或 FQDN。Contact 头域中给出的 URI MUST 是 SIP 或 SIPS URI。如果发起该对话的请求在其 Request-URI 中，或者其最上面的 Record-Route 头域值中（若有），或者在没有 Record-Route 头域时的 Contact 头域中，包含 SIPS URI，则响应中的 Contact 头域 MUST 是 SIPS URI。该 URI SHOULD 具有全局作用域（即同一个 URI 可以用于本对话之外的消息）。同样，INVITE 中 Contact 头域里 URI 的作用域也不限于本对话，因此它甚至可以在本对话之外发往 UAC 的消息中使用。
+
+@@544 prose
+随后 UAS 构造对话状态。该状态 MUST 在对话持续期间一直维护。
+
+@@545 prose
+如果请求是经 TLS 到达的，且 Request-URI 中包含 SIPS URI，则 "secure" 标志置为 TRUE。
+
+@@546 prose
+路由集 MUST 设为请求中 Record-Route 头域里的 URI 列表，按原顺序取值并保留所有 URI 参数。如果请求中没有 Record-Route 头域，则路由集 MUST 置为空集。即使该路由集为空，它也会覆盖本对话后续请求原有的预先存在的路由集。远端目标 MUST 设为请求中 Contact 头域里的 URI。
+
+@@547 prose
+远端序号 MUST 设为请求 CSeq 头域中序号的取值。本地序号 MUST 为空。对话 ID 的呼叫标识部分 MUST 设为请求中 Call-ID 的取值。对话 ID 的本地 tag 部分 MUST 设为对该请求的响应中 To 字段里的 tag（响应中总是带有 tag），而对话 ID 的远端 tag 部分 MUST 设为请求中 From 字段里的 tag。UAS MUST 准备好接收 From 字段中没有 tag 的请求，此时该 tag 视为取值 null。
+
+@@548 prose
+这是为了保持与 RFC 2543 的向后兼容，后者并未强制要求 From tag。
+
+@@549 prose
+远端 URI MUST 设为 From 字段中的 URI，本地 URI MUST 设为 To 字段中的 URI。
+
+@@550 heading
+UAC 行为
+
+@@551 prose
+当 UAC 发送可以建立对话的请求（例如 INVITE）时，它 MUST 在请求的 Contact 头域中提供一个具有全局作用域的 SIP 或 SIPS URI（即同一个 SIP URI 可用于本对话之外的消息）。如果请求的 Request-URI 或最上面的 Route 头域值包含 SIPS URI，则 Contact 头域 MUST 包含 SIPS URI。
+
+@@552 prose
+当 UAC 收到建立对话的响应时，它构造对话状态。该状态 MUST 在对话持续期间一直维护。
+
+@@553 prose
+如果请求是经 TLS 发送的，且 Request-URI 中包含 SIPS URI，则 "secure" 标志置为 TRUE。
+
+@@554 prose
+路由集 MUST 设为响应中 Record-Route 头域里的 URI 列表，按相反顺序取值并保留所有 URI 参数。如果响应中没有 Record-Route 头域，则路由集 MUST 置为空集。即使该路由集为空，它也会覆盖本对话后续请求原有的预先存在的路由集。远端目标 MUST 设为响应中 Contact 头域里的 URI。
+
+@@555 prose
+本地序号 MUST 设为请求 CSeq 头域中序号的取值。远端序号 MUST 为空（它在远端 UA 于该对话内发送请求时建立）。对话 ID 的呼叫标识部分 MUST 设为请求中 Call-ID 的取值。对话 ID 的本地 tag 部分 MUST 设为请求中 From 字段里的 tag，而对话 ID 的远端 tag 部分 MUST 设为响应中 To 字段里的 tag。UAC MUST 准备好接收 To 字段中没有 tag 的响应，此时该 tag 视为取值 null。
+
+@@556 prose
+这是为了保持与 RFC 2543 的向后兼容，后者并未强制要求 To tag。
+
+@@557 prose
+远端 URI MUST 设为 To 字段中的 URI，本地 URI MUST 设为 From 字段中的 URI。
+
+@@558 heading
+对话内的请求
+
+@@559 prose
+一旦两个 UA 之间建立了对话，任何一方都可以在该对话内按需发起新的事务。发送请求的 UA 在该事务中承担 UAC 角色，接收请求的 UA 承担 UAS 角色。注意，这些角色可能与建立该对话的那个事务中各 UA 所承担的角色不同。

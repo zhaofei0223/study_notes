@@ -1,0 +1,137 @@
+@@1177 list
+- 如果 "sent-protocol" 是可靠传输协议（如 TCP 或 SCTP，或承载于其上的 TLS），则如果创建该事务的原始请求的源连接仍处于打开状态，该响应 MUST 使用该现有连接发送。这要求服务器传输在服务器事务与传输连接之间维护关联。如果该连接不再打开，则服务器 SHOULD 打开一条到 "received" 参数中的 IP 地址（如果存在）的连接，使用 "sent-by" 值中的端口；如果未指定端口，则使用该传输的默认端口。如果该连接尝试失败，则服务器 SHOULD 使用 [4] 中针对服务器的过程来确定要打开连接的 IP 地址和端口并发送响应。
+
+@@1178 list
+- 否则，如果 Via 头字段值含有 "maddr" 参数，则该响应 MUST 被转发到该参数中所列的地址，使用 "sent-by" 中所指示的端口；如果没有端口，则使用端口 5060。如果该地址是多播地址，则该响应 SHOULD 使用 "ttl" 参数中所指示的 TTL 发送；如果该参数不存在，则使用 TTL 为 1 发送。
+
+@@1179 list
+- 否则（对于不可靠单播传输），如果最顶层 Via 含有 "received" 参数，则该响应 MUST 被发往 "received" 参数中的地址，使用 "sent-by" 值中所指示的端口；如果未显式指定端口，则使用端口 5060。如果这失败（例如引发 ICMP "port unreachable" 响应），则 SHOULD 使用 [4] 第 5 节的过程来确定把响应发往何处。
+
+@@1180 list
+- 否则，如果它不是被接收方打了 tag 的（receiver-tagged），则该响应 MUST 被发往 "sent-by" 值所指示的地址，使用 [4] 第 5 节中的过程。
+
+@@1181 heading
+框架（Framing）
+
+@@1182 prose
+对于面向消息的传输（如 UDP），如果消息含有 Content-Length 头字段，则假定消息体含有该数量的字节。如果传输数据包中在消息体结束之后还有额外字节，则这些字节 MUST 被丢弃。如果传输数据包在消息体结束之前就结束了，这被视为一个错误。如果该消息是响应，它 MUST 被丢弃。如果该消息是请求，则该网元 SHOULD 生成一个 400（Bad Request，错误请求）响应。如果消息不含 Content-Length 头字段，则假定消息体在传输数据包结束处结束。
+
+@@1183 prose
+对于面向流的传输（如 TCP），Content-Length 头字段指示消息体的大小。Content-Length 头字段 MUST 与面向流的传输一起使用。
+
+@@1184 heading
+错误处理
+
+@@1185 prose
+错误处理与消息是请求还是响应无关。
+
+@@1186 prose
+如果传输使用者要求通过不可靠传输发送一条消息，而结果是 ICMP 错误，则其行为取决于 ICMP 错误的类型。主机、网络、端口或协议不可达错误，或参数问题错误，SHOULD 使传输层向传输使用者通告发送失败。源抑制（Source quench）和 TTL 超限的 ICMP 错误 SHOULD 被忽略。
+
+@@1187 prose
+如果传输使用者要求通过可靠传输发送一个请求，而结果是连接失败，则传输层 SHOULD 向传输使用者通告发送失败。
+
+@@1188 heading
+通用消息组件
+
+@@1189 prose
+SIP 消息中有某些组件出现在 SIP 消息中的不同位置（有时也在这些消息之外），值得单独讨论。
+
+@@1190 heading
+SIP 和 SIPS 统一资源指示符
+
+@@1191 prose
+SIP 或 SIPS URI 标识一个通信资源。与所有 URI 一样，SIP 和 SIPS URI 可以被放在网页、电子邮件消息或印刷材料中。它们含有足以与该资源发起并维持通信会话的信息。
+
+@@1192 prose
+通信资源的例子包括以下各项：
+
+@@1193 list
+- 在线服务的某个用户
+
+@@1194 list
+- 多线电话上的某个话路（appearance）
+
+@@1195 list
+- 消息系统上的某个邮箱
+
+@@1196 list
+- 网关服务上的某个 PSTN 号码
+
+@@1197 list
+- 组织内部的某个组（例如 "sales" 或 "helpdesk"）
+
+@@1198 prose
+SIPS URI 规定与该资源的联系必须是安全的。这特别意味着 UAC 与拥有该 URI 的域之间要使用 TLS。从那里起，到达用户采用安全通信，而具体的安全机制取决于该域的策略。如果希望安全地与某个由 SIP URI 描述的资源通信，只需更改方案即可把该 URI “升级”为 SIPS URI。
+
+@@1200 heading
+SIP 和 SIPS URI 组件
+
+@@1201 prose
+"sip:" 和 "sips:" 方案遵循 RFC 2396 [5] 的指南。它们使用类似于 mailto URL 的形式，允许规定 SIP 请求头字段和 SIP 消息体。这使得通过在网页或电子邮件消息中使用 URI 来规定由其所发起会话的主题、媒体类型或紧急程度成为可能。SIP 或 SIPS URI 的形式化语法在第 25 节给出。对于 SIP URI，其一般形式为：
+
+@@1202 prose
+sip:user:password@host:port;uri-parameters?headers
+
+@@1203 prose
+SIPS URI 的格式相同，只是方案为 "sips" 而不是 sip。这些 token，以及其扩展中的某些 token，具有以下含义：
+
+@@1204 prose
+user：所寻址主机上某个特定资源的标识符。此上下文中的“主机（host）”一词通常指一个域。URI 的 "userinfo" 由该 user 字段、password 字段以及其后的 @ 符号组成。URI 的 userinfo 部分是可选的，当目的主机没有用户的概念或当主机本身就是被标识的资源时，它可以缺失。如果 SIP 或 SIPS URI 中存在 @ 符号，则 user 字段 MUST NOT 为空。
+
+@@1205 prose
+如果所寻址的主机能够处理电话号码（例如 Internet 电话网关），则 MAY 使用 RFC 2806 [9] 中定义的 telephone-subscriber 字段来填充 user 字段。在 SIP 和 SIPS URI 中编码 telephone-subscriber 字段有特殊的转义规则，在第 19.1.2 节中描述。
+
+@@1206 prose
+password：与该用户关联的口令。虽然 SIP 和 SIPS URI 语法允许该字段存在，但不推荐（NOT RECOMMENDED）使用它，因为在几乎所有使用它的情形中，以明文（如 URI）传递认证信息已被证明是一种安全风险。例如，在此字段中传输 PIN 码会暴露该 PIN。
+
+@@1207 prose
+请注意，password 字段只是 user 部分的扩展。不希望对该字段的 password 部分赋予特殊含义的实现 MAY 简单地把 "user:password" 当作单个字符串处理。
+
+@@1208 prose
+host：提供该 SIP 资源的主机。主机部分含有完全限定域名或数字 IPv4 或 IPv6 地址。只要可能，推荐（RECOMMENDED）使用完全限定域名形式。
+
+@@1209 prose
+port：请求要发往的端口号。
+
+@@1210 prose
+URI 参数：影响由该 URI 构造的请求的参数。
+
+@@1211 prose
+URI 参数被添加在 hostport 组件之后，并以分号分隔。
+
+@@1212 prose
+URI 参数的形式为：
+
+@@1213 prose
+parameter-name "=" parameter-value
+
+@@1214 prose
+尽管 URI 中可以包含任意数量的 URI 参数，但任何给定的 parameter-name MUST NOT 出现多于一次。
+
+@@1215 prose
+这一可扩展机制包括 transport、maddr、ttl、user、method 和 lr 参数。
+
+@@1216 prose
+transport 参数决定用于发送 SIP 消息的传输机制，如 [4] 所规定。SIP 可以使用任何网络传输协议。已经为 UDP（RFC 768 [14]）、TCP（RFC 761 [15]）和 SCTP（RFC 2960 [16]）定义了参数名。对于 SIPS URI，transport 参数 MUST 指示一种可靠传输。
+
+@@1217 prose
+maddr 参数指示为该用户要联系的服务器地址，它覆盖任何由 host 字段得出的地址。当存在 maddr 参数时，URI 的 port 和 transport 组件适用于 maddr 参数值中所指示的地址。[4] 描述了为获得发送请求所用的目的地址、端口和传输而对 transport、maddr 和 hostport 的正确解释。
+
+@@1218 prose
+maddr 字段曾被用作松散源路由的一种简单形式。它允许 URI 指定一个必须途经的代理才能到达目的地。强烈不鼓励继续以这种方式使用 maddr 参数（使能它的机制已被废弃）。实现应当改用本文档所述的 Route 机制，必要时建立一个预置的路由集（见第 8.1.1.1 节）。这提供了一个用于描述待途经节点的完整 URI。
+
+@@1219 prose
+ttl 参数决定 UDP 多播数据包的生存时间（time-to-live）值，且仅当 maddr 是多播地址且传输协议为 UDP 时才 MUST 使用。例如，要以多播方式向 239.255.255.1 呼叫 alice@atlanta.com 且 ttl 为 15，将使用以下 URI：
+
+@@1220 prose
+sip:alice@atlanta.com;maddr=239.255.255.1;ttl=15
+
+@@1221 prose
+有效的 telephone-subscriber 字符串集合是有效 user 字符串的子集。user URI 参数的存在是为了把电话号码与碰巧看起来像电话号码的用户名区分开。如果 user 字符串含有以 telephone-subscriber 格式化的电话号码，则 SHOULD 存在 user 参数值 "phone"。即使没有该参数，如果本地对用户名命名空间的限制允许，SIP 和 SIPS URI 的接收方也可以把 @ 之前的部分解释为电话号码。
+
+@@1222 prose
+由该 URI 构造的 SIP 请求的方法可以用 method 参数来规定。
+
+@@1223 prose
+lr 参数在存在时表明负责该资源的网元实现本文档所规定的路由机制。该参数将被用于代理放入 Record-Route 头字段值的 URI 中，并且可以出现在预置路由集中的 URI 里。

@@ -1,0 +1,104 @@
+@@1786 prose
+尽管 CANCEL 方法确实会有响应（一个 2xx），服务器 MUST NOT 试图对 CANCEL 请求发起挑战，因为这些请求无法被重新提交。一般而言，如果 CANCEL 请求来自发送被取消请求的同一跳（前提是存在某种传输层或网络层安全关联，如第 26.2.1 节所述），则服务器 SHOULD 接受该 CANCEL 请求。
+
+@@1787 prose
+当 UAC 收到一个挑战时，如果 UAC 设备尚不知道该 realm 的凭据，它 SHOULD 向用户呈现该挑战中 "realm" 参数的内容（该参数出现在 WWW-Authenticate 头字段或 Proxy-Authenticate 头字段中）。为其 realm 预先配置了凭据的服务提供者应当意识到：在预先配置的设备上被挑战时，用户将没有机会提供自己的、针对该 realm 的凭据。
+
+@@1788 prose
+最后，请注意，即使 UAC 能够找到与正确 realm 关联的凭据，这些凭据也可能已不再有效，或者发起挑战的服务器因任何原因不会接受这些凭据（特别是当提交的是无口令的 "anonymous" 时）。在此情形下，服务器可以重复其挑战，或者以 403 Forbidden 响应。UAC MUST NOT 用刚刚被拒绝的凭据重新尝试请求（但如果 nonce 已过期失效，则可以重试该请求）。
+
+@@1789 heading
+用户到用户认证
+
+@@1790 prose
+当 UAS 收到来自 UAC 的请求时，UAS MAY 在处理该请求之前对发起方进行认证。如果请求中未提供任何凭据（在 Authorization 头字段中），则 UAS 可以通过以 401（Unauthorized）状态码拒绝该请求来要求发起方提供凭据。
+
+@@1791 prose
+WWW-Authenticate 响应头字段 MUST 被包含在 401（Unauthorized）响应消息中。该字段值由至少一个挑战组成，表明适用于该 realm 的认证方案和参数。
+
+@@1792 prose
+401 挑战中 WWW-Authenticate 头字段的一个示例如下：
+
+@@1794 prose
+当发起方 UAC 收到 401（Unauthorized）时，如果它有能力，SHOULD 用正确的凭据重新发起该请求。在继续之前，UAC 可能需要来自发起方用户的输入。一旦提供了认证凭据（无论是用户直接提供，还是在内部密钥环中找到），UA SHOULD 针对给定的 To 头字段值和 "realm" 缓存这些凭据，并尝试在对该目的地的下一个请求中复用这些值。UA MAY 以它希望的任何方式缓存凭据。
+
+@@1795 prose
+如果找不到某个 realm 的凭据，UAC MAY 尝试以用户名 "anonymous" 且无口令（口令为 ""）重试该请求。
+
+@@1796 prose
+一旦找到了凭据，任何希望向 UAS 或注册服务器认证自身的 UA——通常但并非必然是在收到 401（Unauthorized）响应之后——MAY 通过在请求中包含一个 Authorization 头字段来实现。Authorization 字段值由凭据组成，其中含有该 UA 针对所请求资源 realm 的认证信息，以及支持认证和重放保护所需的参数。
+
+@@1797 prose
+Authorization 头字段的一个示例如下：
+
+@@1799 prose
+当 UAC 在收到 401（Unauthorized）或 407（Proxy Authentication Required）响应后携带其凭据重新提交请求时，它 MUST 像通常在发送更新请求时那样递增 CSeq 头字段值。
+
+@@1802 heading
+代理到用户认证
+
+@@1803 prose
+类似地，当 UAC 向代理服务器发送请求时，代理服务器 MAY 在处理该请求之前对发起方进行认证。如果请求中未提供任何凭据（在 Proxy-Authorization 头字段中），则代理可以通过以 407（Proxy Authentication Required）状态码拒绝该请求来要求发起方提供凭据。代理 MUST 在 407（Proxy Authentication Required）消息中填充一个适用于该代理的、针对所请求资源的 Proxy-Authenticate 头字段值。
+
+@@1804 prose
+Proxy-Authenticate 和 Proxy-Authorization 的使用与 [17] 中所述并列一致，但有一处不同。代理 MUST NOT 向 Proxy-Authorization 头字段添加值。所有 407（Proxy Authentication Required）响应 MUST 按照针对任何其他响应的过程向上游转发往 UAC。应由 UAC 负责添加 Proxy-Authorization 头字段值，其中含有针对要求认证的该代理 realm 的凭据。
+
+@@1805 prose
+如果代理要添加 Proxy-Authorization 头字段值并重新提交请求，它就需要在新请求中递增 CSeq。然而，这会导致提交原始请求的 UAC 丢弃来自 UAS 的响应，因为 CSeq 值不同。
+
+@@1806 prose
+当发起方 UAC 收到 407（Proxy Authentication Required）时，如果它有能力，SHOULD 用正确的凭据重新发起该请求。它应遵循上文给出的、用于响应 401 时显示 "realm" 参数的相同过程。
+
+@@1807 prose
+如果找不到某个 realm 的凭据，UAC MAY 尝试以用户名 "anonymous" 且无口令（口令为 ""）重试该请求。
+
+@@1808 prose
+UAC SHOULD 也缓存在重新发起的请求中使用的凭据。
+
+@@1809 prose
+以下规则是为缓存代理凭据所推荐（RECOMMENDED）的：
+
+@@1810 prose
+如果 UA 在针对具有某个特定 Call-ID 的请求的 401/407 响应中收到某个 Proxy-Authenticate 头字段值，它应在所有含有同一 Call-ID 的后续请求中纳入该 realm 的凭据。这些凭据 MUST NOT 跨对话缓存；不过，如果 UA 被配置了其本地出站代理（若存在）的 realm，则该 UA MAY 跨对话缓存该 realm 的凭据。请注意，这确实意味着对话中的后续请求可能含有 Route 头路径上任何代理都不需要的凭据。
+
+@@1811 prose
+任何希望向代理服务器认证自身的 UA——通常但并非必然是在收到 407（Proxy Authentication Required）响应之后——MAY 通过在请求中包含一个 Proxy-Authorization 头字段值来实现。Proxy-Authorization 请求头字段允许客户端向要求认证的代理表明自身（或其用户）身份。Proxy-Authorization 头字段值由凭据组成，其中含有该 UA 针对该代理和/或所请求资源 realm 的认证信息。
+
+@@1812 prose
+Proxy-Authorization 头字段值仅适用于其 realm 在 "realm" 参数中被标识的那个代理（该代理此前可能已使用 Proxy-Authenticate 字段要求认证）。当一条链上使用多个代理时，Proxy-Authorization 头字段值 MUST NOT 被任何其 realm 与该值中所指定的 "realm" 参数不匹配的代理所消费。
+
+@@1813 prose
+请注意，如果在 Proxy-Authorization 头字段中使用不支持 realm 的认证方案，则代理服务器 MUST 尝试解析所有 Proxy-Authorization 头字段值，以判定它们中是否有代理服务器认为有效的凭据。由于这在大型网络中可能非常耗时，代理服务器 SHOULD 在 Proxy-Authorization 头字段中使用支持 realm 的认证方案。
+
+@@1814 prose
+如果请求被分叉（如第 16.7 节所述），各种代理服务器和/或 UA 可能希望对 UAC 发起挑战。在此情形下，执行分叉的代理服务器负责把这些挑战聚合为单个响应。在针对被分叉请求的响应中收到的每个 WWW-Authenticate 和 Proxy-Authenticate 值，MUST 被放入由分叉代理发给 UA 的单个响应中；这些头字段值的顺序不具有意义。
+
+@@1815 prose
+当代理服务器响应某个请求而发起挑战时，在 UAC 用有效凭据重试该请求之前，它不会代理该请求。执行分叉的代理可能同时把请求转发给多个要求认证的代理服务器，而其中每一个在发起方 UAC 在其各自的 realm 中认证自身之前也不会转发该请求。如果 UAC 不为每个挑战提供凭据，则发起挑战的那些代理服务器不会把请求转发到目的用户可能所在的 UA，因此分叉的优点在很大程度上就丧失了。
+
+@@1816 prose
+当针对含有多个挑战的 401（Unauthorized）或 407（Proxy Authentication Required）重新提交请求时，UAC MAY 为每个 WWW-Authenticate 值包含一个 Authorization 值，并为每个 Proxy-Authenticate 值包含一个 Proxy-Authorization 值（针对其希望提供凭据的那些）。如上所述，请求中的多个凭据 SHOULD 通过 "realm" 参数加以区分。
+
+@@1817 prose
+与同一 realm 关联的多个挑战有可能出现在同一个 401（Unauthorized）或 407（Proxy Authentication Required）中。例如，当同一管理域内使用共共同 realm 的多个代理被一个分叉请求所到达时，就可能出现这种情况。因此，当 UAC 重试请求时，MAY 在 Authorization 或 Proxy-Authorization 头字段中提供多个具有相同 "realm" 参数值的凭据。同一 realm SHOULD 使用相同的凭据。
+
+@@1818 heading
+Digest 认证方案
+
+@@1819 prose
+本节描述把 HTTP Digest 认证方案应用于 SIP 所需的修改与澄清。SIP 中该方案的用法与 HTTP [17] 中的用法几乎完全相同。
+
+@@1820 prose
+由于 RFC 2543 基于 RFC 2069 [39] 所定义的 HTTP Digest，支持 RFC 2617 的 SIP 服务器 MUST 确保它们与 RFC 2069 向后兼容。这种向后兼容的过程在 RFC 2617 中规定。但请注意，SIP 服务器 MUST NOT 接受或请求 Basic 认证。
+
+@@1821 prose
+Digest 认证的规则遵循 [17] 中定义的规则，但把 "HTTP/1.1" 替换为 "SIP/2.0"，此外还有以下差异：
+
+@@1822 list
+1. 挑战中所包含的 URI 具有以下 BNF：
+
+@@1824 list
+2. RFC 2617 中的 BNF 有一处错误，即 HTTP Digest 的 Authorization 头字段的 'uri' 参数……
+
+@@1826 list
+3. digest-uri-value 的 BNF 为：

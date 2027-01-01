@@ -1,0 +1,149 @@
+### [135] prose  (section: 6 Definitions)
+Transaction User (TU): The layer of protocol processing that resides above the transaction layer.  Transaction users include the UAC core, UAS core, and proxy core.
+
+### [136] prose  (section: 6 Definitions)
+Upstream: A direction of message forwarding within a transaction that refers to the direction that responses flow from the user agent server back to the user agent client.
+
+### [137] prose  (section: 6 Definitions)
+URL-encoded: A character string encoded according to RFC 2396, Section 2.4 [5].
+
+### [138] prose  (section: 6 Definitions)
+User Agent Client (UAC): A user agent client is a logical entity that creates a new request, and then uses the client transaction state machinery to send it.  The role of UAC lasts only for the duration of that transaction.  In other words, if a piece of software initiates a request, it acts as a UAC for the duration of that transaction.  If it receives a request later, it assumes the role of a user agent server for the processing of that transaction.
+
+### [139] prose  (section: 6 Definitions)
+UAC Core: The set of processing functions required of a UAC that reside above the transaction and transport layers.
+
+### [140] prose  (section: 6 Definitions)
+User Agent Server (UAS): A user agent server is a logical entity that generates a response to a SIP request.  The response accepts, rejects, or redirects the request.  This role lasts only for the duration of that transaction.  In other words, if a piece of software responds to a request, it acts as a UAS for the duration of that transaction.  If it generates a request later, it assumes the role of a user agent client for the processing of that transaction.
+
+### [141] prose  (section: 6 Definitions)
+UAS Core: The set of processing functions required at a UAS that resides above the transaction and transport layers.
+
+### [142] prose  (section: 6 Definitions)
+User Agent (UA): A logical entity that can act as both a user agent client and user agent server.
+
+### [143] prose  (section: 6 Definitions)
+The role of UAC and UAS, as well as proxy and redirect servers, are defined on a transaction-by-transaction basis.  For example, the user agent initiating a call acts as a UAC when sending the initial INVITE request and as a UAS when receiving a BYE request from the callee. Similarly, the same software can act as a proxy server for one request and as a redirect server for the next request.
+
+### [144] prose  (section: 6 Definitions)
+Proxy, location, and registrar servers defined above are logical entities; implementations MAY combine them into a single application.
+
+### [145] heading  (section: 7 SIP Messages)
+SIP Messages
+
+### [146] prose  (section: 7 SIP Messages)
+SIP is a text-based protocol and uses the UTF-8 charset (RFC 2279 [7]).
+
+### [147] prose  (section: 7 SIP Messages)
+A SIP message is either a request from a client to a server, or a response from a server to a client.
+
+### [148] prose  (section: 7 SIP Messages)
+Both Request (section 7.1) and Response (section 7.2) messages use the basic format of RFC 2822 [3], even though the syntax differs in character set and syntax specifics.  (SIP allows header fields that would not be valid RFC 2822 header fields, for example.)  Both types of messages consist of a start-line, one or more header fields, an empty line indicating the end of the header fields, and an optional message-body.
+
+### [150] prose  (section: 7 SIP Messages)
+The start-line, each message-header line, and the empty line MUST be terminated by a carriage-return line-feed sequence (CRLF).  Note that the empty line MUST be present even if the message-body is not.
+
+### [151] prose  (section: 7 SIP Messages)
+Except for the above difference in character sets, much of SIP's message and header field syntax is identical to HTTP/1.1.  Rather than repeating the syntax and semantics here, we use [HX.Y] to refer to Section X.Y of the current HTTP/1.1 specification (RFC 2616 [8]).
+
+### [152] prose  (section: 7 SIP Messages)
+However, SIP is not an extension of HTTP.
+
+### [153] heading  (section: 7.1 Requests)
+Requests
+
+### [154] prose  (section: 7.1 Requests)
+SIP requests are distinguished by having a Request-Line for a start-line.  A Request-Line contains a method name, a Request-URI, and the protocol version separated by a single space (SP) character.
+
+### [155] prose  (section: 7.1 Requests)
+The Request-Line ends with CRLF.  No CR or LF are allowed except in the end-of-line CRLF sequence.  No linear whitespace (LWS) is allowed in any of the elements.
+
+### [157] prose  (section: 7.1 Requests)
+Method: This specification defines six methods: REGISTER for registering contact information, INVITE, ACK, and CANCEL for setting up sessions, BYE for terminating sessions, and OPTIONS for querying servers about their capabilities.  SIP extensions, documented in standards track RFCs, may define additional methods.
+
+### [158] prose  (section: 7.1 Requests)
+Request-URI: The Request-URI is a SIP or SIPS URI as described in Section 19.1 or a general URI (RFC 2396 [5]).  It indicates the user or service to which this request is being addressed. The Request-URI MUST NOT contain unescaped spaces or control characters and MUST NOT be enclosed in "<>".
+
+### [160] prose  (section: 7.1 Requests)
+SIP-Version: Both request and response messages include the version of SIP in use, and follow [H3.1] (with HTTP replaced by SIP, and HTTP/1.1 replaced by SIP/2.0) regarding version ordering, compliance requirements, and upgrading of version numbers.  To be compliant with this specification, applications sending SIP messages MUST include a SIP-Version of "SIP/2.0".  The SIP-Version string is case-insensitive, but implementations MUST send upper-case.
+
+### [162] heading  (section: 7.2 Responses)
+Responses
+
+### [163] prose  (section: 7.2 Responses)
+SIP responses are distinguished from requests by having a Status-Line as their start-line.  A Status-Line consists of the protocol version followed by a numeric Status-Code and its associated textual phrase, with each element separated by a single SP character.
+
+### [164] prose  (section: 7.2 Responses)
+No CR or LF is allowed except in the final CRLF sequence.
+
+### [166] prose  (section: 7.2 Responses)
+The Status-Code is a 3-digit integer result code that indicates the outcome of an attempt to understand and satisfy a request.  The Reason-Phrase is intended to give a short textual description of the Status-Code.  The Status-Code is intended for use by automata, whereas the Reason-Phrase is intended for the human user.  A client is not required to examine or display the Reason-Phrase.
+
+### [167] prose  (section: 7.2 Responses)
+While this specification suggests specific wording for the reason phrase, implementations MAY choose other text, for example, in the language indicated in the Accept-Language header field of the request.
+
+### [168] prose  (section: 7.2 Responses)
+The first digit of the Status-Code defines the class of response. The last two digits do not have any categorization role.  For this reason, any response with a status code between 100 and 199 is referred to as a "1xx response", any response with a status code between 200 and 299 as a "2xx response", and so on.  SIP/2.0 allows six values for the first digit:
+
+### [169] prose  (section: 7.2 Responses)
+1xx: Provisional -- request received, continuing to process the request;
+
+### [170] prose  (section: 7.2 Responses)
+2xx: Success -- the action was successfully received, understood, and accepted;
+
+### [171] prose  (section: 7.2 Responses)
+3xx: Redirection -- further action needs to be taken in order to complete the request;
+
+### [172] prose  (section: 7.2 Responses)
+4xx: Client Error -- the request contains bad syntax or cannot be fulfilled at this server;
+
+### [173] prose  (section: 7.2 Responses)
+5xx: Server Error -- the server failed to fulfill an apparently valid request;
+
+### [174] prose  (section: 7.2 Responses)
+6xx: Global Failure -- the request cannot be fulfilled at any server.
+
+### [175] prose  (section: 7.2 Responses)
+Section 21 defines these classes and describes the individual codes.
+
+### [176] heading  (section: 7.3 Header Fields)
+Header Fields
+
+### [177] prose  (section: 7.3 Header Fields)
+SIP header fields are similar to HTTP header fields in both syntax and semantics.  In particular, SIP header fields follow the [H4.2] definitions of syntax for the message-header and the rules for extending header fields over multiple lines.  However, the latter is specified in HTTP with implicit whitespace and folding.  This specification conforms to RFC 2234 [10] and uses only explicit whitespace and folding as an integral part of the grammar.
+
+### [178] prose  (section: 7.3 Header Fields)
+[H4.2] also specifies that multiple header fields of the same field name whose value is a comma-separated list can be combined into one header field.  That applies to SIP as well, but the specific rule is different because of the different grammars.  Specifically, any SIP header whose grammar is of the form
+
+### [180] prose  (section: 7.3 Header Fields)
+allows for combining header fields of the same name into a comma-separated list.  The Contact header field allows a comma-separated list unless the header field value is "*".
+
+### [181] heading  (section: 7.3.1 Header Field Format)
+Header Field Format
+
+### [182] prose  (section: 7.3.1 Header Field Format)
+Header fields follow the same generic header format as that given in Section 2.2 of RFC 2822 [3].  Each header field consists of a field name followed by a colon (":") and the field value.
+
+### [183] prose  (section: 7.3.1 Header Field Format)
+field-name: field-value
+
+### [184] prose  (section: 7.3.1 Header Field Format)
+The formal grammar for a message-header specified in Section 25 allows for an arbitrary amount of whitespace on either side of the colon; however, implementations should avoid spaces between the field name and the colon and use a single space (SP) between the colon and the field-value.
+
+### [186] prose  (section: 7.3.1 Header Field Format)
+Thus, the above are all valid and equivalent, but the last is the preferred form.
+
+### [187] prose  (section: 7.3.1 Header Field Format)
+Header fields can be extended over multiple lines by preceding each extra line with at least one SP or horizontal tab (HT).  The line break and the whitespace at the beginning of the next line are treated as a single SP character.  Thus, the following are equivalent:
+
+### [189] prose  (section: 7.3.1 Header Field Format)
+The relative order of header fields with different field names is not significant.  However, it is RECOMMENDED that header fields which are needed for proxy processing (Via, Route, Record-Route, Proxy-Require, Max-Forwards, and Proxy-Authorization, for example) appear towards the top of the message to facilitate rapid parsing.  The relative order of header field rows with the same field name is important. Multiple header field rows with the same field-name MAY be present in a message if and only if the entire field-value for that header field is defined as a comma-separated list (that is, if follows the grammar defined in Section 7.3).  It MUST be possible to combine the multiple header field rows into one "field-name: field-value" pair, without changing the semantics of the message, by appending each subsequent field-value to the first, each separated by a comma.  The exceptions to this rule are the WWW-Authenticate, Authorization, Proxy-Authenticate, and Proxy-Authorization header fields.  Multiple header field rows with these names MAY be present in a message, but since their grammar does not follow the general form listed in Section 7.3, they MUST NOT be combined into a single header field row.
+
+### [190] prose  (section: 7.3.1 Header Field Format)
+Implementations MUST be able to process multiple header field rows with the same name in any combination of the single-value-per-line or comma-separated value forms.
+
+### [191] prose  (section: 7.3.1 Header Field Format)
+The following groups of header field rows are valid and equivalent:
+
+### [195] prose  (section: 7.3.1 Header Field Format)
+Each of the following blocks is valid but not equivalent to the others:
